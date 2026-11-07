@@ -2,7 +2,6 @@ import { ObjectMetadataIcon } from '@/object-metadata/components/ObjectMetadataI
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { getCoreAgentBreadcrumbLinks } from '@/object-core/agents/utils/getCoreAgentBreadcrumbLinks';
 import { getCoreAgentLink } from '@/object-core/agents/utils/getCoreAgentLink';
-import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useObjectMetadataItemById } from '@/object-metadata/hooks/useObjectMetadataItemById';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { useRowLevelPermissionRulesInDraftRole } from '@/settings/roles/role-permissions/object-overrides/hooks/useRowLevelPermissionRulesInDraftRole';
@@ -14,7 +13,6 @@ import { SettingsPageLayout } from '@/settings/components/layout/SettingsPageLay
 import { SettingsWizardStepBar } from '@/settings/components/layout/SettingsWizardStepBar';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { SettingsPath } from 'twenty-shared/types';
 import {
   getSettingsPath,
@@ -27,11 +25,7 @@ import { IconCheck, IconTrash } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables, useTheme } from 'twenty-ui/theme';
 import { useQuery } from '@apollo/client/react';
-import { checkIfBillingEntitlementIsEnabledOnWorkspace } from '@/workspace/utils/checkIfBillingEntitlementIsEnabledOnWorkspace';
-import {
-  BillingEntitlementKey,
-  FindOneAgentDocument,
-} from '~/generated-metadata/graphql';
+import { FindOneAgentDocument } from '~/generated-metadata/graphql';
 import { useLingui } from '@lingui/react/macro';
 
 const StyledTrailingActions = styled.div`
@@ -55,8 +49,6 @@ export const SettingsRoleRuleForm = ({
   const fromAgentId = searchParams.get('fromAgent');
   const rowLevelPermissionRuleId = searchParams.get('rowLevelPermissionRuleId');
 
-  const currentWorkspace = useAtomStateValue(currentWorkspaceState);
-
   const settingsDraftRole = useAtomFamilyStateValue(
     settingsDraftRoleFamilyState,
     roleId,
@@ -77,12 +69,6 @@ export const SettingsRoleRuleForm = ({
   const objectMetadata = useObjectMetadataItemById({
     objectId: objectMetadataId,
   });
-
-  const isRLSBillingEntitlementEnabled =
-    checkIfBillingEntitlementIsEnabledOnWorkspace(
-      BillingEntitlementKey.RLS,
-      currentWorkspace,
-    );
 
   const objectMetadataItem = objectMetadata.objectMetadataItem;
 
@@ -207,15 +193,12 @@ export const SettingsRoleRuleForm = ({
           objectMetadataItem={objectMetadataItem}
           roleId={roleId}
           rowLevelPermissionRuleId={rule.id}
-          hasOrganizationPlan={isRLSBillingEntitlementEnabled}
         />
-        {isRLSBillingEntitlementEnabled && (
-          <SettingsRoleRuleAllowsSection
-            roleId={roleId}
-            objectMetadataItem={objectMetadataItem}
-            rule={rule}
-          />
-        )}
+        <SettingsRoleRuleAllowsSection
+          roleId={roleId}
+          objectMetadataItem={objectMetadataItem}
+          rule={rule}
+        />
       </SettingsPageContainer>
     </SettingsPageLayout>
   );

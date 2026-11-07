@@ -1,7 +1,6 @@
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
-import { useHasValidationRulesEntitlement } from '@/validation-rules/hooks/useHasValidationRulesEntitlement';
 import { useValidationRules } from '@/validation-rules/hooks/useValidationRules';
 import { buildValidationRuleFieldDescriptors } from '@/validation-rules/utils/buildValidationRuleFieldDescriptors';
 import { computeSelectValuesBlockedByValidationRules } from '@/validation-rules/utils/computeSelectValuesBlockedByValidationRules';
@@ -22,7 +21,6 @@ export const useFilteredSelectOptionsFromValidationRules = ({
   options: SelectOption[];
   currentValue: string | null;
 }): { filteredOptions: SelectOption[]; canSelectEmpty: boolean } => {
-  const hasValidationRulesEntitlement = useHasValidationRulesEntitlement();
   const { objectMetadataItems } = useObjectMetadataItems();
   const recordStore = useAtomFamilyStateValue(recordStoreFamilyState, recordId);
 
@@ -31,10 +29,7 @@ export const useFilteredSelectOptionsFromValidationRules = ({
   );
 
   const { validationRules } = useValidationRules({
-    objectMetadataId:
-      hasValidationRulesEntitlement && isDefined(objectMetadataItem)
-        ? objectMetadataItem.id
-        : '',
+    objectMetadataId: isDefined(objectMetadataItem) ? objectMetadataItem.id : '',
   });
 
   return useMemo(() => {
