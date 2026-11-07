@@ -11,7 +11,6 @@ import { computeRecordUpdateFieldsToComplete } from '@/object-record/record-form
 import { isRecordFieldValueLoaded } from '@/object-record/record-form/utils/isRecordFieldValueLoaded';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
-import { useHasValidationRulesEntitlement } from '@/validation-rules/hooks/useHasValidationRulesEntitlement';
 import { buildValidationRuleFieldDescriptors } from '@/validation-rules/utils/buildValidationRuleFieldDescriptors';
 import { useApolloClient } from '@apollo/client/react';
 import { useStore } from 'jotai';
@@ -31,7 +30,6 @@ export const useCompleteRecordUpdate = ({
 }) => {
   const store = useStore();
   const apolloClient = useApolloClient();
-  const hasValidationRulesEntitlement = useHasValidationRulesEntitlement();
   const { objectMetadataItems } = useObjectMetadataItems();
   const objectPermissions = useObjectPermissionsForObject(
     objectMetadataItem.id,
@@ -77,10 +75,6 @@ export const useCompleteRecordUpdate = ({
       updateInput: Partial<ObjectRecord>;
       recordBeforeUpdate?: Partial<ObjectRecord>;
     }): Promise<Partial<ObjectRecord> | null> => {
-      if (!hasValidationRulesEntitlement) {
-        return updateInput;
-      }
-
       try {
         const { data } = await apolloClient.query({
           query: FindManyValidationRulesDocument,
@@ -182,7 +176,6 @@ export const useCompleteRecordUpdate = ({
     [
       apolloClient,
       fetchRecordWithRelations,
-      hasValidationRulesEntitlement,
       objectMetadataItem,
       objectMetadataItems,
       objectPermissions,
