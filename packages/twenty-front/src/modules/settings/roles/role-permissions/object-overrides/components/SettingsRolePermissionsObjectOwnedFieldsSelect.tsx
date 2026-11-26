@@ -110,7 +110,7 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
       fixedIcon={IconUser}
       fixedText={
         ownedFieldIds.length === 0
-          ? t`Own records only`
+          ? t`Only own`
           : t`${ownedFieldIds.length} of ${selectableFieldMetadataItems.length} fields`
       }
       isDisabled={disabled}
@@ -138,7 +138,7 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
       <DropdownContent
         width={GenericDropdownContentWidth.ExtraLarge}
         align="end"
-        aria-label={t`Own records only`}
+        aria-label={t`Only own`}
       >
         <Dropdown.Search
           value={searchInputValue}
