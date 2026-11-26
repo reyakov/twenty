@@ -2,15 +2,16 @@ import { getFieldPermissionsToUpsert } from '@/settings/roles/role/utils/getFiel
 import { type FieldPermission } from '~/generated-metadata/graphql';
 
 const buildFieldPermission = (
-  overrides: Partial<FieldPermission>,
+  overrides: Partial<FieldPermission> = {},
 ): FieldPermission => ({
   __typename: 'FieldPermission',
   id: 'field-permission-id',
   roleId: 'role-id',
   objectMetadataId: 'object-id',
   fieldMetadataId: 'field-id',
-  canReadFieldValue: false,
+  canReadFieldValue: null,
   canUpdateFieldValue: null,
+  restrictFieldValueToCreator: null,
   rowLevelPermissionPredicateGroupId: null,
   ...overrides,
 });
@@ -59,5 +60,53 @@ describe('getFieldPermissionsToUpsert', () => {
           rowLevelPermissionPredicateGroupId,
       ),
     ).toEqual(['group-1']);
+  });
+
+  it('should send a field whose creator restriction was just added', () => {
+    expect(
+      getFieldPermissionsToUpsert({
+        dirtyFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToCreator: true }),
+        ],
+        persistedFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToCreator: null }),
+        ],
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('should send a field whose creator restriction was just cleared', () => {
+    expect(
+      getFieldPermissionsToUpsert({
+        dirtyFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToCreator: null }),
+        ],
+        persistedFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToCreator: true }),
+        ],
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('should not send a field whose creator restriction did not change', () => {
+    expect(
+      getFieldPermissionsToUpsert({
+        dirtyFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToCreator: true }),
+        ],
+        persistedFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToCreator: true }),
+        ],
+      }),
+    ).toHaveLength(0);
+  });
+
+  it('should not send a new field permission that restricts nothing', () => {
+    expect(
+      getFieldPermissionsToUpsert({
+        dirtyFieldPermissions: [buildFieldPermission()],
+        persistedFieldPermissions: [],
+      }),
+    ).toHaveLength(0);
   });
 });

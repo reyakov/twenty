@@ -330,7 +330,9 @@ describe('resolveRuntimeLimitingRole', () => {
                       canDestroyAllRecords: true,
                       unreadableFields: [],
                       uneditableFields: [],
+                      creatorRestrictedFields: [],
                     },
+
                   },
                 },
               },

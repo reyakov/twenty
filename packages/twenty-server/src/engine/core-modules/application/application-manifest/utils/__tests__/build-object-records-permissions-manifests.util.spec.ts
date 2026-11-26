@@ -65,6 +65,7 @@ describe('buildObjectRecordsPermissionsManifests', () => {
             rowLevelPermissionRuleUniversalIdentifier: null,
             canReadFieldValue: false,
             canUpdateFieldValue: false,
+            restrictFieldValueToCreator: null,
           },
           {
             objectUniversalIdentifier: 'company',
@@ -72,6 +73,7 @@ describe('buildObjectRecordsPermissionsManifests', () => {
             rowLevelPermissionRuleUniversalIdentifier: 'company-rule',
             canReadFieldValue: null,
             canUpdateFieldValue: false,
+            restrictFieldValueToCreator: null,
           },
           {
             objectUniversalIdentifier: 'note',
@@ -79,6 +81,7 @@ describe('buildObjectRecordsPermissionsManifests', () => {
             rowLevelPermissionRuleUniversalIdentifier: null,
             canReadFieldValue: false,
             canUpdateFieldValue: null,
+            restrictFieldValueToCreator: null,
             ...OWNER,
             universalIdentifier: 'note-body-permission',
           },

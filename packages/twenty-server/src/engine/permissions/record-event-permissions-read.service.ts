@@ -106,6 +106,8 @@ export class RecordEventPermissionsReadService {
       objectMetadata: eventBatch.objectMetadata,
       recordsPermissions: computedRecordPermissions,
       metadataMaps,
+      currentWorkspaceMemberId:
+        authContext.type === 'user' ? authContext.workspaceMemberId : undefined,
     });
 
     return this.recordReadCustomPermissionsService.applyToEvents({

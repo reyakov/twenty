@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import { collectRecordsByObjectNameSingular } from 'src/engine/api/common/common-record-read-custom-permissions/utils/collect-records-by-object-name-singular.util';
+import { maskCreatorRestrictedFields } from 'src/engine/api/common/common-record-read-custom-permissions/utils/mask-creator-restricted-fields.util';
 import { type CommonSelection } from 'src/engine/api/common/types/common-selection.type';
+import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type RecordReadCustomPermissionRecordsInput } from 'src/engine/permissions/record-read-custom-permissions/types/record-read-custom-permission-handler-service.type';
 import { RECORD_READ_CUSTOM_PERMISSION_OBJECT_NAME_SINGULARS } from 'src/engine/permissions/record-read-custom-permissions/constants/record-read-custom-permission-object-name-singulars.constant';
@@ -28,6 +30,19 @@ export class CommonRecordReadCustomPermissionsService {
     if (records.length === 0) {
       return;
     }
+
+    maskCreatorRestrictedFields({
+      records,
+      flatObjectMetadata,
+      selection,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+      creatorRestrictedFieldMetadataIds:
+        recordReadRestrictions.creatorRestrictedFieldMetadataIds,
+      currentWorkspaceMemberId: isUserAuthContext(authContext)
+        ? authContext.workspaceMemberId
+        : undefined,
+    });
 
     const recordsByObjectNameSingular = collectRecordsByObjectNameSingular({
       records,

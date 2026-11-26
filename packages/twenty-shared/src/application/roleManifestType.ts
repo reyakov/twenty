@@ -61,6 +61,7 @@ export type RowLevelPermissionRulePredicateGroupManifest =
 export type FieldRestrictionsManifest = {
   unreadableFields?: string[];
   uneditableFields?: string[];
+  creatorRestrictedFields?: string[];
   fieldPermissionIdentifiers?: {
     fieldUniversalIdentifier: string;
     universalIdentifier: string;

@@ -25,6 +25,8 @@ export const getFieldPermissionsToUpsert = ({
       dirtyFieldPermission.canReadFieldValue !==
         persistedFieldPermission.canReadFieldValue ||
       dirtyFieldPermission.canUpdateFieldValue !==
-        persistedFieldPermission.canUpdateFieldValue
+        persistedFieldPermission.canUpdateFieldValue ||
+      (dirtyFieldPermission.restrictFieldValueToCreator ?? null) !==
+        (persistedFieldPermission.restrictFieldValueToCreator ?? null)
     );
   });

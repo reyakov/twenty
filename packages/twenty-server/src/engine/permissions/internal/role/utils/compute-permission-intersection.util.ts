@@ -15,7 +15,10 @@ const unionFields = ({
   inaccessibleFieldsKey,
 }: {
   objectRecordsPermissionsPerRole: (ObjectRecordsPermissions | undefined)[];
-  inaccessibleFieldsKey: 'unreadableFields' | 'uneditableFields';
+  inaccessibleFieldsKey:
+    | 'unreadableFields'
+    | 'uneditableFields'
+    | 'creatorRestrictedFields';
 }): string[] => [
   ...new Set(
     objectRecordsPermissionsPerRole.flatMap(
@@ -59,6 +62,10 @@ const intersectObjectRecordsPermissions = (
     uneditableFields: unionFields({
       objectRecordsPermissionsPerRole,
       inaccessibleFieldsKey: 'uneditableFields',
+    }),
+    creatorRestrictedFields: unionFields({
+      objectRecordsPermissionsPerRole,
+      inaccessibleFieldsKey: 'creatorRestrictedFields',
     }),
   };
 

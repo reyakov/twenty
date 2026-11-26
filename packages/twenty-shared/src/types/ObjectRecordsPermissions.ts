@@ -13,6 +13,7 @@ export type ObjectRecordsPermissions = {
   canDestroyAllRecords: boolean;
   unreadableFields: string[];
   uneditableFields: string[];
+  creatorRestrictedFields: string[];
   unreadableNestedFields?: UnreadableNestedFieldPermission[];
   rowLevelRecordsPermissions?: RowLevelRecordsPermissions[] | null;
   canReadSomeRecords?: boolean;

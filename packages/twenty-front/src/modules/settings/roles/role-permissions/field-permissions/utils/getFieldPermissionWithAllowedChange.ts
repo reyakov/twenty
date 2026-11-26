@@ -18,6 +18,10 @@ export const getFieldPermissionWithAllowedChange = ({
       canUpdateFieldValue: isAllowed
         ? fieldPermission.canUpdateFieldValue
         : false,
+      // A field the role cannot read cannot be conditionally visible either
+      restrictFieldValueToCreator: isAllowed
+        ? fieldPermission.restrictFieldValueToCreator
+        : null,
     };
   }
 
@@ -26,3 +30,14 @@ export const getFieldPermissionWithAllowedChange = ({
     canUpdateFieldValue: isAllowed ? null : false,
   };
 };
+
+export const getFieldPermissionWithCreatorRestriction = ({
+  fieldPermission,
+  isOwned,
+}: {
+  fieldPermission: FieldPermission;
+  isOwned: boolean;
+}): FieldPermission => ({
+  ...fieldPermission,
+  restrictFieldValueToCreator: isOwned ? true : null,
+});

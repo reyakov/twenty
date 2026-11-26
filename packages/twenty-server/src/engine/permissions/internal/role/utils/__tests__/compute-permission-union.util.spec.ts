@@ -17,6 +17,7 @@ const NO_OBJECT_ACCESS: ObjectRecordsPermissions = {
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
 };
 
 const buildReadRule = (
@@ -115,6 +116,28 @@ describe('computePermissionUnion', () => {
     expect(result.objects[OBJECT_ID]?.uneditableFields).toEqual([
       'hidden-field-id',
       'locked-field-id',
+    ]);
+  });
+
+  it('should union the creator restricted fields of every role', () => {
+    const result = computePermissionUnion([
+      buildRole({
+        [OBJECT_ID]: {
+          ...NO_OBJECT_ACCESS,
+          creatorRestrictedFields: ['annualRevenue'],
+        },
+      }),
+      buildRole({
+        [OBJECT_ID]: {
+          ...NO_OBJECT_ACCESS,
+          creatorRestrictedFields: ['industry', 'annualRevenue'],
+        },
+      }),
+    ]);
+
+    expect(result.objects[OBJECT_ID]?.creatorRestrictedFields).toEqual([
+      'annualRevenue',
+      'industry',
     ]);
   });
 });

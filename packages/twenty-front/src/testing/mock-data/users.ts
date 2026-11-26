@@ -245,6 +245,7 @@ export const mockedUserData: MockedUser = {
         canDestroyAllRecords: true,
         unreadableFields: [],
         uneditableFields: [],
+        creatorRestrictedFields: [],
         restrictedFields: {},
       }),
     ),
@@ -278,6 +279,7 @@ export const mockedLimitedPermissionsUserData: MockedUser = {
           canDestroyAllRecords: hasAccess,
           unreadableFields: [],
           uneditableFields: [],
+          creatorRestrictedFields: [],
           restrictedFields: {},
         };
       },
@@ -314,6 +316,7 @@ export const mockedOnboardingUserData = (
           canDestroyAllRecords: true,
           unreadableFields: [],
           uneditableFields: [],
+          creatorRestrictedFields: [],
           restrictedFields: {},
         }),
       ),

@@ -1,5 +1,6 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { SettingsRolePermissionsObjectOverrideNewRuleButton } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideNewRuleButton';
+import { SettingsRolePermissionsObjectOverrideOwnedFieldsRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideOwnedFieldsRow';
 import { SettingsRolePermissionsObjectOverrideOperationRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideOperationRow';
 import { SettingsRolePermissionsObjectOverrideRuleRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideRuleRow';
 import { type SettingsRoleObjectPermissionKey } from '@/settings/roles/role-permissions/object-overrides/constants/SettingsRoleObjectPermissionIconConfig';
@@ -161,6 +162,14 @@ export const SettingsRolePermissionsObjectOverridePanel = ({
                     />
                   );
                 })}
+                {isEditable &&
+                  operations.includes('canReadObjectRecords') && (
+                    <SettingsRolePermissionsObjectOverrideOwnedFieldsRow
+                      roleId={roleId}
+                      objectMetadataItem={objectMetadataItem}
+                      roleIsEditable={isEditable}
+                    />
+                  )}
               </TableBody>
             </div>
             {(rules.length > 0 || isEditable) && (

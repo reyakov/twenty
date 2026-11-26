@@ -11,7 +11,11 @@ import { type ObjectRecordsPermissionsDTO } from 'src/engine/permissions/dtos/ob
 const buildFieldLists = ({
   unreadableFields,
   uneditableFields,
-}: Pick<ObjectRecordsPermissions, 'unreadableFields' | 'uneditableFields'>) => {
+  creatorRestrictedFields,
+}: Pick<
+  ObjectRecordsPermissions,
+  'unreadableFields' | 'uneditableFields' | 'creatorRestrictedFields'
+>) => {
   const fieldLists = {
     unreadableFields: unreadableFields ?? [],
     uneditableFields: uneditableFields ?? [],
@@ -19,6 +23,7 @@ const buildFieldLists = ({
 
   return {
     ...fieldLists,
+    creatorRestrictedFields: creatorRestrictedFields ?? [],
     restrictedFields: buildDeprecatedRestrictedFields(fieldLists),
   };
 };

@@ -141,6 +141,7 @@ const meta: Meta<typeof RecordCalendarGrid> = {
                         canDestroyAllRecords: true,
                         unreadableFields: [],
                         uneditableFields: [],
+        creatorRestrictedFields: [],
                         rowLevelRecordsPermissions: null,
                       },
                     }}

@@ -130,6 +130,8 @@ export const useSaveDraftRoleToDB = ({
             fieldMetadataId: fieldPermission.fieldMetadataId,
             rowLevelPermissionPredicateGroupId:
               fieldPermission.rowLevelPermissionPredicateGroupId,
+            restrictFieldValueToCreator:
+              fieldPermission.restrictFieldValueToCreator,
             canReadFieldValue: fieldPermission.canReadFieldValue,
             canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
           })),
@@ -254,10 +256,6 @@ export const useSaveDraftRoleToDB = ({
       await upsertObjectPermissionsForRole(roleId);
     }
 
-    await upsertFieldPermissionsForRole({
-      targetRoleId: roleId,
-      fieldPermissions: fieldPermissionsToUpsert,
-    });
 
     if (shouldUpsertRowLevelPermissionRules) {
       await upsertRowLevelPermissionRulesForRole(roleId);
@@ -325,10 +323,6 @@ export const useSaveDraftRoleToDB = ({
       await upsertObjectPermissionsForRole(targetRoleId);
     }
 
-    await upsertFieldPermissionsForRole({
-      targetRoleId: targetRoleId,
-      fieldPermissions: fieldPermissionsToUpsert,
-    });
 
     if (shouldUpsertRowLevelPermissionRules) {
       await upsertRowLevelPermissionRulesForRole(targetRoleId);

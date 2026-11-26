@@ -360,6 +360,7 @@ describe('resolveOrderByLeaves', () => {
     const restrictionsOnField = (fieldMetadataId: string) => ({
       unreadableObjectMetadataIds: new Set<string>(),
       unreadableFieldMetadataIds: new Set([fieldMetadataId]),
+      creatorRestrictedFieldMetadataIds: new Set<string>(),
     });
 
     it('should reject ordering by a role-restricted root field', () => {

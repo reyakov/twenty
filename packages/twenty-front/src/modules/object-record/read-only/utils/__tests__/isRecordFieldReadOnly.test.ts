@@ -19,6 +19,7 @@ const buildObjectPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
   ...overrides,
 });
 
@@ -154,6 +155,7 @@ describe('isRecordFieldReadOnly', () => {
     ).toBe(true);
   });
 
+
   it('should return true only when every rule allowing updates locks the field', () => {
     const buildRule = (uneditableFields: string[]) => ({
       ruleId: uneditableFields.join(),
@@ -168,10 +170,12 @@ describe('isRecordFieldReadOnly', () => {
       uneditableFields,
     });
     const isReadOnlyWithRules = (uneditableFieldsByRule: string[][]) =>
+
       isRecordFieldReadOnly({
         ...baseParams,
         objectPermissionsByObjectMetadataId: {
           [OBJECT_METADATA_ID]: buildObjectPermissions({
+
             canUpdateAllRecords: false,
             rowLevelRecordsPermissions: uneditableFieldsByRule.map(buildRule),
           }),
@@ -180,5 +184,65 @@ describe('isRecordFieldReadOnly', () => {
 
     expect(isReadOnlyWithRules([[FIELD_METADATA_ID]])).toBe(true);
     expect(isReadOnlyWithRules([[FIELD_METADATA_ID], []])).toBe(false);
+
+  });
+
+
+  it('should return false for the creator of a field restricted to its creator', () => {
+    expect(
+
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+
+            creatorRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        recordCreatedByWorkspaceMemberId: 'workspace-member-id',
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(false);
+  });
+
+  it('should return true for a field restricted to its creator on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            creatorRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        recordCreatedByWorkspaceMemberId: 'other-workspace-member-id',
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(true);
+  });
+
+  it('should return false for a field without creator restriction on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        recordCreatedByWorkspaceMemberId: 'other-workspace-member-id',
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(false);
+  });
+
+  it('should return true when the record creator is unknown', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            creatorRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        recordCreatedByWorkspaceMemberId: null,
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(true);
+
   });
 });

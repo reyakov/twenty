@@ -55,6 +55,7 @@ const READ_ACCESS: ObjectRecordsPermissions = {
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
 };
 
 const buildUpdateEvent = ({
@@ -93,7 +94,9 @@ const filter = ({
     objectMetadata: invoice,
     recordsPermissions,
     unreadableFieldsOnMatchingRecords,
+    currentWorkspaceMemberId: undefined,
     metadataMaps: withRlsWorkspaceMemberPredicates({
+
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
       flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
@@ -108,6 +111,7 @@ const SECRET_HIDDEN: Pick<RoleRecordsPermissions, 'objects'> = {
       ...READ_ACCESS,
       unreadableFields: ['secret-field-id'],
       uneditableFields: ['secret-field-id'],
+      creatorRestrictedFields: [],
     },
   },
 };

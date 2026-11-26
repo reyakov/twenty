@@ -161,8 +161,6 @@ export class RelatedRecordPathService {
     input: UpdateRelatedRecordPathInput;
     workspaceId: string;
   }): Promise<RelatedRecordPathDTO> {
-    await this.assertHasRelatedRecordPathsEntitlementOrThrow(workspaceId);
-
     const workspaceCustomFlatApplication =
       await this.findWorkspaceCustomFlatApplication(workspaceId);
 

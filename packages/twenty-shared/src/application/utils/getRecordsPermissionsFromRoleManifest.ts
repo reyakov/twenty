@@ -43,25 +43,33 @@ export const getRecordsPermissionsFromRoleManifest = ({
         objectUniversalIdentifier,
         unreadableFields = [],
         uneditableFields = [],
+        creatorRestrictedFields = [],
         fieldPermissionIdentifiers = [],
       }) =>
-        [...new Set([...unreadableFields, ...uneditableFields])].map(
-          (fieldUniversalIdentifier) => ({
-            universalIdentifier: fieldPermissionIdentifiers.find(
-              (fieldPermissionIdentifier) =>
-                fieldPermissionIdentifier.fieldUniversalIdentifier ===
-                fieldUniversalIdentifier,
-            )?.universalIdentifier,
-            objectUniversalIdentifier,
-            fieldUniversalIdentifier,
-            ...(unreadableFields.includes(fieldUniversalIdentifier)
-              ? { canReadFieldValue: false }
-              : {}),
-            ...(uneditableFields.includes(fieldUniversalIdentifier)
-              ? { canUpdateFieldValue: false }
-              : {}),
-          }),
-        ),
+        [
+          ...new Set([
+            ...unreadableFields,
+            ...uneditableFields,
+            ...creatorRestrictedFields,
+          ]),
+        ].map((fieldUniversalIdentifier) => ({
+          universalIdentifier: fieldPermissionIdentifiers.find(
+            (fieldPermissionIdentifier) =>
+              fieldPermissionIdentifier.fieldUniversalIdentifier ===
+              fieldUniversalIdentifier,
+          )?.universalIdentifier,
+          objectUniversalIdentifier,
+          fieldUniversalIdentifier,
+          ...(unreadableFields.includes(fieldUniversalIdentifier)
+            ? { canReadFieldValue: false }
+            : {}),
+          ...(uneditableFields.includes(fieldUniversalIdentifier)
+            ? { canUpdateFieldValue: false }
+            : {}),
+          ...(creatorRestrictedFields.includes(fieldUniversalIdentifier)
+            ? { restrictFieldValueToCreator: true }
+            : {}),
+        })),
     ),
     rowLevelPermissionRules: objects.flatMap(
       ({ objectUniversalIdentifier, rowLevelRecordsPermissions = [] }) =>
