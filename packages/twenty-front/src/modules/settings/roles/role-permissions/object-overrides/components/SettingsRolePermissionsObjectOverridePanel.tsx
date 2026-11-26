@@ -229,9 +229,7 @@ export const SettingsRolePermissionsObjectOverridePanel = ({
         >
           <TableCell gap={themeCssVariables.spacing[2]} overflow="hidden">
             <IconUser size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
-            <StyledActionLabel>
-              {t`Own records only`}
-            </StyledActionLabel>
+            <StyledActionLabel>{t`Only own`}</StyledActionLabel>
             <OverflowingTextWithTooltip
               color="tertiary"
               text={`· ${t`Field values are visible only on records created by the viewer`}`}
