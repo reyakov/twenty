@@ -1,3 +1,4 @@
+import { msg } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { type ObjectRecordsOperationType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -140,27 +141,33 @@ export const validateOperationIsPermittedOrThrow = ({
   }
 };
 
-const buildFieldPermissionDeniedMessage = ({
-  action,
+const resolveFieldName = ({
   column,
   fieldMetadataId,
-  entityName,
   flatFieldMetadataMaps,
 }: {
-  action: 'read' | 'write';
   column: string;
   fieldMetadataId: string;
-  entityName: string;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
 }): string => {
   const fieldMetadata = findFlatEntityByIdInFlatEntityMaps({
     flatEntityId: fieldMetadataId,
     flatEntityMaps: flatFieldMetadataMaps,
   });
-  const fieldName = fieldMetadata?.name ?? column;
 
-  return `${PermissionsExceptionMessage.PERMISSION_DENIED}: no permission to ${action} field "${fieldName}" on "${entityName}"`;
+  return fieldMetadata?.name ?? column;
 };
+
+const buildFieldPermissionDeniedMessage = ({
+  action,
+  fieldName,
+  entityName,
+}: {
+  action: 'read' | 'write';
+  fieldName: string;
+  entityName: string;
+}): string =>
+  `${PermissionsExceptionMessage.PERMISSION_DENIED}: no permission to ${action} field "${fieldName}" on "${entityName}"`;
 
 const validateReadFieldPermissionOrThrow = ({
   unreadableFields,
@@ -189,15 +196,22 @@ const validateReadFieldPermissionOrThrow = ({
     }
 
     if (unreadableFields.includes(fieldMetadataId)) {
+      const fieldName = resolveFieldName({
+        column,
+        fieldMetadataId,
+        flatFieldMetadataMaps,
+      });
+
       throw new PermissionsException(
         buildFieldPermissionDeniedMessage({
           action: 'read',
-          column,
-          fieldMetadataId,
+          fieldName,
           entityName,
-          flatFieldMetadataMaps,
         }),
         PermissionsExceptionCode.PERMISSION_DENIED,
+        {
+          userFriendlyMessage: msg`You do not have permission to read the field "${fieldName}" on "${entityName}". Ask an administrator to grant it to your role.`,
+        },
       );
     }
   }
@@ -230,15 +244,22 @@ const validateUpdateFieldPermissionOrThrow = ({
     }
 
     if (uneditableFields.includes(fieldMetadataId)) {
+      const fieldName = resolveFieldName({
+        column,
+        fieldMetadataId,
+        flatFieldMetadataMaps,
+      });
+
       throw new PermissionsException(
         buildFieldPermissionDeniedMessage({
           action: 'write',
-          column,
-          fieldMetadataId,
+          fieldName,
           entityName,
-          flatFieldMetadataMaps,
         }),
         PermissionsExceptionCode.PERMISSION_DENIED,
+        {
+          userFriendlyMessage: msg`You do not have permission to edit the field "${fieldName}" on "${entityName}". Ask an administrator to grant it to your role.`,
+        },
       );
     }
   }
