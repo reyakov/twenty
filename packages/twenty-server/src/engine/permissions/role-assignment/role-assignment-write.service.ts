@@ -16,7 +16,6 @@ import { RoleTargetService } from 'src/engine/metadata-modules/role-target/servi
 import { RolePermissionsService } from 'src/engine/permissions/role-permissions.service';
 import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { validateFlatRoleTargetRoleIsEntitled } from 'src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/utils/validate-flat-role-target-role-is-entitled.util';
 import { type FlatWorkspaceMember } from 'src/engine/core-modules/user/types/flat-workspace-member.type';
 import { findFlatRoleTargetFromForeignKey } from 'src/engine/metadata-modules/flat-role-target/utils/find-flat-role-target-from-foreign-key.util';
 
@@ -146,11 +145,10 @@ export class RoleAssignmentWriteService {
     roleId: string;
     workspaceId: string;
   }): Promise<void> {
-    const { flatRoleMaps, billingEntitlements } =
-      await this.workspaceCacheService.getOrRecompute(workspaceId, [
-        'flatRoleMaps',
-        'billingEntitlements',
-      ]);
+    const { flatRoleMaps } = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      ['flatRoleMaps'],
+    );
 
     const role = findFlatEntityByIdInFlatEntityMaps({
       flatEntityId: roleId,
@@ -171,20 +169,6 @@ export class RoleAssignmentWriteService {
       );
     }
 
-    const entitlementError = validateFlatRoleTargetRoleIsEntitled({
-      flatRole: role,
-      flatRoleTarget: { agentUniversalIdentifier: null },
-      billingEntitlements,
-      buildOptions: { isSystemBuild: false },
-    });
-
-    if (isDefined(entitlementError)) {
-      throw new PermissionsException(
-        entitlementError.message,
-        PermissionsExceptionCode.CUSTOM_ROLES_NOT_ENTITLED,
-        { userFriendlyMessage: entitlementError.userFriendlyMessage },
-      );
-    }
   }
 
   private validateNotSelfAssignmentOrThrow({

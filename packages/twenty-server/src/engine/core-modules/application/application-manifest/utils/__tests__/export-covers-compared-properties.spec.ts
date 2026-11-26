@@ -805,6 +805,7 @@ const EXPORTED_KINDS: ExportedKind[] = [
       fieldMetadataUniversalIdentifier: FIELD_RESTRICTION_LISTS,
       canReadFieldValue: FIELD_RESTRICTION_LISTS,
       canUpdateFieldValue: FIELD_RESTRICTION_LISTS,
+      restrictFieldValueToCreator: FIELD_RESTRICTION_LISTS,
       rowLevelPermissionPredicateGroupUniversalIdentifier:
         FIELD_RESTRICTION_LISTS,
       rowLevelPermissionRuleUniversalIdentifier: FIELD_RESTRICTION_LISTS,

@@ -2,6 +2,7 @@ import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/Enriche
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { filterUserFacingFieldMetadataItems } from '@/object-metadata/utils/filterUserFacingFieldMetadataItems';
 import { useUpsertFieldPermissionInDraftRole } from '@/settings/roles/role-permissions/field-permissions/hooks/useUpsertFieldPermissionInDraftRole';
+import { getFieldPermissionWithAllowedField } from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedField';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { MultiSelectControl } from '@/ui/input/components/MultiSelectControl';
 import { SelectOptionIcon } from '@/ui/input/components/SelectOptionIcon';
@@ -115,23 +116,16 @@ export const SettingsRolePermissionsObjectFieldsSelect = ({
       fieldMetadataId,
       objectMetadataId: objectMetadataItem.id,
       roleId,
+      restrictFieldValueToCreator: null,
     };
 
-    if (mode === 'read') {
-      upsertFieldPermissionInDraftRole({
-        ...fieldPermission,
-        canReadFieldValue: isAllowed ? null : false,
-        canUpdateFieldValue: isAllowed
-          ? fieldPermission.canUpdateFieldValue
-          : false,
-      });
-      return;
-    }
-
-    upsertFieldPermissionInDraftRole({
-      ...fieldPermission,
-      canUpdateFieldValue: isAllowed ? null : false,
-    });
+    upsertFieldPermissionInDraftRole(
+      getFieldPermissionWithAllowedField({
+        fieldPermission,
+        mode,
+        isAllowed,
+      }),
+    );
   };
 
   const handleAllowedFieldIdsChange = (nextAllowedFieldIds: string[]) => {

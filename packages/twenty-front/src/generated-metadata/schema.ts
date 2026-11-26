@@ -2831,6 +2831,7 @@ export type FieldPermission = {
   fieldMetadataId: Scalars['UUID']['output'];
   id: Scalars['UUID']['output'];
   objectMetadataId: Scalars['UUID']['output'];
+  restrictFieldValueToCreator?: Maybe<Scalars['Boolean']['output']>;
   roleId: Scalars['UUID']['output'];
   rowLevelPermissionPredicateGroupId?: Maybe<Scalars['UUID']['output']>;
 };
@@ -2840,6 +2841,7 @@ export type FieldPermissionInput = {
   canUpdateFieldValue?: InputMaybe<Scalars['Boolean']['input']>;
   fieldMetadataId: Scalars['UUID']['input'];
   objectMetadataId: Scalars['UUID']['input'];
+  restrictFieldValueToCreator?: InputMaybe<Scalars['Boolean']['input']>;
   rowLevelPermissionPredicateGroupId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3509,6 +3511,7 @@ export type MarketplaceAppRoleFieldPermission = {
   canUpdateFieldValue?: Maybe<Scalars['Boolean']['output']>;
   fieldUniversalIdentifier: Scalars['String']['output'];
   objectUniversalIdentifier: Scalars['String']['output'];
+  restrictFieldValueToCreator?: Maybe<Scalars['Boolean']['output']>;
   universalIdentifier: Scalars['String']['output'];
 };
 
@@ -5932,6 +5935,7 @@ export type ObjectRecordsPermissions = {
   /** @deprecated Use unreadableFields and uneditableFields */
   restrictedFields: Scalars['JSON']['output'];
   rowLevelRecordsPermissions?: Maybe<Array<RowLevelRecordsPermissions>>;
+  creatorRestrictedFields: Array<Scalars['UUID']['output']>;
   uneditableFields: Array<Scalars['UUID']['output']>;
   unreadableFields: Array<Scalars['UUID']['output']>;
 };

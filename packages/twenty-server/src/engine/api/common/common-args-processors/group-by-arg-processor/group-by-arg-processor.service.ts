@@ -23,6 +23,7 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { resolveAggregateFieldKey } from 'src/engine/core-modules/record-crud/utils/resolve-aggregate-field-key.util';
+import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
 
 @Injectable()
 export class GroupByArgProcessorService {
@@ -55,6 +56,7 @@ export class GroupByArgProcessorService {
     flatObjectMetadata,
     flatObjectMetadataMaps,
     flatFieldMetadataMaps,
+    recordReadRestrictions,
   }: {
     groupBy: Array<
       | ObjectRecordGroupByForAtomicField
@@ -64,12 +66,17 @@ export class GroupByArgProcessorService {
     flatObjectMetadata: FlatObjectMetadata;
     flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
     flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+    recordReadRestrictions?: Pick<
+      RecordReadRestrictions,
+      'creatorRestrictedFieldMetadataIds'
+    >;
   }): GroupByField[] {
     return validateAndTransformGroupByFieldsOrThrow({
       groupBy,
       flatObjectMetadata,
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
+      recordReadRestrictions,
     });
   }
 

@@ -1,6 +1,7 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { SettingsRolePermissionsObjectOperationsSelect } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOperationsSelect';
 import { SettingsRolePermissionsObjectFieldsSelect } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectFieldsSelect';
+import { SettingsRolePermissionsObjectOwnedFieldsSelect } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOwnedFieldsSelect';
 import {
   SETTINGS_ROLE_OBJECT_PERMISSION_ICON_CONFIG,
   type SettingsRoleObjectPermissionKey,
@@ -25,7 +26,7 @@ import { useLingui } from '@lingui/react/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { SettingsPath } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
-import { IconChevronRight, IconPlus, IconTrash } from 'twenty-ui/icon';
+import { IconChevronRight, IconPlus, IconTrash, IconUser } from 'twenty-ui/icon';
 import { LightIconButton } from 'twenty-ui/components/input';
 import { Button, Checkbox } from 'twenty-ui/primitives/input';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/typography';
@@ -222,13 +223,36 @@ export const SettingsRolePermissionsObjectOverridePanel = ({
           </TableRow>
         );
       })}
+      {isEditable && operations.includes('canReadObjectRecords') && (
+        <TableRow
+          gridTemplateColumns={OBJECT_OVERRIDE_TABLE_GRID_TEMPLATE_COLUMNS}
+        >
+          <TableCell gap={themeCssVariables.spacing[2]} overflow="hidden">
+            <IconUser size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
+            <StyledActionLabel>
+              {t`Own records only`}
+            </StyledActionLabel>
+            <OverflowingTextWithTooltip
+              color="tertiary"
+              text={`· ${t`Field values are visible only on records created by the viewer`}`}
+            />
+          </TableCell>
+          <TableCell>
+            <SettingsRolePermissionsObjectOwnedFieldsSelect
+              roleId={roleId}
+              objectMetadataItem={objectMetadataItem}
+            />
+          </TableCell>
+          <TableCell align="right" />
+        </TableRow>
+      )}
       {rules.length > 0 && (
         <StyledHeaderRow>
           <TableHeader>{t`Some records`}</TableHeader>
           <TableHeader>{t`Allows`}</TableHeader>
           <TableHeader />
         </StyledHeaderRow>
-      )}
+      )}{' '}
       {rules.map(({ rule, predicates }) => {
         const ruleLabel = getRuleLabel(predicates);
 

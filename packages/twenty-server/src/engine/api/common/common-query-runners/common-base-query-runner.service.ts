@@ -47,6 +47,7 @@ import { CommonSelectedFieldsResult } from 'src/engine/api/common/types/common-s
 import { type NestedRelationsReadPathOptions } from 'src/engine/api/common/types/nested-relations-read-path-options.type';
 import { CommonQueryParser } from 'src/engine/api/common/common-query-parsers/common-query.parser';
 import { buildColumnsToReturn } from 'src/engine/api/common/utils/build-columns-to-return';
+import { addCreatorColumnsToSelect } from 'src/engine/api/common/common-query-runners/utils/add-creator-columns-to-select.util';
 import { WorkspacePreQueryHookPayload } from 'src/engine/api/graphql/workspace-query-runner/workspace-query-hook/types/workspace-query-hook.type';
 import { WorkspaceQueryHookService } from 'src/engine/api/graphql/workspace-query-runner/workspace-query-hook/workspace-query-hook.service';
 import { isApplicationAuthContext } from 'src/engine/core-modules/auth/guards/is-application-auth-context.guard';
@@ -279,17 +280,24 @@ export abstract class CommonBaseQueryRunnerService<
         queryRunnerContext,
       );
 
+    const selectionWithVisibilityColumns = addCreatorColumnsToSelect({
+      selection: addTimelineActivityObjectColumnsToSelect({
+        selection: processedArgs.selectedFieldsResult,
+        flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
+        recordReadRestrictions: extendedQueryRunnerContext.recordReadRestrictions,
+        flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
+        flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
+      }),
+      flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
+      recordReadRestrictions: extendedQueryRunnerContext.recordReadRestrictions,
+      flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
+      flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
+    });
+
     const { result, relationAggregatedValues } = await this.run(
       {
         ...processedArgs,
-        selectedFieldsResult: addTimelineActivityObjectColumnsToSelect({
-          selection: processedArgs.selectedFieldsResult,
-          flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
-          recordReadRestrictions:
-            extendedQueryRunnerContext.recordReadRestrictions,
-          flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
-          flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
-        }),
+        selectedFieldsResult: selectionWithVisibilityColumns,
       },
       {
         ...extendedQueryRunnerContext,
@@ -299,7 +307,7 @@ export abstract class CommonBaseQueryRunnerService<
 
     const enrichedResult = await this.enrichResultsWithGettersAndHooks({
       results: result,
-      selection: processedArgs.selectedFieldsResult,
+      selection: selectionWithVisibilityColumns,
       operationName: this.operationName,
       authContext: extendedQueryRunnerContext.authContext,
       flatObjectMetadata: queryRunnerContext.flatObjectMetadata,

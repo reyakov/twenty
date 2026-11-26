@@ -45,6 +45,11 @@ export class FieldPermissionInput {
   @IsBoolean()
   @IsOptional()
   @Field(() => Boolean, { nullable: true })
+  restrictFieldValueToCreator?: boolean | null;
+
+  @IsBoolean()
+  @IsOptional()
+  @Field(() => Boolean, { nullable: true })
   canReadFieldValue?: boolean | null;
 
   @IsBoolean()

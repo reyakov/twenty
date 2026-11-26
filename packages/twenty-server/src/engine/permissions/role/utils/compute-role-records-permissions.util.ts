@@ -48,6 +48,7 @@ type RoleDefinitionForRecordsPermissions = Pick<
     | 'sourceFieldMetadataId'
     | 'canReadFieldValue'
     | 'canUpdateFieldValue'
+    | 'restrictFieldValueToCreator'
   >[];
   rowLevelPermissionRules: Pick<
     RowLevelPermissionRuleEntity,
@@ -152,19 +153,26 @@ const resolveObjectRecordsAccess = ({
   };
 };
 
-const buildUnreadableAndUneditableFields = ({
+const buildRestrictedFields = ({
   objectMetadata,
   fieldPermissions,
   resolveMorphRelationPermissionFieldIds,
   isLabelIdentifierAlwaysReadable,
+  includeCreatorRestrictions,
 }: {
   objectMetadata: Pick<ObjectMetadataEntity, 'labelIdentifierFieldMetadataId'>;
   fieldPermissions: RoleDefinitionForRecordsPermissions['fieldPermissions'];
   resolveMorphRelationPermissionFieldIds: (fieldMetadataId: string) => string[];
   isLabelIdentifierAlwaysReadable: boolean;
-}): { unreadableFields: string[]; uneditableFields: string[] } => {
+  includeCreatorRestrictions: boolean;
+}): {
+  unreadableFields: string[];
+  uneditableFields: string[];
+  creatorRestrictedFields: string[];
+} => {
   const unreadableFields = new Set<string>();
   const uneditableFields = new Set<string>();
+  const creatorRestrictedFields = new Set<string>();
 
   for (const fieldPermission of fieldPermissions) {
     const isUnreadable =
@@ -174,6 +182,12 @@ const buildUnreadableAndUneditableFields = ({
         fieldPermission.fieldMetadataId ===
           objectMetadata.labelIdentifierFieldMetadataId
       );
+
+    const isCreatorRestricted =
+      includeCreatorRestrictions &&
+      fieldPermission.restrictFieldValueToCreator === true &&
+      fieldPermission.fieldMetadataId !==
+        objectMetadata.labelIdentifierFieldMetadataId;
 
     for (const restrictedFieldId of resolveMorphRelationPermissionFieldIds(
       fieldPermission.fieldMetadataId,
@@ -185,18 +199,24 @@ const buildUnreadableAndUneditableFields = ({
       if (isUnreadable || fieldPermission.canUpdateFieldValue === false) {
         uneditableFields.add(restrictedFieldId);
       }
+
+      if (isCreatorRestricted) {
+        creatorRestrictedFields.add(restrictedFieldId);
+      }
     }
   }
 
   return {
     unreadableFields: [...unreadableFields],
     uneditableFields: [...uneditableFields],
+    creatorRestrictedFields: [...creatorRestrictedFields],
   };
 };
 
 const NO_FIELDS = {
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
   unreadableNestedFields: [],
 };
 
@@ -221,7 +241,10 @@ const buildObjectRecordsPermissions = ({
   objectRecordsAccess: ObjectRecordsAccess;
   objectFields: Pick<
     ObjectRecordsPermissions,
-    'unreadableFields' | 'uneditableFields' | 'unreadableNestedFields'
+    | 'unreadableFields'
+    | 'uneditableFields'
+    | 'creatorRestrictedFields'
+    | 'unreadableNestedFields'
   >;
   rowLevelRecordsPermissions: RowLevelRecordsPermissions[];
 }): ObjectRecordsPermissions => ({
@@ -295,7 +318,7 @@ export const computeRoleRecordsPermissions = ({
         ),
         ...(isWorkflowObject
           ? NO_FIELDS
-          : buildUnreadableAndUneditableFields({
+          : buildRestrictedFields({
               objectMetadata,
               fieldPermissions: fieldPermissions.filter(
                 ({ rowLevelPermissionRuleId }) =>
@@ -303,6 +326,7 @@ export const computeRoleRecordsPermissions = ({
               ),
               resolveMorphRelationPermissionFieldIds,
               isLabelIdentifierAlwaysReadable: false,
+              includeCreatorRestrictions: false,
             })),
       }));
 
@@ -316,11 +340,12 @@ export const computeRoleRecordsPermissions = ({
       objectFields: isWorkflowObject
         ? NO_FIELDS
         : {
-            ...buildUnreadableAndUneditableFields({
+            ...buildRestrictedFields({
               objectMetadata,
               fieldPermissions: objectFieldPermissions,
               resolveMorphRelationPermissionFieldIds,
               isLabelIdentifierAlwaysReadable: true,
+              includeCreatorRestrictions: true,
             }),
             ...buildUnreadableNestedFields(objectFieldPermissions),
           },

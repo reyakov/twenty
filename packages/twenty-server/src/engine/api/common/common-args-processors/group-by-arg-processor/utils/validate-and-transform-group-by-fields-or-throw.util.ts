@@ -28,6 +28,12 @@ import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-fiel
 import { buildFieldMapsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/build-field-maps-from-flat-object-metadata.util';
 import { isMorphOrRelationFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-morph-or-relation-flat-field-metadata.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import {
+  PermissionsException,
+  PermissionsExceptionCode,
+  PermissionsExceptionMessage,
+} from 'src/engine/permissions/permissions.exception';
+import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
 
 const getFieldMetadataForGroupByOrThrow = ({
   fieldName,
@@ -263,6 +269,7 @@ export const validateAndTransformGroupByFieldsOrThrow = ({
   flatObjectMetadata,
   flatObjectMetadataMaps,
   flatFieldMetadataMaps,
+  recordReadRestrictions,
 }: {
   groupBy: Array<
     | ObjectRecordGroupByForAtomicField
@@ -272,6 +279,10 @@ export const validateAndTransformGroupByFieldsOrThrow = ({
   flatObjectMetadata: FlatObjectMetadata;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+  recordReadRestrictions?: Pick<
+    RecordReadRestrictions,
+    'creatorRestrictedFieldMetadataIds'
+  >;
 }): GroupByField[] => {
   const groupByFields: GroupByField[] = [];
 
@@ -299,6 +310,20 @@ export const validateAndTransformGroupByFieldsOrThrow = ({
         groupByFields,
       });
     }
+  }
+
+  const creatorRestrictedGroupByField = groupByFields.find(
+    ({ fieldMetadata }) =>
+      recordReadRestrictions?.creatorRestrictedFieldMetadataIds.has(
+        fieldMetadata.id,
+      ) === true,
+  );
+
+  if (isDefined(creatorRestrictedGroupByField)) {
+    throw new PermissionsException(
+      PermissionsExceptionMessage.PERMISSION_DENIED,
+      PermissionsExceptionCode.PERMISSION_DENIED,
+    );
   }
 
   const unnestedGroupByFields = groupByFields.filter(

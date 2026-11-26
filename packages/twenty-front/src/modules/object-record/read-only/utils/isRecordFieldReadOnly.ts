@@ -16,6 +16,8 @@ type IsRecordFieldReadOnlyParams = {
   fieldMetadataItem: Pick<FieldMetadataItem, 'id' | 'isUIEditable'>;
   objectPermissionsByObjectMetadataId: ObjectPermissionsByObjectMetadataId;
   fieldDefinition?: FieldDefinition<FieldMetadata>;
+  recordCreatedByWorkspaceMemberId?: string | null;
+  currentWorkspaceMemberId?: string | null;
 };
 
 export const isRecordFieldReadOnly = ({
@@ -24,6 +26,8 @@ export const isRecordFieldReadOnly = ({
   fieldMetadataItem,
   objectPermissionsByObjectMetadataId,
   fieldDefinition,
+  recordCreatedByWorkspaceMemberId,
+  currentWorkspaceMemberId,
 }: IsRecordFieldReadOnlyParams) => {
   if (isRecordReadOnly || !(fieldMetadataItem.isUIEditable ?? true)) {
     return true;
@@ -34,15 +38,24 @@ export const isRecordFieldReadOnly = ({
     objectMetadataId,
   );
 
+  const fieldPermissions = getFieldPermissions({
+    objectPermissions,
+    fieldMetadataId: fieldMetadataItem.id,
+  });
+
   if (
     !canAccessThroughAllRecordsOrRlsPermission({
       objectRecordsPermissions: objectPermissions,
       operationType: 'update',
     }) ||
-    !getFieldPermissions({
-      objectPermissions,
-      fieldMetadataId: fieldMetadataItem.id,
-    }).canUpdateField
+    !fieldPermissions.canUpdateField
+  ) {
+    return true;
+  }
+
+  if (
+    fieldPermissions.restrictToCreator &&
+    recordCreatedByWorkspaceMemberId !== currentWorkspaceMemberId
   ) {
     return true;
   }

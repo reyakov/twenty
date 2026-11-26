@@ -57,6 +57,7 @@ const READ_ALL_RECORDS: ObjectRecordsPermissions = {
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
 };
 const READ_THROUGH_RLS_RULE: ObjectRecordsPermissions = {
   ...READ_ALL_RECORDS,

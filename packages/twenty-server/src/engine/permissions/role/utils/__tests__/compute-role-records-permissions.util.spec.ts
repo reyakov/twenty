@@ -83,15 +83,20 @@ const computeObjectPermissions = ({
     buildRule({ id: RULE_WITHOUT_PREDICATES_ID }),
   ],
   canReadAllObjectRecords = false,
+  resolveMorphRelationPermissionFieldIds = (fieldMetadataId) => [
+    fieldMetadataId,
+  ],
 }: {
   fieldPermissions?: {
     fieldMetadataId: string;
     rowLevelPermissionRuleId: string | null;
     canReadFieldValue?: boolean | null;
     canUpdateFieldValue?: boolean | null;
+    restrictFieldValueToCreator?: boolean | null;
   }[];
   rowLevelPermissionRules?: RoleDefinition['rowLevelPermissionRules'];
   canReadAllObjectRecords?: boolean;
+  resolveMorphRelationPermissionFieldIds?: (fieldMetadataId: string) => string[];
 }) =>
   computeRoleRecordsPermissions({
     roleDefinition: {
@@ -144,9 +149,7 @@ const computeObjectPermissions = ({
         labelIdentifierFieldMetadataId: LABEL_FIELD_ID,
       },
     ],
-    resolveMorphRelationPermissionFieldIds: (fieldMetadataId) => [
-      fieldMetadataId,
-    ],
+    resolveMorphRelationPermissionFieldIds,
   }).objects[OBJECT_METADATA_ID];
 
 const findRule = ({
@@ -312,5 +315,84 @@ describe('computeRoleRecordsPermissions', () => {
       [RLS_RULE_ID, ['first-rls-rule-field-id']],
       [OTHER_RLS_RULE_ID, ['other-rls-rule-field-id']],
     ]);
+  });
+
+  it('should list a field restricted to its creator', () => {
+    expect(
+      computeObjectPermissions({
+        fieldPermissions: [
+          {
+            fieldMetadataId: 'owned-field-id',
+            rowLevelPermissionRuleId: null,
+            restrictFieldValueToCreator: true,
+          },
+        ],
+      })?.creatorRestrictedFields,
+    ).toEqual(['owned-field-id']);
+  });
+
+  it('should leave out fields whose creator restriction is false or null', () => {
+    expect(
+      computeObjectPermissions({
+        fieldPermissions: [
+          {
+            fieldMetadataId: 'not-owned-field-id',
+            rowLevelPermissionRuleId: null,
+            restrictFieldValueToCreator: false,
+          },
+          {
+            fieldMetadataId: 'null-owned-field-id',
+            rowLevelPermissionRuleId: null,
+            restrictFieldValueToCreator: null,
+          },
+        ],
+      })?.creatorRestrictedFields,
+    ).toEqual([]);
+  });
+
+  it('should restrict every morph relation target of a creator restricted field', () => {
+    expect(
+      computeObjectPermissions({
+        fieldPermissions: [
+          {
+            fieldMetadataId: 'morph-field-id',
+            rowLevelPermissionRuleId: null,
+            restrictFieldValueToCreator: true,
+          },
+        ],
+        resolveMorphRelationPermissionFieldIds: () => [
+          'first-target-field-id',
+          'second-target-field-id',
+        ],
+      })?.creatorRestrictedFields,
+    ).toEqual(['first-target-field-id', 'second-target-field-id']);
+  });
+
+  it('should never restrict the label identifier to its creator', () => {
+    expect(
+      computeObjectPermissions({
+        fieldPermissions: [
+          {
+            fieldMetadataId: LABEL_FIELD_ID,
+            rowLevelPermissionRuleId: null,
+            restrictFieldValueToCreator: true,
+          },
+        ],
+      })?.creatorRestrictedFields,
+    ).toEqual([]);
+  });
+
+  it('should ignore a creator restriction carried by an RLS rule field permission', () => {
+    const objectPermissions = computeObjectPermissions({
+      fieldPermissions: [
+        {
+          fieldMetadataId: 'rls-rule-field-id',
+          rowLevelPermissionRuleId: RLS_RULE_ID,
+          restrictFieldValueToCreator: true,
+        },
+      ],
+    });
+
+    expect(objectPermissions?.creatorRestrictedFields).toEqual([]);
   });
 });

@@ -31,6 +31,7 @@ const noAccess: ObjectRecordsPermissions = {
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
 };
 
 const buildRoleRecordsPermissions = (

@@ -78,6 +78,7 @@ const buildObjectRecordsPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
   ...overrides,
 });
 

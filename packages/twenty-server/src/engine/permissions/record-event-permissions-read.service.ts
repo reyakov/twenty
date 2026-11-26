@@ -103,6 +103,8 @@ export class RecordEventPermissionsReadService {
         metadataMaps,
       }),
       metadataMaps,
+      currentWorkspaceMemberId:
+        authContext.type === 'user' ? authContext.workspaceMemberId : undefined,
     });
   }
 

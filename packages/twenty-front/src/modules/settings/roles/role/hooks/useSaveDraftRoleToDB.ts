@@ -224,6 +224,8 @@ export const useSaveDraftRoleToDB = ({
                 fieldMetadataId: fieldPermission.fieldMetadataId,
                 canReadFieldValue: fieldPermission.canReadFieldValue,
                 canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
+                restrictFieldValueToCreator:
+                  fieldPermission.restrictFieldValueToCreator,
               })) ?? [],
           },
         },
@@ -303,6 +305,8 @@ export const useSaveDraftRoleToDB = ({
                 fieldMetadataId: fieldPermission.fieldMetadataId,
                 canReadFieldValue: fieldPermission.canReadFieldValue,
                 canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
+                restrictFieldValueToCreator:
+                  fieldPermission.restrictFieldValueToCreator,
               })) ?? [],
           },
         },

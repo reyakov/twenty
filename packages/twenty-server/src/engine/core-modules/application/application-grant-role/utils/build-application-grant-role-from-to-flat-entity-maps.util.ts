@@ -274,6 +274,8 @@ const buildDesiredGrantRoleUniversalFlatEntityMaps = ({
                   source.sourceFieldMetadataUniversalIdentifier,
                 canReadFieldValue: source.canReadFieldValue ?? null,
                 canUpdateFieldValue: source.canUpdateFieldValue ?? null,
+                restrictFieldValueToCreator:
+                  source.restrictFieldValueToCreator ?? null,
               },
         rolePermissionFlag: (source) => ({
           ...owner,

@@ -17,6 +17,7 @@ import { MetricsKeys } from 'src/engine/core-modules/metrics/types/metrics-keys.
 import { isSystemAuthContext } from 'src/engine/core-modules/auth/guards/is-system-auth-context.guard';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { assertUpdatedColumnsAreEditableOrThrow } from 'src/engine/permissions/internal/field-access/utils/assert-updated-columns-are-editable-or-throw.util';
+import { assertCreatorRestrictedColumnsAreNotUpdatedOrThrow } from 'src/engine/permissions/internal/field-access/utils/assert-creator-restricted-columns-are-not-updated-or-throw.util';
 import { isMainRoleRestrictedByRlsRule } from 'src/engine/permissions/internal/rls/utils/is-main-role-restricted-by-rls-rule.util';
 import { validateOperationIsPermittedOrThrow } from 'src/engine/permissions/internal/role/utils/validate-operation-is-permitted-or-throw.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
@@ -590,6 +591,23 @@ export class RecordPermissionsReadService {
         objectMetadataId,
         operationType: 'update',
       });
+
+    const creatorRestrictedFieldMetadataIds = new Set(
+      getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps })
+        .objects[objectMetadataId]?.creatorRestrictedFields ?? [],
+    );
+
+    assertCreatorRestrictedColumnsAreNotUpdatedOrThrow({
+      updates,
+      flatObjectMetadata,
+      flatFieldMetadataMaps: metadataMaps.flatFieldMetadataMaps,
+      creatorRestrictedFieldMetadataIds,
+      formatRecords,
+      currentWorkspaceMemberId:
+        principals.mainPrincipal.type === 'workspaceMember'
+          ? principals.mainPrincipal.workspaceMemberId
+          : undefined,
+    });
 
     await this.assertRelationTargetRecordsReadableOrThrow({
       principals,

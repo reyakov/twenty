@@ -1,4 +1,5 @@
 import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
+import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import {
   FieldContext,
@@ -32,6 +33,9 @@ export const RecordTableCellFieldContextLabelIdentifier = ({
   } = useRecordIndexContextOrThrow();
   const { recordId, isRecordReadOnly, restrictedFieldNames } =
     useRecordTableRowContextOrThrow();
+
+  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
+    useRecordCreatorAccess(recordId);
 
   const { getRecordTableRowIndex } = useGetRecordTableRowIndex();
 
@@ -98,6 +102,8 @@ export const RecordTableCellFieldContextLabelIdentifier = ({
             fieldMetadataItem,
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
+            recordCreatedByWorkspaceMemberId,
+            currentWorkspaceMemberId,
           }),
         maxWidth: recordField.size,
         onRecordChipClick: handleChipClick,

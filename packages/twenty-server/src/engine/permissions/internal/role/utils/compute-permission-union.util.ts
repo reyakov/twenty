@@ -11,7 +11,10 @@ const unionObjectRecordsPermissions = (
     isGranted: (objectRecordsPermissions: ObjectRecordsPermissions) => boolean,
   ) => objectRecordsPermissionsPerRole.some(isGranted);
   const unionFields = (
-    inaccessibleFieldsKey: 'unreadableFields' | 'uneditableFields',
+    inaccessibleFieldsKey:
+      | 'unreadableFields'
+      | 'uneditableFields'
+      | 'creatorRestrictedFields',
   ): string[] => [
     ...new Set(
       objectRecordsPermissionsPerRole.flatMap(
@@ -43,6 +46,7 @@ const unionObjectRecordsPermissions = (
     ),
     unreadableFields: unionFields('unreadableFields'),
     uneditableFields: unionFields('uneditableFields'),
+    creatorRestrictedFields: unionFields('creatorRestrictedFields'),
     ...(rowLevelRecordsPermissions.length > 0
       ? { rowLevelRecordsPermissions }
       : {}),

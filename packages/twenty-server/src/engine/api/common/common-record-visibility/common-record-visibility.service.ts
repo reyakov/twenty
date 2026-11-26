@@ -5,7 +5,9 @@ import { type ObjectRecord } from 'twenty-shared/types';
 import { type RecordVisibilityRestrictionHandler } from 'src/engine/api/common/common-record-visibility/types/record-visibility-restriction-handler.type';
 import { type CommonSelection } from 'src/engine/api/common/types/common-selection.type';
 import { collectRecordsByObjectNameSingular } from 'src/engine/api/common/common-record-visibility/utils/collect-records-by-object-name-singular.util';
+import { maskCreatorRestrictedFields } from 'src/engine/api/common/common-record-visibility/utils/mask-creator-restricted-fields.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
@@ -47,9 +49,29 @@ export class CommonRecordVisibilityService {
     authContext: WorkspaceAuthContext;
     recordReadRestrictions: RecordReadRestrictions;
   }): Promise<void> {
-    if (this.handlersByObjectNameSingular.size === 0 || records.length === 0) {
+    const hasCreatorRestrictions =
+      recordReadRestrictions.creatorRestrictedFieldMetadataIds.size > 0;
+
+    if (
+      (this.handlersByObjectNameSingular.size === 0 &&
+        !hasCreatorRestrictions) ||
+      records.length === 0
+    ) {
       return;
     }
+
+    maskCreatorRestrictedFields({
+      records,
+      flatObjectMetadata,
+      selection,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+      creatorRestrictedFieldMetadataIds:
+        recordReadRestrictions.creatorRestrictedFieldMetadataIds,
+      currentWorkspaceMemberId: isUserAuthContext(authContext)
+        ? authContext.workspaceMemberId
+        : undefined,
+    });
 
     const recordsByObjectNameSingular = collectRecordsByObjectNameSingular({
       records,

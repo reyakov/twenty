@@ -104,6 +104,7 @@ const buildRecordsPermissions = (
         canDestroyAllRecords: true,
         unreadableFields,
         uneditableFields: unreadableFields,
+        creatorRestrictedFields: [],
       },
     },
   };
@@ -126,6 +127,7 @@ const omit = ({
     recordsPermissions: buildRecordsPermissions(unreadableFields),
     recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
     unreadableFieldsOnMatchingRecords: [],
+    currentWorkspaceMemberId: undefined,
     metadataMaps: {
       flatFieldMetadataMaps,
       flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),

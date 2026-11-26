@@ -19,6 +19,7 @@ const buildObjectPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
   ...overrides,
 });
 
@@ -150,6 +151,61 @@ describe('isRecordFieldReadOnly', () => {
             uneditableFields: [INVERSE_FIELD_METADATA_ID],
           }),
         },
+      }),
+    ).toBe(true);
+  });
+
+  it('should return false for the creator of a field restricted to its creator', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            creatorRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        recordCreatedByWorkspaceMemberId: 'workspace-member-id',
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(false);
+  });
+
+  it('should return true for a field restricted to its creator on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            creatorRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        recordCreatedByWorkspaceMemberId: 'other-workspace-member-id',
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(true);
+  });
+
+  it('should return false for a field without creator restriction on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        recordCreatedByWorkspaceMemberId: 'other-workspace-member-id',
+        currentWorkspaceMemberId: 'workspace-member-id',
+      }),
+    ).toBe(false);
+  });
+
+  it('should return true when the record creator is unknown', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            creatorRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        recordCreatedByWorkspaceMemberId: null,
+        currentWorkspaceMemberId: 'workspace-member-id',
       }),
     ).toBe(true);
   });

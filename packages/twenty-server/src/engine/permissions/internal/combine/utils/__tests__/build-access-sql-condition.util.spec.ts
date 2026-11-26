@@ -60,6 +60,7 @@ const fullAccess: ObjectRecordsPermissions = {
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
 };
 const accessThroughRlsRule: ObjectRecordsPermissions = {
   ...fullAccess,
