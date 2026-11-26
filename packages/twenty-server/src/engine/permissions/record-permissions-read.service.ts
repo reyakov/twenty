@@ -2,6 +2,8 @@
 
 import { Injectable } from '@nestjs/common';
 
+import { msg } from '@lingui/core/macro';
+
 import {
   type ObjectRecordsOperationType,
   type RecordShareAccessLevel,
@@ -350,6 +352,12 @@ export class RecordPermissionsReadService {
       throw new PermissionsException(
         PermissionsExceptionMessage.PERMISSION_DENIED,
         PermissionsExceptionCode.PERMISSION_DENIED,
+        {
+          userFriendlyMessage:
+            operationType === 'read'
+              ? msg`You do not have permission to read "${flatObjectMetadata.nameSingular}" records. Ask an administrator to grant it to your role.`
+              : msg`You do not have permission to change "${flatObjectMetadata.nameSingular}" records. Ask an administrator to grant it to your role.`,
+        },
       );
     }
 
