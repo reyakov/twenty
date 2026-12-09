@@ -139,8 +139,11 @@ export class ValidationRuleService {
     objectMetadataId: string;
     workspaceId: string;
   }): Promise<ValidationRuleDTO[]> {
-    const { flatValidationRuleMaps } = await this.getFlatMaps(workspaceId);
-
+    const {
+      flatValidationRuleMaps,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+    } = await this.getFlatMaps(workspaceId);
 
     return Object.values(flatValidationRuleMaps.byUniversalIdentifier)
       .filter(isDefined)
@@ -327,9 +330,10 @@ export class ValidationRuleService {
     id: string;
     workspaceId: string;
   }): Promise<ValidationRuleDTO> {
-    const { existingFlatValidationRule } =
-      await this.findExistingFlatValidationRuleOrThrow({ id, workspaceId });
-
+    const {
+      existingFlatValidationRule,
+      flatMaps: { flatObjectMetadataMaps, flatFieldMetadataMaps },
+    } = await this.findExistingFlatValidationRuleOrThrow({ id, workspaceId });
 
     await this.runValidationRuleMigration({
       workspaceId,

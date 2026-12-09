@@ -35,6 +35,7 @@ const buildRolesPermissions = (
               canDestroyAllRecords: false,
               unreadableFields: [],
               uneditableFields: [],
+              creatorRestrictedFields: [],
             },
           },
         },

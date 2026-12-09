@@ -75,6 +75,7 @@ const buildObjectPermissions = (
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  creatorRestrictedFields: [],
 });
 
 const isReadable = ({

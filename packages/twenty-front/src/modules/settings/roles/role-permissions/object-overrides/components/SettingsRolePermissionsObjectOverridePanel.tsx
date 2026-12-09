@@ -150,110 +150,17 @@ export const SettingsRolePermissionsObjectOverridePanel = ({
                 {SETTINGS_ROLE_OBJECT_PERMISSION_KEYS.map((operation) => {
                   const disabledReason = getDisabledOperationReason(operation);
 
-        return (
-          <TableRow
-            key={key}
-            gridTemplateColumns={OBJECT_OVERRIDE_TABLE_GRID_TEMPLATE_COLUMNS}
-            onClick={
-              isEditable && isOperationEnabled
-                ? () => toggleOperation(key)
-                : undefined
-            }
-          >
-            <TableCell gap={themeCssVariables.spacing[2]} overflow="hidden">
-              <Icon size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
-              <StyledActionLabel>
-                {t(SETTINGS_ROLE_OBJECT_PERMISSION_ICON_CONFIG[key].label)}
-              </StyledActionLabel>
-              {isDefined(hint) && (
-                <OverflowingTextWithTooltip
-                  color="tertiary"
-                  text={`· ${hint}`}
-                />
-              )}
-            </TableCell>
-            <TableCell onClick={(event) => event.stopPropagation()}>
-              {(key === 'canReadObjectRecords' ||
-                key === 'canUpdateObjectRecords') && (
-                <SettingsRolePermissionsObjectFieldsSelect
-                  roleId={roleId}
-                  objectMetadataItem={objectMetadataItem}
-                  mode={key === 'canReadObjectRecords' ? 'read' : 'update'}
-                  disabled={!isEditable || !operations.includes(key)}
-                />
-              )}
-            </TableCell>
-            <TableCell align="right">
-              <Checkbox
-                aria-label={t(
-                  SETTINGS_ROLE_OBJECT_PERMISSION_ICON_CONFIG[key].label,
-                )}
-                checked={operations.includes(key)}
-                disabled={!isEditable || !isOperationEnabled}
-                hoverable={false}
-                onClick={(event) => event.stopPropagation()}
-                onCheckedChange={() => toggleOperation(key)}
-              />
-            </TableCell>
-          </TableRow>
-        );
-      })}
-      {isEditable && operations.includes('canReadObjectRecords') && (
-        <TableRow
-          gridTemplateColumns={OBJECT_OVERRIDE_TABLE_GRID_TEMPLATE_COLUMNS}
-        >
-          <TableCell gap={themeCssVariables.spacing[2]} overflow="hidden">
-            <IconUser size={theme.icon.size.md} stroke={theme.icon.stroke.sm} />
-            <StyledActionLabel>{t`Only own`}</StyledActionLabel>
-            <OverflowingTextWithTooltip
-              color="tertiary"
-              text={`· ${t`Field values are visible only on records created by the viewer`}`}
-            />
-          </TableCell>
-          <TableCell>
-            <SettingsRolePermissionsObjectOwnedFieldsSelect
-              roleId={roleId}
-              objectMetadataItem={objectMetadataItem}
-            />
-          </TableCell>
-          <TableCell align="right" />
-        </TableRow>
-      )}
-      {rules.length > 0 && (
-        <StyledHeaderRow>
-          <TableHeader>{t`Some records`}</TableHeader>
-          <TableHeader>{t`Allows`}</TableHeader>
-          <TableHeader />
-        </StyledHeaderRow>
-      )}{' '}
-      {rules.map(({ rule, predicates }) => {
-        const ruleLabel = getRuleLabel(predicates);
-
-        return (
-          <TableRow
-            key={rule.id}
-            gridTemplateColumns={OBJECT_OVERRIDE_TABLE_GRID_TEMPLATE_COLUMNS}
-            onClick={isEditable ? () => openRulePage(rule.id) : undefined}
-          >
-            <TableCell
-              color={
-                isNonEmptyString(ruleLabel)
-                  ? themeCssVariables.font.color.primary
-                  : themeCssVariables.font.color.tertiary
-              }
-              overflow="hidden"
-            >
-              <OverflowingTextWithTooltip
-                text={isNonEmptyString(ruleLabel) ? ruleLabel : t`No condition`}
-              />
-            </TableCell>
-            <TableCell onClick={(event) => event.stopPropagation()}>
-              <SettingsRolePermissionsObjectOperationsSelect
-                dropdownId={`settings-role-rule-actions-${rule.id}`}
-                selectedOperations={getRecordsGrantOperations({
-                  recordsGrant: rule,
-                  disabledOperations,
-
+                  return (
+                    <SettingsRolePermissionsObjectOverrideOperationRow
+                      key={operation}
+                      roleId={roleId}
+                      objectMetadataItem={objectMetadataItem}
+                      operation={operation}
+                      hint={disabledReason ?? getRuleOnlyHint(operation)}
+                      isEditable={isEditable}
+                      isOperationEnabled={!isDefined(disabledReason)}
+                    />
+                  );
                 })}
                 {isEditable &&
                   operations.includes('canReadObjectRecords') && (

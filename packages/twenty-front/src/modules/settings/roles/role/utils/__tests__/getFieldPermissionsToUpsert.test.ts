@@ -9,7 +9,7 @@ const buildFieldPermission = (
   roleId: 'role-id',
   objectMetadataId: 'object-id',
   fieldMetadataId: 'field-id',
-  canReadFieldValue: null,
+  canReadFieldValue: false,
   canUpdateFieldValue: null,
   restrictFieldValueToCreator: null,
   rowLevelPermissionPredicateGroupId: null,
@@ -104,7 +104,7 @@ describe('getFieldPermissionsToUpsert', () => {
   it('should not send a new field permission that restricts nothing', () => {
     expect(
       getFieldPermissionsToUpsert({
-        dirtyFieldPermissions: [buildFieldPermission()],
+        dirtyFieldPermissions: [buildFieldPermission({ canReadFieldValue: null })],
         persistedFieldPermissions: [],
       }),
     ).toHaveLength(0);
