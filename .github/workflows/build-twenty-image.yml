@@ -19,6 +19,7 @@ on:
     branches:
       - ci/build-custom-image
       - custom/2.64
+      - custom/2.72
 
 permissions:
   contents: read
