@@ -750,4 +750,145 @@ describe('buildAccessSQLCondition', () => {
       );
     });
   });
+
+  describe('with a role limited to its group', () => {
+    const GROUP_ROLE_ID = 'group-only-role';
+    const groupMetadataMaps = withRlsWorkspaceMemberPredicates({
+      ...metadataMaps,
+      rolesPermissions: {
+        [GROUP_ROLE_ID]: {
+          ...fullAccessByObjectId,
+          restrictRecordsToGroup: true,
+        },
+      },
+      workspaceMemberGroupMaps: {
+        workspaceMemberGroupIdByWorkspaceMemberId: { 'member-1': 'group-1' },
+        workspaceMemberIdsByWorkspaceMemberGroupId: {
+          'group-1': ['member-1', 'member-2'],
+        },
+      },
+    });
+    const company = buildObject({ id: 'company' });
+    const groupMember: PermissionsPrincipalsWithRolesContext = {
+      ...readEverything,
+      mainPrincipal: {
+        type: 'workspaceMember',
+        roleIds: [GROUP_ROLE_ID],
+        workspaceMemberId: 'member-1',
+      },
+    };
+    const buildForCompany = ({
+      principals,
+      flatObjectMetadata = company,
+      tableAlias = 'company',
+      featureFlagsMap = {},
+    }: {
+      principals: PermissionsPrincipalsWithRolesContext;
+      flatObjectMetadata?: FlatObjectMetadata;
+      tableAlias?: string;
+      featureFlagsMap?: typeof groupMetadataMaps.featureFlagsMap;
+    }) =>
+      buildSQLConditionOutcome({
+        principals,
+        metadataMaps: { ...groupMetadataMaps, featureFlagsMap },
+        tableAlias,
+        flatObjectMetadata,
+        operationType: 'read',
+      });
+    const GROUP_CLAUSE_SQL =
+      /^"([a-z_]+)"\."createdByWorkspaceMemberId" = ANY\(CAST\(:groupRecordCreatorWorkspaceMemberIds_[0-9a-f]{10} AS uuid\[\]\)\)$/;
+
+    it('keeps a group member to the records created by members of their group', () => {
+      const policy = buildForCompany({ principals: groupMember });
+
+      expect(policy.kind).toBe('gated');
+      if (policy.kind !== 'gated') {
+        throw new Error('Expected a group gate');
+      }
+      expect(policy.sqlCondition.sql).toMatch(GROUP_CLAUSE_SQL);
+      expect(Object.values(policy.sqlCondition.parameters)).toContainEqual([
+        'member-1',
+        'member-2',
+      ]);
+    });
+
+    it('ANDs the group clause after the share and private record condition', () => {
+      const policy = buildForCompany({
+        principals: groupMember,
+        featureFlagsMap: sharingMetadataMaps.featureFlagsMap,
+      });
+
+      expect(policy.kind).toBe('gated');
+      if (policy.kind !== 'gated') {
+        throw new Error('Expected a group gate');
+      }
+      expect(policy.sqlCondition.sql).toContain('recordShare');
+      expect(policy.sqlCondition.sql).toMatch(
+        /\) AND \("company"\."createdByWorkspaceMemberId" = ANY\(CAST\(:groupRecordCreatorWorkspaceMemberIds_[0-9a-f]{10} AS uuid\[\]\)\)\)$/,
+      );
+    });
+
+    it('qualifies the group clause with the table alias it is given', () => {
+      const policy = buildForCompany({
+        principals: groupMember,
+        tableAlias: 'company_alias',
+      });
+
+      expect(policy.kind).toBe('gated');
+      if (policy.kind !== 'gated') {
+        throw new Error('Expected a group gate');
+      }
+      expect(policy.sqlCondition.sql).toMatch(
+        /^"company_alias"\."createdByWorkspaceMemberId" = ANY\(/,
+      );
+    });
+
+    it('denies every record to a principal that cannot be in a group', () => {
+      expect(
+        buildForCompany({
+          principals: {
+            ...readEverything,
+            mainPrincipal: {
+              type: 'apiKey',
+              apiKeyId: 'api-key-1',
+              roleIds: [GROUP_ROLE_ID],
+            },
+          },
+        }),
+      ).toEqual({ kind: 'denied' });
+    });
+
+    it('leaves a member without a group unrestricted', () => {
+      expect(
+        buildForCompany({
+          principals: {
+            ...groupMember,
+            mainPrincipal: {
+              type: 'workspaceMember',
+              roleIds: [GROUP_ROLE_ID],
+              workspaceMemberId: 'member-4',
+            },
+          },
+        }),
+      ).toEqual({ kind: 'open' });
+    });
+
+    it('leaves system objects and dashboards unrestricted', () => {
+      expect(
+        buildForCompany({
+          principals: groupMember,
+          flatObjectMetadata: { ...company, isSystem: true },
+        }),
+      ).toEqual({ kind: 'open' });
+      expect(
+        buildForCompany({
+          principals: groupMember,
+          flatObjectMetadata: {
+            ...company,
+            universalIdentifier: STANDARD_OBJECTS.dashboard.universalIdentifier,
+          },
+        }),
+      ).toEqual({ kind: 'open' });
+    });
+  });
 });

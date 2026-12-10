@@ -6,6 +6,7 @@ import {
 
 import { type RlsWorkspaceMemberRelationValueMaps } from 'src/engine/permissions/internal/rls/types/rls-workspace-member-relation-value-maps.type';
 import { type FlatWorkspaceMemberMaps } from 'src/engine/core-modules/user/types/flat-workspace-member-maps.type';
+import { type WorkspaceMemberGroupMaps } from 'src/engine/core-modules/workspace-member-group/types/workspace-member-group-maps.type';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type FlatRelatedRecordPathMaps } from 'src/engine/metadata-modules/flat-related-record-path/types/flat-related-record-path-maps.type';
 import { type FlatFieldMetadataOptionMaps } from 'src/engine/metadata-modules/flat-field-metadata-option/types/flat-field-metadata-option-maps.type';
@@ -28,6 +29,7 @@ export type PermissionsMetadataMaps = {
   rlsWorkspaceMemberPredicates: RlsWorkspaceMemberPredicates;
   flatWorkspaceMemberMaps?: FlatWorkspaceMemberMaps;
   rlsWorkspaceMemberRelationValueMaps?: RlsWorkspaceMemberRelationValueMaps;
+  workspaceMemberGroupMaps?: WorkspaceMemberGroupMaps;
   flatRelatedRecordPathMaps?: FlatRelatedRecordPathMaps;
   // TODO(@charlesBochet): remove after 2026-12-27. Temporary channel write access for admins and API keys, only to unblock customers who reported broken links, merges and deletes
   temporaryChannelWriteAccess?: TemporaryChannelWriteAccess;

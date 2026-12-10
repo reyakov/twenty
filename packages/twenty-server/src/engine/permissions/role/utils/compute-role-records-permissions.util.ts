@@ -26,7 +26,8 @@ type RoleDefinitionForRecordsPermissions = Pick<
   | 'canSoftDeleteAllObjectRecords'
   | 'canDestroyAllObjectRecords'
   | 'canCreateAllObjectRecords'
-> & {
+> &
+  Partial<Pick<FlatRole, 'restrictRecordsToGroup'>> & {
   isPermissionFlagGranted: (permissionFlag: PermissionFlagType) => boolean;
   // an AI run scope leaves system objects readable unless it says otherwise
   areSystemObjectsReadableByDefault?: boolean;
@@ -359,6 +360,12 @@ export const computeRoleRecordsPermissions = ({
     canUpdateAllRecords: roleDefinition.canUpdateAllObjectRecords,
     canSoftDeleteAllRecords: roleDefinition.canSoftDeleteAllObjectRecords,
     canDestroyAllRecords: roleDefinition.canDestroyAllObjectRecords,
+    ...(roleDefinition.restrictRecordsToGroup === true && {
+      restrictRecordsToGroup: true,
+    }),
+    ...(roleDefinition.isPrincipalBaseAccessRole && {
+      isPrincipalBaseAccessRole: true,
+    }),
     objects,
   };
 };

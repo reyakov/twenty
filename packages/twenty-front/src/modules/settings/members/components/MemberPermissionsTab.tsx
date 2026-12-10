@@ -4,18 +4,22 @@ import { Select } from '@/ui/input/components/Select';
 import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { type WorkspaceMember } from '@/workspace-member/types/WorkspaceMember';
-import { useMutation } from '@apollo/client/react';
+import { useMutation, useQuery } from '@apollo/client/react';
 import { styled } from '@linaria/react';
 import { useState } from 'react';
 import { SettingsPath } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { useToast } from 'twenty-ui/components/feedback';
 import { Section } from 'twenty-ui/components/layout';
-import { IconArrowUpRight, IconUser } from 'twenty-ui/icon';
+import { IconArrowUpRight, IconUser, IconUsersGroup } from 'twenty-ui/icon';
 import { useIcons } from 'twenty-ui/icon/provider';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables } from 'twenty-ui/theme';
-import { UpdateWorkspaceMemberRoleDocument } from '~/generated-metadata/graphql';
+import {
+  GetWorkspaceMemberGroupsDocument,
+  UpdateWorkspaceMemberGroupMembershipDocument,
+  UpdateWorkspaceMemberRoleDocument,
+} from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 import { useLingui } from '@lingui/react/macro';
 
@@ -63,6 +67,16 @@ export const MemberPermissionsTab = ({
 
   const [updateWorkspaceMemberRoleMutation] = useMutation(
     UpdateWorkspaceMemberRoleDocument,
+  );
+
+  const { data: workspaceMemberGroupsData } = useQuery(
+    GetWorkspaceMemberGroupsDocument,
+  );
+  const workspaceMemberGroups =
+    workspaceMemberGroupsData?.workspaceMemberGroups ?? [];
+
+  const [updateWorkspaceMemberGroupMembershipMutation] = useMutation(
+    UpdateWorkspaceMemberGroupMembershipDocument,
   );
 
   const rolesOptions =
@@ -118,6 +132,45 @@ export const MemberPermissionsTab = ({
     }
   };
 
+  const memberGroupId =
+    workspaceMemberGroups.find((group) =>
+      group.workspaceMemberIds.includes(member.id),
+    )?.id ?? '';
+  const groupOptions = [
+    { label: t`None`, value: '', Icon: IconUsersGroup },
+    ...workspaceMemberGroups.map((group) => ({
+      label: group.name,
+      value: group.id,
+      Icon: IconUsersGroup,
+    })),
+  ];
+
+  const handleGroupChange = async (newGroupId: string) => {
+    if (newGroupId === memberGroupId) {
+      return;
+    }
+
+    try {
+      await updateWorkspaceMemberGroupMembershipMutation({
+        variables: {
+          workspaceMemberId: member.id,
+          workspaceMemberGroupId: newGroupId || null,
+        },
+        refetchQueries: ['GetWorkspaceMemberGroups'],
+      });
+      enqueueToast({
+        status: 'success',
+        children: t`Group updated successfully`,
+      });
+    } catch (error) {
+      enqueueToast({
+        status: 'error',
+        children:
+          error instanceof Error ? error.message : t`Failed to update group`,
+      });
+    }
+  };
+
   if (!isDefined(primaryRole)) {
     return (
       <StyledNoRoleContainer>{t`No role assigned to this member`}</StyledNoRoleContainer>
@@ -129,6 +182,26 @@ export const MemberPermissionsTab = ({
 
   return (
     <>
+      {workspaceMemberGroups.length > 0 && (
+        <Section.Root>
+          <Section.Header
+            title={t`Group`}
+            description={t`Members of the same group see each other's records when the role is limited to the group`}
+          />
+          <StyledRoleContainer>
+            <StyledRoleSelector>
+              <Select
+                dropdownId="member-group-select"
+                options={groupOptions}
+                value={memberGroupId}
+                onChange={handleGroupChange}
+                withSearchInput
+                fullWidth
+              />
+            </StyledRoleSelector>
+          </StyledRoleContainer>
+        </Section.Root>
+      )}
       <Section.Root>
         <Section.Header
           title={t`Role`}

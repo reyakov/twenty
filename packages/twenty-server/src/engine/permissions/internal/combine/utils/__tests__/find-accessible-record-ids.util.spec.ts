@@ -7,7 +7,9 @@ import {
   type ObjectRecordsPermissions,
   RecordShareAccessLevel,
 } from 'twenty-shared/types';
+import { isDefined } from 'twenty-shared/utils';
 
+import { type WorkspaceMemberGroupMaps } from 'src/engine/core-modules/workspace-member-group/types/workspace-member-group-maps.type';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { addFlatEntityToFlatEntityMapsOrThrow } from 'src/engine/metadata-modules/flat-entity/utils/add-flat-entity-to-flat-entity-maps-or-throw.util';
@@ -178,10 +180,16 @@ const findGranted = ({
   principals,
   featureFlagKeys = [FeatureFlagKey.IS_PRIVATE_RECORDS_ENABLED],
   context = buildContext(),
+  recordsToCheck = records,
+  restrictRecordsToGroup = false,
+  workspaceMemberGroupMaps,
 }: {
   principals: PermissionsPrincipalsWithRolesContext;
   featureFlagKeys?: FeatureFlagKey[];
   context?: RowAccessEvaluationContext;
+  recordsToCheck?: RowAccessRecord[];
+  restrictRecordsToGroup?: boolean;
+  workspaceMemberGroupMaps?: WorkspaceMemberGroupMaps;
 }) =>
   findAccessibleRecordIds(
     withComputedRecordPermissions({
@@ -193,6 +201,7 @@ const findGranted = ({
         rolesPermissions: {
           [MEMBER_ROLE_ID]: {
             ...NO_ROLE_RECORDS_PERMISSIONS,
+            ...(restrictRecordsToGroup && { restrictRecordsToGroup: true }),
             objects: {
               [flatObjectMetadata.id]: isRoleRestrictedByRlsRule
                 ? accessThroughRlsRule
@@ -200,13 +209,16 @@ const findGranted = ({
             },
           },
         },
+        ...(isDefined(workspaceMemberGroupMaps) && {
+          workspaceMemberGroupMaps,
+        }),
         featureFlagsMap: Object.fromEntries(
           featureFlagKeys.map((featureFlagKey) => [featureFlagKey, true]),
         ),
       }),
       flatObjectMetadata,
       operationType: 'read',
-      records,
+      records: recordsToCheck,
       context,
     }),
   );
@@ -291,6 +303,105 @@ describe('findAccessibleRecordIds', () => {
     expect(context.fetchRecordShares).toHaveBeenCalledWith({
       objectMetadataId: flatObjectMetadata.id,
       recordIds: ['active-private', 'archived-shared'],
+    });
+  });
+
+  describe('with a role limited to its group', () => {
+    const TEAMMATE_ID = 'teammate-1';
+    const workspaceMemberGroupMaps: WorkspaceMemberGroupMaps = {
+      workspaceMemberGroupIdByWorkspaceMemberId: {
+        [MEMBER_ID]: 'group-1',
+        [TEAMMATE_ID]: 'group-1',
+      },
+      workspaceMemberIdsByWorkspaceMemberGroupId: {
+        'group-1': [MEMBER_ID, TEAMMATE_ID],
+      },
+    };
+    const groupRecords: RowAccessRecord[] = [
+      {
+        id: 'created-by-member',
+        createdByWorkspaceMemberId: MEMBER_ID,
+        deletedAt: null,
+      },
+      {
+        id: 'created-by-teammate',
+        createdBy: { workspaceMemberId: TEAMMATE_ID },
+        deletedAt: null,
+      },
+      {
+        id: 'created-by-outsider',
+        createdByWorkspaceMemberId: 'outsider-1',
+        deletedAt: null,
+      },
+      { id: 'created-by-nobody', deletedAt: null },
+    ];
+    const findGrantedInGroup = (
+      overrides: Partial<Parameters<typeof findGranted>[0]> = {},
+    ) =>
+      findGranted({
+        principals: memberPrincipals,
+        recordsToCheck: groupRecords,
+        restrictRecordsToGroup: true,
+        workspaceMemberGroupMaps,
+        ...overrides,
+      });
+
+    it('keeps a group member to the records created by members of their group', async () => {
+      expect(await findGrantedInGroup()).toEqual(
+        new Set(['created-by-member', 'created-by-teammate']),
+      );
+    });
+
+    it('keeps the group limit over records shared with the member', async () => {
+      restrictRoleToStatusThroughRlsRule('none');
+      const context = buildContext();
+
+      context.fetchRecordShares = jest.fn(async ({ recordIds }) =>
+        ['created-by-outsider', 'created-by-teammate']
+          .filter((recordId) => recordIds.includes(recordId))
+          .map((recordId) => ({
+            recordId,
+            principalId: MEMBER_ID,
+            accessLevel: RecordShareAccessLevel.READ,
+          })),
+      );
+
+      expect(
+        await findGrantedInGroup({
+          featureFlagKeys: SHARING_WORKSPACE_FEATURE_FLAG_KEYS,
+          context,
+        }),
+      ).toEqual(new Set(['created-by-teammate']));
+    });
+
+    it('grants nothing to a principal that cannot be in a group', async () => {
+      expect(
+        await findGrantedInGroup({
+          principals: {
+            ...rolePrincipals,
+            mainPrincipal: {
+              type: 'apiKey',
+              apiKeyId: 'api-key-1',
+              roleIds: [MEMBER_ROLE_ID],
+            },
+          },
+        }),
+      ).toEqual(new Set());
+    });
+
+    it('leaves a member without a group unrestricted', async () => {
+      expect(
+        await findGrantedInGroup({
+          principals: {
+            ...memberPrincipals,
+            mainPrincipal: {
+              type: 'workspaceMember',
+              roleIds: [MEMBER_ROLE_ID],
+              workspaceMemberId: 'member-4',
+            },
+          },
+        }),
+      ).toEqual(new Set(groupRecords.map(({ id }) => id)));
     });
   });
 });

@@ -1,3 +1,4 @@
+import { SettingsRolePermissionsGroupSection } from '@/settings/roles/role-permissions/components/SettingsRolePermissionsGroupSection';
 import { SettingsRolePermissionsObjectsSection } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectsSection';
 import { SettingsRolePermissionsSettingsSection } from '@/settings/roles/role-permissions/permission-flags/components/SettingsRolePermissionsSettingsSection';
 import { SettingsRolePermissionsToolSection } from '@/settings/roles/role-permissions/permission-flags/components/SettingsRolePermissionsToolSection';
@@ -49,6 +50,10 @@ export const SettingsRolePermissions = ({
     <StyledRolePermissionsContainer>
       <SettingsRoleDraftSyncEffect roleId={roleId} />
       <SettingsRolePermissionsObjectsSection
+        roleId={roleId}
+        isEditable={areRecordPermissionsEditable}
+      />
+      <SettingsRolePermissionsGroupSection
         roleId={roleId}
         isEditable={areRecordPermissionsEditable}
       />

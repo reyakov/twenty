@@ -1823,6 +1823,7 @@ export interface FieldPermission {
     fieldMetadataId: Scalars['UUID']
     id: Scalars['UUID']
     objectMetadataId: Scalars['UUID']
+    restrictFieldValueToCreator?: Scalars['Boolean']
     roleId: Scalars['UUID']
     rowLevelPermissionPredicateGroupId?: Scalars['UUID']
     __typename: 'FieldPermission'
@@ -2342,6 +2343,7 @@ export interface MarketplaceAppRoleFieldPermission {
     canUpdateFieldValue?: Scalars['Boolean']
     fieldUniversalIdentifier: Scalars['String']
     objectUniversalIdentifier: Scalars['String']
+    restrictFieldValueToCreator?: Scalars['Boolean']
     universalIdentifier: Scalars['String']
     __typename: 'MarketplaceAppRoleFieldPermission'
 }
@@ -2637,6 +2639,7 @@ export interface Mutation {
     createViewGroup: ViewGroup
     createViewSort: ViewSort
     createWebhook: Webhook
+    createWorkspaceMemberGroup: WorkspaceMemberGroup
     deactivateSkill: Skill
     deleteAgentChatChannel: Scalars['Boolean']
     deleteAppKeyValue: Scalars['Boolean']
@@ -2679,6 +2682,7 @@ export interface Mutation {
     deleteViewSort: Scalars['Boolean']
     deleteWebhook: Webhook
     deleteWorkspaceInvitation: Scalars['String']
+    deleteWorkspaceMemberGroup: Scalars['UUID']
     destroyPageLayout: Scalars['Boolean']
     destroyPageLayoutTab: Scalars['Boolean']
     destroyPageLayoutWidget: Scalars['Boolean']
@@ -2861,6 +2865,8 @@ export interface Mutation {
     updateWorkspace: Workspace
     updateWorkspaceAllowedEmbeddingOrigins: Workspace
     updateWorkspaceIframeMediaPermissions: Workspace
+    updateWorkspaceMemberGroup: WorkspaceMemberGroup
+    updateWorkspaceMemberGroupMembership?: Scalars['UUID']
     updateWorkspaceMemberRole: WorkspaceMember
     updateWorkspaceMemberSettings: Scalars['Boolean']
     /** @deprecated Use createFileUpload with the AppTarball folder and completeAppTarballUpload, which send the tarball straight to file storage. */
@@ -3068,6 +3074,7 @@ export interface ObjectRecordsPermissions {
     canReadSomeRecords: Scalars['Boolean']
     canSoftDeleteAllRecords: Scalars['Boolean']
     canUpdateAllRecords: Scalars['Boolean']
+    creatorRestrictedFields: Scalars['UUID'][]
     objectMetadataId: Scalars['UUID']
     /** @deprecated Use unreadableFields and uneditableFields */
     restrictedFields: Scalars['JSON']
@@ -3557,6 +3564,7 @@ export interface Query {
     webhooks: Webhook[]
     workspaceApplicationAuthorizations: ApplicationAuthorization[]
     workspaceApplicationConnectedMemberCounts: ApplicationConnectedMemberCount[]
+    workspaceMemberGroups: WorkspaceMemberGroup[]
     __typename: 'Query'
 }
 
@@ -3700,6 +3708,7 @@ export interface Role {
     label: Scalars['String']
     objectPermissions?: ObjectPermission[]
     permissionFlags?: RolePermissionFlag[]
+    restrictRecordsToGroup?: Scalars['Boolean']
     rowLevelPermissionFieldPermissions?: FieldPermission[]
     rowLevelPermissionPredicateGroups?: RowLevelPermissionPredicateGroup[]
     rowLevelPermissionPredicates?: RowLevelPermissionPredicate[]
@@ -4766,6 +4775,15 @@ export interface WorkspaceMemberApplicationVariables {
 
 /** Date format as Month first, Day first, Year first or system as default */
 export type WorkspaceMemberDateFormatEnum = 'DAY_FIRST' | 'MONTH_FIRST' | 'SYSTEM' | 'YEAR_FIRST'
+
+export interface WorkspaceMemberGroup {
+    createdAt: Scalars['DateTime']
+    id: Scalars['UUID']
+    name: Scalars['String']
+    updatedAt: Scalars['DateTime']
+    workspaceMemberIds: Scalars['UUID'][]
+    __typename: 'WorkspaceMemberGroup'
+}
 
 
 /** Number format for displaying numbers */
@@ -6455,7 +6473,7 @@ export interface CreateRecordExportInput {fieldMetadataIds: Scalars['UUID'][],fi
 
 export interface CreateRelatedRecordPathInput {firstFieldMetadataId?: (Scalars['UUID'] | null),isInherent?: (Scalars['Boolean'] | null),objectMetadataId?: (Scalars['UUID'] | null),secondFieldMetadataId?: (Scalars['UUID'] | null),thirdFieldMetadataId?: (Scalars['UUID'] | null)}
 
-export interface CreateRoleInput {canAccessAllAgentChatChannels?: (Scalars['Boolean'] | null),canAccessAllTools?: (Scalars['Boolean'] | null),canBeAssignedToAgents?: (Scalars['Boolean'] | null),canBeAssignedToApiKeys?: (Scalars['Boolean'] | null),canBeAssignedToUsers?: (Scalars['Boolean'] | null),canDestroyAllObjectRecords?: (Scalars['Boolean'] | null),canReadAllObjectRecords?: (Scalars['Boolean'] | null),canSoftDeleteAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllSettings?: (Scalars['Boolean'] | null),description?: (Scalars['String'] | null),icon?: (Scalars['String'] | null),id?: (Scalars['String'] | null),label: Scalars['String']}
+export interface CreateRoleInput {canAccessAllAgentChatChannels?: (Scalars['Boolean'] | null),canAccessAllTools?: (Scalars['Boolean'] | null),canBeAssignedToAgents?: (Scalars['Boolean'] | null),canBeAssignedToApiKeys?: (Scalars['Boolean'] | null),canBeAssignedToUsers?: (Scalars['Boolean'] | null),canDestroyAllObjectRecords?: (Scalars['Boolean'] | null),canReadAllObjectRecords?: (Scalars['Boolean'] | null),canSoftDeleteAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllSettings?: (Scalars['Boolean'] | null),description?: (Scalars['String'] | null),icon?: (Scalars['String'] | null),id?: (Scalars['String'] | null),label: Scalars['String'],restrictRecordsToGroup?: (Scalars['Boolean'] | null)}
 
 export interface CreateSkillInput {content: Scalars['String'],description?: (Scalars['String'] | null),icon?: (Scalars['String'] | null),id?: (Scalars['UUID'] | null),label: Scalars['String'],name: Scalars['String']}
 
@@ -6482,6 +6500,8 @@ openRecordIn?: (ViewOpenRecordIn | null),position?: (Scalars['Float'] | null),pr
 export interface CreateViewSortInput {direction?: (ViewSortDirection | null),fieldMetadataId: Scalars['UUID'],id?: (Scalars['UUID'] | null),relationTargetFieldMetadataId?: (Scalars['UUID'] | null),subFieldName?: (Scalars['String'] | null),viewId: Scalars['UUID']}
 
 export interface CreateWebhookInput {description?: (Scalars['String'] | null),id?: (Scalars['UUID'] | null),operations: Scalars['String'][],roleId: Scalars['UUID'],secret?: (Scalars['String'] | null),targetUrl: Scalars['String']}
+
+export interface CreateWorkspaceMemberGroupInput {name: Scalars['String'],workspaceMemberIds?: (Scalars['UUID'][] | null)}
 
 export interface CreditUsedItemGenqlSelection{
     creditsUsed?: boolean | number
@@ -6887,13 +6907,14 @@ export interface FieldPermissionGenqlSelection{
     fieldMetadataId?: boolean | number
     id?: boolean | number
     objectMetadataId?: boolean | number
+    restrictFieldValueToCreator?: boolean | number
     roleId?: boolean | number
     rowLevelPermissionPredicateGroupId?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
 
-export interface FieldPermissionInput {canReadFieldValue?: (Scalars['Boolean'] | null),canUpdateFieldValue?: (Scalars['Boolean'] | null),fieldMetadataId: Scalars['UUID'],objectMetadataId: Scalars['UUID'],rowLevelPermissionPredicateGroupId?: (Scalars['UUID'] | null)}
+export interface FieldPermissionInput {canReadFieldValue?: (Scalars['Boolean'] | null),canUpdateFieldValue?: (Scalars['Boolean'] | null),fieldMetadataId: Scalars['UUID'],objectMetadataId: Scalars['UUID'],restrictFieldValueToCreator?: (Scalars['Boolean'] | null),rowLevelPermissionPredicateGroupId?: (Scalars['UUID'] | null)}
 
 export interface FieldRichTextConfigurationGenqlSelection{
     configurationType?: boolean | number
@@ -7468,6 +7489,7 @@ export interface MarketplaceAppRoleFieldPermissionGenqlSelection{
     canUpdateFieldValue?: boolean | number
     fieldUniversalIdentifier?: boolean | number
     objectUniversalIdentifier?: boolean | number
+    restrictFieldValueToCreator?: boolean | number
     universalIdentifier?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
@@ -7753,6 +7775,7 @@ export interface MutationGenqlSelection{
     createViewGroup?: (ViewGroupGenqlSelection & { __args: {input: CreateViewGroupInput} })
     createViewSort?: (ViewSortGenqlSelection & { __args: {input: CreateViewSortInput} })
     createWebhook?: (WebhookGenqlSelection & { __args: {input: CreateWebhookInput} })
+    createWorkspaceMemberGroup?: (WorkspaceMemberGroupGenqlSelection & { __args: {input: CreateWorkspaceMemberGroupInput} })
     deactivateSkill?: (SkillGenqlSelection & { __args: {id: Scalars['UUID']} })
     deleteAgentChatChannel?: { __args: {channelId: Scalars['UUID'], destinationChannelId?: (Scalars['UUID'] | null)} }
     deleteAppKeyValue?: { __args: {key: Scalars['String'], scope?: (AppKeyValueScope | null)} }
@@ -7795,6 +7818,7 @@ export interface MutationGenqlSelection{
     deleteViewSort?: { __args: {input: DeleteViewSortInput} }
     deleteWebhook?: (WebhookGenqlSelection & { __args: {id: Scalars['UUID']} })
     deleteWorkspaceInvitation?: { __args: {appTokenId: Scalars['String']} }
+    deleteWorkspaceMemberGroup?: { __args: {workspaceMemberGroupId: Scalars['UUID']} }
     destroyPageLayout?: { __args: {id: Scalars['String']} }
     destroyPageLayoutTab?: { __args: {id: Scalars['String']} }
     destroyPageLayoutWidget?: { __args: {id: Scalars['String']} }
@@ -7977,6 +8001,8 @@ export interface MutationGenqlSelection{
     updateWorkspace?: (WorkspaceGenqlSelection & { __args: {data: UpdateWorkspaceInput} })
     updateWorkspaceAllowedEmbeddingOrigins?: (WorkspaceGenqlSelection & { __args: {data: UpdateWorkspaceAllowedEmbeddingOriginsInput} })
     updateWorkspaceIframeMediaPermissions?: (WorkspaceGenqlSelection & { __args: {data: UpdateWorkspaceIframeMediaPermissionsInput} })
+    updateWorkspaceMemberGroup?: (WorkspaceMemberGroupGenqlSelection & { __args: {input: UpdateWorkspaceMemberGroupInput} })
+    updateWorkspaceMemberGroupMembership?: { __args: {workspaceMemberGroupId?: (Scalars['UUID'] | null), workspaceMemberId: Scalars['UUID']} }
     updateWorkspaceMemberRole?: (WorkspaceMemberGenqlSelection & { __args: {roleId: Scalars['UUID'], workspaceMemberId: Scalars['UUID']} })
     updateWorkspaceMemberSettings?: { __args: {input: UpdateWorkspaceMemberSettingsInput} }
     /** @deprecated Use createFileUpload with the AppTarball folder and completeAppTarballUpload, which send the tarball straight to file storage. */
@@ -8203,6 +8229,7 @@ export interface ObjectRecordsPermissionsGenqlSelection{
     canReadSomeRecords?: boolean | number
     canSoftDeleteAllRecords?: boolean | number
     canUpdateAllRecords?: boolean | number
+    creatorRestrictedFields?: boolean | number
     objectMetadataId?: boolean | number
     /** @deprecated Use unreadableFields and uneditableFields */
     restrictedFields?: boolean | number
@@ -8732,6 +8759,7 @@ export interface QueryGenqlSelection{
     webhooks?: WebhookGenqlSelection
     workspaceApplicationAuthorizations?: (ApplicationAuthorizationGenqlSelection & { __args?: {applicationId?: (Scalars['UUID'] | null)} })
     workspaceApplicationConnectedMemberCounts?: ApplicationConnectedMemberCountGenqlSelection
+    workspaceMemberGroups?: WorkspaceMemberGroupGenqlSelection
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -8889,6 +8917,7 @@ export interface RoleGenqlSelection{
     label?: boolean | number
     objectPermissions?: ObjectPermissionGenqlSelection
     permissionFlags?: RolePermissionFlagGenqlSelection
+    restrictRecordsToGroup?: boolean | number
     rowLevelPermissionFieldPermissions?: FieldPermissionGenqlSelection
     rowLevelPermissionPredicateGroups?: RowLevelPermissionPredicateGroupGenqlSelection
     rowLevelPermissionPredicates?: RowLevelPermissionPredicateGenqlSelection
@@ -9525,7 +9554,7 @@ export interface UpdateRoleInput {
 /** The id of the role to update */
 id: Scalars['UUID'],update: UpdateRolePayload}
 
-export interface UpdateRolePayload {canAccessAllAgentChatChannels?: (Scalars['Boolean'] | null),canAccessAllTools?: (Scalars['Boolean'] | null),canBeAssignedToAgents?: (Scalars['Boolean'] | null),canBeAssignedToApiKeys?: (Scalars['Boolean'] | null),canBeAssignedToUsers?: (Scalars['Boolean'] | null),canDestroyAllObjectRecords?: (Scalars['Boolean'] | null),canReadAllObjectRecords?: (Scalars['Boolean'] | null),canSoftDeleteAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllSettings?: (Scalars['Boolean'] | null),description?: (Scalars['String'] | null),icon?: (Scalars['String'] | null),label?: (Scalars['String'] | null)}
+export interface UpdateRolePayload {canAccessAllAgentChatChannels?: (Scalars['Boolean'] | null),canAccessAllTools?: (Scalars['Boolean'] | null),canBeAssignedToAgents?: (Scalars['Boolean'] | null),canBeAssignedToApiKeys?: (Scalars['Boolean'] | null),canBeAssignedToUsers?: (Scalars['Boolean'] | null),canDestroyAllObjectRecords?: (Scalars['Boolean'] | null),canReadAllObjectRecords?: (Scalars['Boolean'] | null),canSoftDeleteAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllObjectRecords?: (Scalars['Boolean'] | null),canUpdateAllSettings?: (Scalars['Boolean'] | null),description?: (Scalars['String'] | null),icon?: (Scalars['String'] | null),label?: (Scalars['String'] | null),restrictRecordsToGroup?: (Scalars['Boolean'] | null)}
 
 export interface UpdateSkillInput {content?: (Scalars['String'] | null),description?: (Scalars['String'] | null),icon?: (Scalars['String'] | null),id: Scalars['UUID'],isActive?: (Scalars['Boolean'] | null),label?: (Scalars['String'] | null),name?: (Scalars['String'] | null)}
 
@@ -9600,6 +9629,8 @@ export interface UpdateWorkspaceAllowedEmbeddingOriginsInput {operation: Scalars
 export interface UpdateWorkspaceIframeMediaPermissionsInput {camera: Scalars['Boolean'],microphone: Scalars['Boolean'],origin: Scalars['String']}
 
 export interface UpdateWorkspaceInput {accentColor?: (Scalars['String'] | null),aiAdditionalInstructions?: (Scalars['String'] | null),aiAgentModelTier?: (AiModelTier | null),aiChatAssistantProfile?: (AiChatAssistantProfileInput | null),aiChatDirectMessageAssistantMode?: (AiChatAssistantMode | null),aiChatInboxAssistantMode?: (AiChatAssistantMode | null),aiChatModelTier?: (AiModelTier | null),aiDataPolicy?: (AiDataPolicyInput | null),aiEvaluationModelId?: (Scalars['String'] | null),aiModelIdByTier?: (Scalars['JSON'] | null),allowImpersonation?: (Scalars['Boolean'] | null),customDomain?: (Scalars['String'] | null),defaultRoleId?: (Scalars['UUID'] | null),displayName?: (Scalars['String'] | null),editableProfileFields?: (Scalars['String'][] | null),eventLogRetentionDays?: (Scalars['Float'] | null),inviteHash?: (Scalars['String'] | null),isAutoModelSelectionEnabled?: (Scalars['Boolean'] | null),isCampaignClickTrackingEnabled?: (Scalars['Boolean'] | null),isCampaignOpenTrackingEnabled?: (Scalars['Boolean'] | null),isGoogleAuthBypassEnabled?: (Scalars['Boolean'] | null),isGoogleAuthEnabled?: (Scalars['Boolean'] | null),isInternalImportEnabled?: (Scalars['Boolean'] | null),isInternalMessagesImportEnabled?: (Scalars['Boolean'] | null),isMicrosoftAuthBypassEnabled?: (Scalars['Boolean'] | null),isMicrosoftAuthEnabled?: (Scalars['Boolean'] | null),isPasswordAuthBypassEnabled?: (Scalars['Boolean'] | null),isPasswordAuthEnabled?: (Scalars['Boolean'] | null),isPublicInviteLinkEnabled?: (Scalars['Boolean'] | null),isTwoFactorAuthenticationEnforced?: (Scalars['Boolean'] | null),logo?: (Scalars['String'] | null),subdomain?: (Scalars['String'] | null),trashRetentionDays?: (Scalars['Float'] | null),uiScale?: (Scalars['String'] | null),workspaceDiscoverability?: (WorkspaceDiscoverability | null)}
+
+export interface UpdateWorkspaceMemberGroupInput {name?: (Scalars['String'] | null),workspaceMemberGroupId: Scalars['UUID'],workspaceMemberIds?: (Scalars['UUID'][] | null)}
 
 export interface UpdateWorkspaceMemberSettingsInput {update: Scalars['JSON'],workspaceMemberId: Scalars['UUID']}
 
@@ -10335,6 +10366,16 @@ export interface WorkspaceMemberApplicationVariablesGenqlSelection{
     userWorkspaceId?: boolean | number
     variables?: UserApplicationVariableValueGenqlSelection
     workspaceMemberId?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+export interface WorkspaceMemberGroupGenqlSelection{
+    createdAt?: boolean | number
+    id?: boolean | number
+    name?: boolean | number
+    updatedAt?: boolean | number
+    workspaceMemberIds?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -13484,6 +13525,14 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     export const isWorkspaceMemberApplicationVariables = (obj?: { __typename?: any } | null): obj is WorkspaceMemberApplicationVariables => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isWorkspaceMemberApplicationVariables"')
       return WorkspaceMemberApplicationVariables_possibleTypes.includes(obj.__typename)
+    }
+    
+
+
+    const WorkspaceMemberGroup_possibleTypes: string[] = ['WorkspaceMemberGroup']
+    export const isWorkspaceMemberGroup = (obj?: { __typename?: any } | null): obj is WorkspaceMemberGroup => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isWorkspaceMemberGroup"')
+      return WorkspaceMemberGroup_possibleTypes.includes(obj.__typename)
     }
     
 

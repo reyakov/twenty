@@ -14,8 +14,9 @@ import { resolveRowAccessOutcome } from 'src/engine/permissions/internal/combine
 import { buildPrivateRecordAccessSQLCondition } from 'src/engine/permissions/internal/private-record/utils/build-private-record-access-sql-condition.util';
 import { buildRelatedRecordPathAccessGroupsSQLCondition } from 'src/engine/permissions/internal/related-record-path/utils/build-related-record-path-access-groups-sql-condition.util';
 import { buildRecordShareAccessSQLCondition } from 'src/engine/permissions/internal/record-share/utils/build-record-share-access-sql-condition.util';
+import { buildGroupRecordsRestrictionSQLConditionOrTrue } from 'src/engine/permissions/internal/group-records-restriction/utils/build-group-records-restriction-sql-condition.util';
 
-export const buildAccessSQLCondition = ({
+const buildAccessSQLConditionWithoutGroupRestriction = ({
   tableAlias,
   ...request
 }: Omit<PermissionsRowAccessSqlRequest, 'tableAlias'> & {
@@ -49,5 +50,24 @@ export const buildAccessSQLCondition = ({
     buildRecordShareAccessSQLCondition(sqlRequest) ?? false,
     buildPrivateRecordAccessSQLCondition(sqlRequest) ?? false,
     buildRelatedRecordPathAccessGroupsSQLCondition(sqlRequest) ?? false,
+  ]);
+};
+
+// The group clause is AND-ed last, so no share, private-record or access-group condition can widen it
+export const buildAccessSQLCondition = (
+  request: Omit<PermissionsRowAccessSqlRequest, 'tableAlias'> & {
+    tableAlias?: string;
+  },
+): SQLCondition | boolean => {
+  const groupRecordsRestrictionSQLCondition =
+    buildGroupRecordsRestrictionSQLConditionOrTrue(request);
+
+  if (groupRecordsRestrictionSQLCondition === false) {
+    return false;
+  }
+
+  return combineSQLConditionOutcomesWithAnd([
+    buildAccessSQLConditionWithoutGroupRestriction(request),
+    groupRecordsRestrictionSQLCondition,
   ]);
 };

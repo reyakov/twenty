@@ -140,4 +140,37 @@ describe('computePermissionUnion', () => {
       'industry',
     ]);
   });
+
+  it('should limit the union to a group only when every role is limited', () => {
+    const limitedRole: RoleRecordsPermissions = {
+      ...buildRole({}),
+      restrictRecordsToGroup: true,
+    };
+    const unlimitedRole = buildRole({});
+
+    expect(
+      computePermissionUnion([limitedRole, { ...limitedRole }])
+        .restrictRecordsToGroup,
+    ).toBe(true);
+    expect(
+      computePermissionUnion([limitedRole, unlimitedRole])
+        .restrictRecordsToGroup,
+    ).toBeUndefined();
+  });
+
+  it('should not let the principal base access role lift the group limit', () => {
+    const limitedRole: RoleRecordsPermissions = {
+      ...buildRole({}),
+      restrictRecordsToGroup: true,
+    };
+    const principalBaseAccessRole: RoleRecordsPermissions = {
+      ...buildRole({}),
+      isPrincipalBaseAccessRole: true,
+    };
+
+    expect(
+      computePermissionUnion([limitedRole, principalBaseAccessRole])
+        .restrictRecordsToGroup,
+    ).toBe(true);
+  });
 });

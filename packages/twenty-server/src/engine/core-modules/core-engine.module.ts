@@ -83,6 +83,7 @@ import { ChannelVisibilityModule } from 'src/engine/permissions/channel-visibili
 import { RowLevelPermissionModule } from 'src/engine/metadata-modules/row-level-permission-predicate/row-level-permission.module';
 import { RecordShareModule } from 'src/engine/permissions/record-share/record-share.module';
 import { MetadataShareModule } from 'src/engine/permissions/metadata-share/metadata-share.module';
+import { WorkspaceMemberGroupModule } from 'src/engine/core-modules/workspace-member-group/workspace-member-group.module';
 import { SubscriptionsModule } from 'src/engine/subscriptions/subscriptions.module';
 import { CodeInterpreterSessionCleanupModule } from 'src/engine/core-modules/code-interpreter/crons/code-interpreter-session-cleanup.module';
 import { TrashCleanupModule } from 'src/engine/trash-cleanup/trash-cleanup.module';
@@ -108,6 +109,7 @@ import { StoredFormulaFieldModule } from 'src/engine/core-modules/stored-formula
     FileApiModule,
     RecordShareModule,
     MetadataShareModule,
+    WorkspaceMemberGroupModule,
     RowLevelPermissionModule,
     OpenApiModule,
     WebPushModule,

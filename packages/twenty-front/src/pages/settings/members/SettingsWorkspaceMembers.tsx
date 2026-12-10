@@ -16,6 +16,7 @@ import { getAccessibleSettingsPageDefinition } from '@/settings/utils/getAccessi
 import coverDark from '~/pages/settings/members/assets/cover-dark.png';
 import coverLight from '~/pages/settings/members/assets/cover-light.png';
 import { SettingsWorkspaceMembersInviteTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersInviteTab';
+import { SettingsWorkspaceMembersGroupsTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersGroupsTab';
 import { SettingsWorkspaceMembersRolesTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersRolesTab';
 import { SettingsWorkspaceMembersTeamTab } from '~/pages/settings/members/tabs/SettingsWorkspaceMembersTeamTab';
 
@@ -44,6 +45,8 @@ export const SettingsWorkspaceMembers = () => {
     switch (activeTabId) {
       case SETTINGS_MEMBERS_TABS.TABS_IDS.INVITE:
         return <SettingsWorkspaceMembersInviteTab />;
+      case SETTINGS_MEMBERS_TABS.TABS_IDS.GROUPS:
+        return <SettingsWorkspaceMembersGroupsTab />;
       case SETTINGS_MEMBERS_TABS.TABS_IDS.ROLES:
         return <SettingsWorkspaceMembersRolesTab />;
       default:

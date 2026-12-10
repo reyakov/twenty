@@ -4,6 +4,7 @@ import { isEmptyObject } from 'twenty-shared/utils';
 
 import { ALL_ENTITY_PROPERTIES_CONFIGURATION_BY_METADATA_NAME } from 'src/engine/metadata-modules/flat-entity/constant/all-entity-properties-configuration-by-metadata-name.constant';
 import { ALL_UNIVERSAL_FLAT_ENTITY_PROPERTIES_TO_COMPARE_AND_STRINGIFY } from 'src/engine/metadata-modules/flat-entity/constant/all-universal-flat-entity-properties-to-compare-and-stringify.constant';
+import { WORKSPACE_UPDATABLE_PROPERTIES_BY_METADATA_NAME } from 'src/engine/metadata-modules/flat-entity/constant/workspace-updatable-properties.constant';
 import { type MetadataUniversalFlatEntity } from 'src/engine/metadata-modules/flat-entity/types/metadata-universal-flat-entity.type';
 import { type UniversalFlatEntityUpdate } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-entity-update.type';
 import { diffUniversalFlatEntityProperties } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/diff-universal-flat-entity-properties.util';
@@ -33,15 +34,19 @@ export const compareTwoFlatEntity = <T extends AllMetadataName>({
 }: CompareTwoUniversalFlatEntityArgs<T>):
   | UniversalFlatEntityComparison<T>
   | undefined => {
+  const workspaceUpdatableProperties: readonly string[] =
+    WORKSPACE_UPDATABLE_PROPERTIES_BY_METADATA_NAME[metadataName] ?? [];
   const update: UniversalFlatEntityUpdate<T> =
     diffUniversalFlatEntityProperties({
       fromUniversalFlatEntity,
       toUniversalFlatEntity,
       metadataName,
-      properties:
-        ALL_UNIVERSAL_FLAT_ENTITY_PROPERTIES_TO_COMPARE_AND_STRINGIFY[
+      properties: [
+        ...ALL_UNIVERSAL_FLAT_ENTITY_PROPERTIES_TO_COMPARE_AND_STRINGIFY[
           metadataName
         ].propertiesToCompare,
+        ...workspaceUpdatableProperties,
+      ] as (keyof MetadataUniversalFlatEntity<T>)[],
     });
 
   const nonComparableProperties = Object.entries(
@@ -49,7 +54,9 @@ export const compareTwoFlatEntity = <T extends AllMetadataName>({
   )
     .filter(
       ([property, { toCompare }]) =>
-        !toCompare && !SERVER_MANAGED_PROPERTIES.has(property),
+        !toCompare &&
+        !SERVER_MANAGED_PROPERTIES.has(property) &&
+        !workspaceUpdatableProperties.includes(property),
     )
     .map(
       ([property, { universalProperty }]) =>

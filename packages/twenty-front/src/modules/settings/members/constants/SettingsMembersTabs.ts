@@ -4,5 +4,6 @@ export const SETTINGS_MEMBERS_TABS = {
     TEAM: 'team',
     INVITE: 'invite',
     ROLES: 'roles',
+    GROUPS: 'groups',
   },
 } as const;

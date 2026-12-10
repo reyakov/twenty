@@ -40,6 +40,7 @@ export const buildWorkspaceCustomApplicationGrantedFlatRole = ({
     canBeAssignedToAgents: false,
     canBeAssignedToApiKeys: false,
     canBeAssignedToApplications: false,
+    restrictRecordsToGroup: null,
     workspaceId,
     createdAt: now,
     updatedAt: now,

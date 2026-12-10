@@ -2013,6 +2013,7 @@ input CreateRoleInput {
   icon: String
   id: String
   label: String!
+  restrictRecordsToGroup: Boolean
 }
 
 input CreateSkillInput {
@@ -2153,6 +2154,11 @@ input CreateWebhookInput {
   roleId: UUID!
   secret: String
   targetUrl: String!
+}
+
+input CreateWorkspaceMemberGroupInput {
+  name: String!
+  workspaceMemberIds: [UUID!]
 }
 
 type CreditUsedItem {
@@ -2788,6 +2794,7 @@ type FieldPermission {
   fieldMetadataId: UUID!
   id: UUID!
   objectMetadataId: UUID!
+  restrictFieldValueToCreator: Boolean
   roleId: UUID!
   rowLevelPermissionPredicateGroupId: UUID
 }
@@ -2797,6 +2804,7 @@ input FieldPermissionInput {
   canUpdateFieldValue: Boolean
   fieldMetadataId: UUID!
   objectMetadataId: UUID!
+  restrictFieldValueToCreator: Boolean
   rowLevelPermissionPredicateGroupId: UUID
 }
 
@@ -3430,6 +3438,7 @@ type MarketplaceAppRoleFieldPermission {
   canUpdateFieldValue: Boolean
   fieldUniversalIdentifier: String!
   objectUniversalIdentifier: String!
+  restrictFieldValueToCreator: Boolean
   universalIdentifier: String!
 }
 
@@ -3786,6 +3795,7 @@ type Mutation {
   createViewGroup(input: CreateViewGroupInput!): ViewGroup!
   createViewSort(input: CreateViewSortInput!): ViewSort!
   createWebhook(input: CreateWebhookInput!): Webhook!
+  createWorkspaceMemberGroup(input: CreateWorkspaceMemberGroupInput!): WorkspaceMemberGroup!
   deactivateSkill(id: UUID!): Skill!
   deleteAgentChatChannel(channelId: UUID!, destinationChannelId: UUID): Boolean!
   deleteAppKeyValue(key: String!, scope: AppKeyValueScope = WORKSPACE): Boolean!
@@ -3828,6 +3838,7 @@ type Mutation {
   deleteViewSort(input: DeleteViewSortInput!): Boolean!
   deleteWebhook(id: UUID!): Webhook!
   deleteWorkspaceInvitation(appTokenId: String!): String!
+  deleteWorkspaceMemberGroup(workspaceMemberGroupId: UUID!): UUID!
   destroyPageLayout(id: String!): Boolean!
   destroyPageLayoutTab(id: String!): Boolean!
   destroyPageLayoutWidget(id: String!): Boolean!
@@ -4005,6 +4016,8 @@ type Mutation {
   updateWorkspace(data: UpdateWorkspaceInput!): Workspace!
   updateWorkspaceAllowedEmbeddingOrigins(data: UpdateWorkspaceAllowedEmbeddingOriginsInput!): Workspace!
   updateWorkspaceIframeMediaPermissions(data: UpdateWorkspaceIframeMediaPermissionsInput!): Workspace!
+  updateWorkspaceMemberGroup(input: UpdateWorkspaceMemberGroupInput!): WorkspaceMemberGroup!
+  updateWorkspaceMemberGroupMembership(workspaceMemberGroupId: UUID, workspaceMemberId: UUID!): UUID
   updateWorkspaceMemberRole(roleId: UUID!, workspaceMemberId: UUID!): WorkspaceMember!
   updateWorkspaceMemberSettings(input: UpdateWorkspaceMemberSettingsInput!): Boolean!
   uploadAppTarball(file: Upload!, universalIdentifier: String @deprecated(reason: "Ignored: the application universalIdentifier is read from the tarball manifest.")): ApplicationRegistration! @deprecated(reason: "Use createFileUpload with the AppTarball folder and completeAppTarballUpload, which send the tarball straight to file storage.")
@@ -4254,6 +4267,7 @@ type ObjectRecordsPermissions {
   canReadSomeRecords: Boolean!
   canSoftDeleteAllRecords: Boolean!
   canUpdateAllRecords: Boolean!
+  creatorRestrictedFields: [UUID!]!
   objectMetadataId: UUID!
   restrictedFields: JSON! @deprecated(reason: "Use unreadableFields and uneditableFields")
   rowLevelRecordsPermissions: [RowLevelRecordsPermissions!]
@@ -4807,6 +4821,7 @@ type Query {
   webhooks: [Webhook!]!
   workspaceApplicationAuthorizations(applicationId: UUID): [ApplicationAuthorization!]!
   workspaceApplicationConnectedMemberCounts: [ApplicationConnectedMemberCount!]!
+  workspaceMemberGroups: [WorkspaceMemberGroup!]!
 }
 
 type RatioAggregateConfig {
@@ -4975,6 +4990,7 @@ type Role {
   label: String!
   objectPermissions: [ObjectPermission!]
   permissionFlags: [RolePermissionFlag!]
+  restrictRecordsToGroup: Boolean
   rowLevelPermissionFieldPermissions: [FieldPermission!]
   rowLevelPermissionPredicateGroups: [RowLevelPermissionPredicateGroup!]
   rowLevelPermissionPredicates: [RowLevelPermissionPredicate!]
@@ -6021,6 +6037,7 @@ input UpdateRolePayload {
   description: String
   icon: String
   label: String
+  restrictRecordsToGroup: Boolean
 }
 
 input UpdateSkillInput {
@@ -6254,6 +6271,12 @@ input UpdateWorkspaceInput {
   trashRetentionDays: Float
   uiScale: String
   workspaceDiscoverability: WorkspaceDiscoverability
+}
+
+input UpdateWorkspaceMemberGroupInput {
+  name: String
+  workspaceMemberGroupId: UUID!
+  workspaceMemberIds: [UUID!]
 }
 
 input UpdateWorkspaceMemberSettingsInput {
@@ -7231,6 +7254,14 @@ enum WorkspaceMemberDateFormatEnum {
   MONTH_FIRST
   SYSTEM
   YEAR_FIRST
+}
+
+type WorkspaceMemberGroup {
+  createdAt: DateTime!
+  id: UUID!
+  name: String!
+  updatedAt: DateTime!
+  workspaceMemberIds: [UUID!]!
 }
 
 """Number format for displaying numbers"""

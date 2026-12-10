@@ -1,6 +1,11 @@
 import { msg } from '@lingui/core/macro';
 import { SettingsPath } from 'twenty-shared/types';
-import { IconLock, IconUserPlus, IconUsers } from 'twenty-ui/icon';
+import {
+  IconLock,
+  IconUserPlus,
+  IconUsers,
+  IconUsersGroup,
+} from 'twenty-ui/icon';
 
 import { SETTINGS_MEMBERS_SECTION_IDS } from '@/settings/members/constants/SettingsMembersSectionIds';
 import { SETTINGS_MEMBERS_TABS } from '@/settings/members/constants/SettingsMembersTabs';
@@ -31,6 +36,16 @@ export const SETTINGS_MEMBERS_PAGE = {
         },
         [SETTINGS_MEMBERS_SECTION_IDS.APPROVED_DOMAINS]: {
           label: msg`Approved Domains`,
+        },
+      },
+    },
+    [SETTINGS_MEMBERS_TABS.TABS_IDS.GROUPS]: {
+      label: msg`Groups`,
+      Icon: IconUsersGroup,
+      requiredAccess: { permissionFlag: PermissionFlagType.WORKSPACE_MEMBERS },
+      sections: {
+        [SETTINGS_MEMBERS_SECTION_IDS.GROUPS]: {
+          label: msg`Manage groups`,
         },
       },
     },

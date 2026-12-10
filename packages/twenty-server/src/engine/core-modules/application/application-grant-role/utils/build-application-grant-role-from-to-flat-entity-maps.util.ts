@@ -377,6 +377,7 @@ const buildDesiredGrantRoleUniversalFlatEntityMaps = ({
         canBeAssignedToAgents: false,
         canBeAssignedToApiKeys: false,
         canBeAssignedToApplications: true,
+        restrictRecordsToGroup: null,
         roleTargetUniversalIdentifiers: [],
         objectPermissionUniversalIdentifiers: [],
         fieldPermissionUniversalIdentifiers: [],

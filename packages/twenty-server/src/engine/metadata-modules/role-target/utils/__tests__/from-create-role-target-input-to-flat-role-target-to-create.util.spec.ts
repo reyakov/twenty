@@ -37,6 +37,7 @@ const FLAT_ROLE: FlatRole = {
   canBeAssignedToAgents: true,
   canBeAssignedToApiKeys: true,
   canBeAssignedToApplications: true,
+  restrictRecordsToGroup: null,
   roleTargetIds: [],
   objectPermissionIds: [],
   rolePermissionFlagIds: [],

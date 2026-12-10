@@ -542,4 +542,26 @@ describe('computePermissionIntersection', () => {
       expect(computePermissionIntersection([permissions])).toBe(permissions);
     });
   });
+
+  describe('group restriction', () => {
+    const limitedRole: RoleRecordsPermissions = {
+      ...buildRoleRecordsPermissions({}),
+      restrictRecordsToGroup: true,
+    };
+    const unlimitedRole = buildRoleRecordsPermissions({});
+
+    it('should keep the limit when one role carries it', () => {
+      expect(
+        computePermissionIntersection([limitedRole, unlimitedRole])
+          .restrictRecordsToGroup,
+      ).toBe(true);
+    });
+
+    it('should not limit when no role carries it', () => {
+      expect(
+        computePermissionIntersection([unlimitedRole, { ...unlimitedRole }])
+          .restrictRecordsToGroup,
+      ).toBeUndefined();
+    });
+  });
 });

@@ -12,6 +12,7 @@ import {
 
 import { fromApplicationVariableManifestToUniversalFlatApplicationVariable } from 'src/engine/core-modules/application/application-manifest/converters/from-application-variable-manifest-to-universal-flat-application-variable.util';
 import { fromPageLayoutTabManifestToUniversalFlatPageLayoutTab } from 'src/engine/core-modules/application/application-manifest/converters/from-page-layout-tab-manifest-to-universal-flat-page-layout-tab.util';
+import { fromRoleManifestToUniversalFlatRole } from 'src/engine/core-modules/application/application-manifest/converters/from-role-manifest-to-universal-flat-role.util';
 import { fromViewFieldManifestToUniversalFlatViewField } from 'src/engine/core-modules/application/application-manifest/converters/from-view-field-manifest-to-universal-flat-view-field.util';
 import { type EncryptedString } from 'src/engine/core-modules/secret-encryption/branded-strings/encrypted-string.type';
 import { type MetadataUniversalFlatEntity } from 'src/engine/metadata-modules/flat-entity/types/metadata-universal-flat-entity.type';
@@ -207,6 +208,32 @@ describe('compareTwoFlatEntity', () => {
         }),
       ).toEqual({
         update: { title: 'Renamed' },
+        nonUpdatablePropertyDivergences: [],
+      });
+    });
+
+    it('should write a workspace-owned role setting instead of reporting a divergence', () => {
+      const buildRole = (restrictRecordsToGroup: boolean | null) => ({
+        ...fromRoleManifestToUniversalFlatRole({
+          roleManifest: {
+            universalIdentifier: '20202020-0000-4000-8000-000000000001',
+            label: 'Sales',
+            recordsPermissions: { objects: [] },
+          },
+          applicationUniversalIdentifier: APPLICATION_UNIVERSAL_IDENTIFIER,
+          now: NOW,
+        }),
+        restrictRecordsToGroup,
+      });
+
+      expect(
+        compareTwoFlatEntity({
+          fromUniversalFlatEntity: buildRole(null),
+          toUniversalFlatEntity: buildRole(true),
+          metadataName: 'role',
+        }),
+      ).toEqual({
+        update: { restrictRecordsToGroup: true },
         nonUpdatablePropertyDivergences: [],
       });
     });

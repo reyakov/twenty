@@ -1,5 +1,6 @@
 import { type AllMetadataName } from 'twenty-shared/metadata';
 
+import { type UniversalFlatEntityUpdate } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/universal-flat-entity-update.type';
 import { sanitizeUniversalFlatEntityUpdate } from 'src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/sanitize-universal-flat-entity-update.util';
 
 describe('sanitizeFlatEntityUpdate', () => {
@@ -128,5 +129,18 @@ describe('sanitizeFlatEntityUpdate', () => {
     });
 
     expect(result).toMatchSnapshot();
+  });
+
+  it('should keep a workspace-owned role setting and drop other non-compared ones', () => {
+    const result = sanitizeUniversalFlatEntityUpdate({
+      flatEntityUpdate: {
+        restrictRecordsToGroup: true,
+        isEditable: true,
+        invalidProperty: 'should be removed',
+      } as UniversalFlatEntityUpdate<'role'>,
+      metadataName: 'role',
+    });
+
+    expect(result).toEqual({ restrictRecordsToGroup: true });
   });
 });

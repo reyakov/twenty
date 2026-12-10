@@ -58,6 +58,7 @@ export const SettingsRoleCreateEffect = ({
       canBeAssignedToUsers: true,
       canBeAssignedToAgents: true,
       canBeAssignedToApiKeys: true,
+      restrictRecordsToGroup: null,
       applicationId: '',
       isEditable: true,
       areRecordPermissionsEditable: true,

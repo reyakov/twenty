@@ -816,7 +816,9 @@ const MEMBERS_LIST_SETTINGS_ROUTE_HANDLE: SettingsRouteHandle = {
         ? (parsePath(location).hash ?? '')
         : (location.hash ?? '');
 
-    return hash === '' || hash === '#team' || hash === '#roles';
+    return (
+      hash === '' || hash === '#team' || hash === '#groups' || hash === '#roles'
+    );
   },
 };
 

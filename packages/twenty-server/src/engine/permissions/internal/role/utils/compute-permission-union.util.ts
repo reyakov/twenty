@@ -81,6 +81,11 @@ export const computePermissionUnion = (
     );
   }
 
+  // A principal base access role is not an assigned role, so it never lifts the group restriction
+  const assignedRoles = recordsPermissionsPerRole.filter(
+    ({ isPrincipalBaseAccessRole }) => isPrincipalBaseAccessRole !== true,
+  );
+
   return {
     canReadAllRecords: recordsPermissionsPerRole.some(
       ({ canReadAllRecords }) => canReadAllRecords,
@@ -94,6 +99,10 @@ export const computePermissionUnion = (
     canDestroyAllRecords: recordsPermissionsPerRole.some(
       ({ canDestroyAllRecords }) => canDestroyAllRecords,
     ),
+    ...(assignedRoles.length > 0 &&
+      assignedRoles.every(
+        ({ restrictRecordsToGroup }) => restrictRecordsToGroup === true,
+      ) && { restrictRecordsToGroup: true }),
     objects,
   };
 };

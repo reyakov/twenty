@@ -19,6 +19,7 @@ export const fromFlatRoleToRoleDto = ({
   icon,
   universalIdentifier,
   applicationId,
+  restrictRecordsToGroup,
 }: FlatRole): RoleDTO => {
   return {
     canAccessAllAgentChatChannels,
@@ -38,5 +39,6 @@ export const fromFlatRoleToRoleDto = ({
     icon: icon ?? undefined,
     universalIdentifier,
     applicationId,
+    restrictRecordsToGroup: restrictRecordsToGroup ?? null,
   };
 };

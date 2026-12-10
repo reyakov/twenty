@@ -561,3 +561,70 @@ describe('computeRoleRecordsPermissions on chat threads', () => {
     ).toBe(true);
   });
 });
+
+describe('computeRoleRecordsPermissions group restriction', () => {
+  const compute = (restrictRecordsToGroup: boolean | null | undefined) =>
+    computeRoleRecordsPermissions({
+      roleDefinition: {
+        canCreateAllObjectRecords: false,
+        canReadAllObjectRecords: true,
+        canUpdateAllObjectRecords: false,
+        canSoftDeleteAllObjectRecords: false,
+        canDestroyAllObjectRecords: false,
+        restrictRecordsToGroup,
+        isPermissionFlagGranted: () => true,
+        isPrincipalBaseAccessRole: false,
+        objectPermissions: [],
+        fieldPermissions: [],
+        rowLevelPermissionRules: [],
+        rowLevelPermissionPredicates: [],
+        rowLevelPermissionPredicateGroups: [],
+      },
+      objectMetadataCollection: [
+        {
+          id: OBJECT_METADATA_ID,
+          isSystem: false,
+          universalIdentifier: 'company',
+          labelIdentifierFieldMetadataId: LABEL_FIELD_ID,
+        },
+      ],
+      resolveMorphRelationPermissionFieldIds: (fieldMetadataId) => [
+        fieldMetadataId,
+      ],
+    });
+
+  it('should carry the restriction when the role sets it', () => {
+    expect(compute(true).restrictRecordsToGroup).toBe(true);
+  });
+
+  it('should mark the permissions of a principal base access role', () => {
+    expect(
+      computeRoleRecordsPermissions({
+        roleDefinition: {
+          canCreateAllObjectRecords: false,
+          canReadAllObjectRecords: false,
+          canUpdateAllObjectRecords: false,
+          canSoftDeleteAllObjectRecords: false,
+          canDestroyAllObjectRecords: false,
+          isPermissionFlagGranted: () => true,
+          isPrincipalBaseAccessRole: true,
+          objectPermissions: [],
+          fieldPermissions: [],
+          rowLevelPermissionRules: [],
+          rowLevelPermissionPredicates: [],
+          rowLevelPermissionPredicateGroups: [],
+        },
+        objectMetadataCollection: [],
+        resolveMorphRelationPermissionFieldIds: (fieldMetadataId) => [
+          fieldMetadataId,
+        ],
+      }),
+    ).toMatchObject({ isPrincipalBaseAccessRole: true });
+  });
+
+  it('should carry nothing when the role does not set it', () => {
+    expect(compute(false).restrictRecordsToGroup).toBeUndefined();
+    expect(compute(null).restrictRecordsToGroup).toBeUndefined();
+    expect(compute(undefined).restrictRecordsToGroup).toBeUndefined();
+  });
+});

@@ -972,6 +972,11 @@ export const ALL_ENTITY_PROPERTIES_CONFIGURATION_BY_METADATA_NAME = {
       toStringify: false,
       universalProperty: undefined,
     },
+    restrictRecordsToGroup: {
+      toCompare: false,
+      toStringify: false,
+      universalProperty: undefined,
+    },
     isEditable: {
       toCompare: false,
       toStringify: false,

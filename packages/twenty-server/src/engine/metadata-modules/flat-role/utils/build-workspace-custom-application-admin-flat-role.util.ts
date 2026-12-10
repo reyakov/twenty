@@ -33,6 +33,7 @@ export const buildWorkspaceCustomApplicationAdminFlatRole = ({
     canBeAssignedToAgents: false,
     canBeAssignedToApiKeys: true,
     canBeAssignedToApplications: false,
+    restrictRecordsToGroup: null,
     workspaceId,
     createdAt: now,
     updatedAt: now,

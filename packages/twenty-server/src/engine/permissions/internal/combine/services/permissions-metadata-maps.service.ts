@@ -67,19 +67,29 @@ export class PermissionsMetadataMapsService {
       });
     const { rlsWorkspaceMemberPredicates } = metadataMaps;
 
-    const [flatWorkspaceMemberMaps, rlsWorkspaceMemberRelationValueMaps] =
-      await Promise.all([
-        this.findCacheValueWhenPredicatesExist({
-          workspaceId,
-          hasPredicates: isNonEmptyArray(rlsWorkspaceMemberPredicates.bound),
-          cacheKeyName: 'flatWorkspaceMemberMaps',
-        }),
-        this.findCacheValueWhenPredicatesExist({
-          workspaceId,
-          hasPredicates: isNonEmptyArray(rlsWorkspaceMemberPredicates.relation),
-          cacheKeyName: 'rlsWorkspaceMemberRelationValueMaps',
-        }),
-      ]);
+    const [
+      flatWorkspaceMemberMaps,
+      rlsWorkspaceMemberRelationValueMaps,
+      workspaceMemberGroupMaps,
+    ] = await Promise.all([
+      this.findCacheValueWhenNeeded({
+        workspaceId,
+        isNeeded: isNonEmptyArray(rlsWorkspaceMemberPredicates.bound),
+        cacheKeyName: 'flatWorkspaceMemberMaps',
+      }),
+      this.findCacheValueWhenNeeded({
+        workspaceId,
+        isNeeded: isNonEmptyArray(rlsWorkspaceMemberPredicates.relation),
+        cacheKeyName: 'rlsWorkspaceMemberRelationValueMaps',
+      }),
+      this.findCacheValueWhenNeeded({
+        workspaceId,
+        isNeeded: Object.values(rolesPermissions).some(
+          ({ restrictRecordsToGroup }) => restrictRecordsToGroup === true,
+        ),
+        cacheKeyName: 'workspaceMemberGroupMaps',
+      }),
+    ]);
 
     return {
       ...metadataMaps,
@@ -87,23 +97,25 @@ export class PermissionsMetadataMapsService {
       ...(isDefined(rlsWorkspaceMemberRelationValueMaps) && {
         rlsWorkspaceMemberRelationValueMaps,
       }),
+      ...(isDefined(workspaceMemberGroupMaps) && { workspaceMemberGroupMaps }),
     };
   }
 
-  private async findCacheValueWhenPredicatesExist<
+  private async findCacheValueWhenNeeded<
     TCacheKeyName extends
       | 'flatWorkspaceMemberMaps'
-      | 'rlsWorkspaceMemberRelationValueMaps',
+      | 'rlsWorkspaceMemberRelationValueMaps'
+      | 'workspaceMemberGroupMaps',
   >({
     workspaceId,
-    hasPredicates,
+    isNeeded,
     cacheKeyName,
   }: {
     workspaceId: string;
-    hasPredicates: boolean;
+    isNeeded: boolean;
     cacheKeyName: TCacheKeyName;
   }): Promise<WorkspaceCacheDataMap[TCacheKeyName] | undefined> {
-    if (!hasPredicates) {
+    if (!isNeeded) {
       return undefined;
     }
 

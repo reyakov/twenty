@@ -11,32 +11,7 @@ import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-fiel
 import { isFlatFieldMetadataOfType } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-flat-field-metadata-of-type.util';
 import { getFlatFieldsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/utils/get-flat-fields-for-flat-object-metadata.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
-import { CREATED_BY_WORKSPACE_MEMBER_ID_COLUMN_NAME } from 'src/engine/permissions/internal/record-permission-repository/constants/created-by-workspace-member-id-column-name.constant';
-
-const getRecordCreatorWorkspaceMemberId = (
-  record: ObjectRecord,
-): string | null | undefined => {
-  const rawCreatorWorkspaceMemberId =
-    record[CREATED_BY_WORKSPACE_MEMBER_ID_COLUMN_NAME];
-
-  if (isNonEmptyString(rawCreatorWorkspaceMemberId)) {
-    return rawCreatorWorkspaceMemberId;
-  }
-
-  const createdBy = record.createdBy;
-
-  if (
-    typeof createdBy !== 'object' ||
-    createdBy === null ||
-    !('workspaceMemberId' in createdBy)
-  ) {
-    return undefined;
-  }
-
-  const workspaceMemberId = createdBy.workspaceMemberId;
-
-  return typeof workspaceMemberId === 'string' ? workspaceMemberId : null;
-};
+import { getRecordCreatorWorkspaceMemberId } from 'src/engine/permissions/internal/record-permission-repository/utils/get-record-creator-workspace-member-id.util';
 
 // An unknown creator or a non workspace member auth context is never the record owner, so the values stay hidden
 export const maskCreatorRestrictedFields = ({
