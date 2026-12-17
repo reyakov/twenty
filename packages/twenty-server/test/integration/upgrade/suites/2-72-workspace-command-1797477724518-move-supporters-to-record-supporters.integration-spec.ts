@@ -3,13 +3,16 @@ import { getCoreRepository } from 'test/integration/utils/get-core-repository.ut
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
 import { deleteOneOperationFactory } from 'test/integration/graphql/utils/delete-one-operation-factory.util';
 import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
+import { createOneObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/create-one-object-metadata.util';
 import { createRelationBetweenObjects } from 'test/integration/metadata/suites/object-metadata/utils/create-relation-between-objects.util';
+import { deleteOneObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/delete-one-object-metadata.util';
 import { deleteOneFieldMetadata } from 'test/integration/metadata/suites/field-metadata/utils/delete-one-field-metadata.util';
 import { findManyFieldsMetadata } from 'test/integration/metadata/suites/field-metadata/utils/find-many-fields-metadata.util';
 import { findManyObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/find-many-object-metadata.util';
 import { upsertRowLevelPermissionRules } from 'test/integration/metadata/suites/row-level-permission-predicate/utils/upsert-row-level-permission-rules.util';
 import { createOneRole } from 'test/integration/metadata/suites/role/utils/create-one-role.util';
 import { deleteOneRole } from 'test/integration/metadata/suites/role/utils/delete-one-role.util';
+import { waitForDeferredWorkspaceOperationsOrThrow } from 'test/integration/utils/wait-for-deferred-workspace-operations-or-throw.util';
 import { jestExpectToBeDefined } from 'test/utils/jest-expect-to-be-defined.util.test';
 import {
   FieldMetadataType,
@@ -19,6 +22,7 @@ import {
 import { isDefined } from 'twenty-shared/utils';
 
 import { type MoveSupportersToRecordSupportersCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-workspace-command-1797477724518-move-supporters-to-record-supporters.command';
+import { RecordOwnerFieldEntity } from 'src/engine/core-modules/record-ownership/record-owner-field.entity';
 import { RecordSupporterEntity } from 'src/engine/core-modules/record-ownership/record-supporter.entity';
 import { RowLevelPermissionPredicateEntity } from 'src/engine/metadata-modules/row-level-permission-predicate/entities/row-level-permission-predicate.entity';
 import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/workspace-member-data-seeds.constant';
@@ -32,6 +36,8 @@ describe('2-72 workspace command - move supporters to record supporters (integra
   let companyObjectMetadataId: string;
   let accountOwnerFieldMetadataId: string;
   let legacySupporterFieldMetadataId: string;
+  let suggestedLeadObjectMetadataId: string | undefined;
+  let ownerKhiDuyetFieldMetadataId: string | undefined;
   let roleId: string;
   const companyIds: string[] = [];
 
@@ -80,6 +86,12 @@ describe('2-72 workspace command - move supporters to record supporters (integra
       },
     });
 
+  const findRecordOwnerFields = () =>
+    getCoreRepository(RecordOwnerFieldEntity).find({
+      where: { workspaceId: SEED_APPLE_WORKSPACE_ID },
+      select: { objectMetadataId: true, fieldMetadataId: true },
+    });
+
   beforeAll(async () => {
     command =
       getAppProviderByClassName<MoveSupportersToRecordSupportersCommand>(
@@ -118,6 +130,15 @@ describe('2-72 workspace command - move supporters to record supporters (integra
 
     await deleteLegacySupporterField();
 
+    // Rows of an earlier run would otherwise count as results of this one
+    await getCoreRepository(RecordSupporterEntity).delete({
+      workspaceId: SEED_APPLE_WORKSPACE_ID,
+      objectMetadataId: companyObjectMetadataId,
+    });
+    await getCoreRepository(RecordOwnerFieldEntity).delete({
+      workspaceId: SEED_APPLE_WORKSPACE_ID,
+    });
+
     await createRelationBetweenObjects({
       objectMetadataId: companyObjectMetadataId,
       targetObjectMetadataId: workspaceMemberObjectMetadata.id,
@@ -132,6 +153,33 @@ describe('2-72 workspace command - move supporters to record supporters (integra
 
     jestExpectToBeDefined(legacySupporterFieldId);
     legacySupporterFieldMetadataId = legacySupporterFieldId;
+
+    // The command pins the owner of this object by name, and its unique key must also hold on a second run
+    const { data: suggestedLeadData } = await createOneObjectMetadata({
+      input: {
+        nameSingular: 'suggestedLead',
+        namePlural: 'suggestedLeads',
+        labelSingular: 'Suggested lead',
+        labelPlural: 'Suggested leads',
+        icon: 'IconFile',
+      },
+      gqlFields: 'id',
+    });
+
+    suggestedLeadObjectMetadataId = suggestedLeadData?.createOneObject.id;
+    jestExpectToBeDefined(suggestedLeadObjectMetadataId);
+
+    const ownerKhiDuyetField = await createRelationBetweenObjects({
+      objectMetadataId: suggestedLeadObjectMetadataId,
+      targetObjectMetadataId: workspaceMemberObjectMetadata.id,
+      type: FieldMetadataType.RELATION,
+      relationType: RelationType.MANY_TO_ONE,
+      name: 'ownerKhiDuyet',
+      label: 'Owner at approval',
+      targetFieldLabel: 'Approved suggested leads',
+    });
+
+    ownerKhiDuyetFieldMetadataId = ownerKhiDuyetField.id;
 
     const { data: roleData } = await createOneRole({
       expectToFail: false,
@@ -219,19 +267,35 @@ describe('2-72 workspace command - move supporters to record supporters (integra
   afterAll(async () => {
     await deleteLegacySupporterField();
 
+    await waitForDeferredWorkspaceOperationsOrThrow();
+
     await getCoreRepository(RecordSupporterEntity).delete({
       workspaceId: SEED_APPLE_WORKSPACE_ID,
       objectMetadataId: companyObjectMetadataId,
     });
 
+    await getCoreRepository(RecordOwnerFieldEntity).delete({
+      workspaceId: SEED_APPLE_WORKSPACE_ID,
+      objectMetadataId: suggestedLeadObjectMetadataId,
+    });
+
+    if (isDefined(suggestedLeadObjectMetadataId)) {
+      await deleteOneObjectMetadata({
+        input: { idToDelete: suggestedLeadObjectMetadataId },
+        gqlFields: 'id',
+      });
+    }
+
     for (const companyId of companyIds) {
-      await makeGraphqlApiRequest(
+      const response = await makeGraphqlApiRequest(
         deleteOneOperationFactory({
           objectMetadataSingularName: 'company',
           gqlFields: 'id',
           recordId: companyId,
         }),
       );
+
+      expect(response.body.errors).toBeUndefined();
     }
 
     if (roleId) {
@@ -286,6 +350,13 @@ describe('2-72 workspace command - move supporters to record supporters (integra
     expect(remainingPredicates[0].fieldMetadataId).toBe(
       accountOwnerFieldMetadataId,
     );
+
+    expect(await findRecordOwnerFields()).toEqual([
+      {
+        objectMetadataId: suggestedLeadObjectMetadataId,
+        fieldMetadataId: ownerKhiDuyetFieldMetadataId,
+      },
+    ]);
   });
 
   it('is a no-op on a second run', async () => {
@@ -293,5 +364,6 @@ describe('2-72 workspace command - move supporters to record supporters (integra
 
     expect(await findRecordSupporters()).toHaveLength(2);
     expect(await findLegacySupporterFieldId()).toBeUndefined();
+    expect(await findRecordOwnerFields()).toHaveLength(1);
   });
 });

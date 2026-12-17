@@ -158,7 +158,7 @@ export class MoveSupportersToRecordSupportersCommand extends ProvisionedWorkspac
       await this.dataSource.query(
         `INSERT INTO "core"."recordOwnerField" ("workspaceId", "objectMetadataId", "fieldMetadataId")
         VALUES ($1, $2, $3)
-        ON CONFLICT ON CONSTRAINT "IDX_RECORD_OWNER_FIELD_WORKSPACE_OBJECT_UNIQUE" DO NOTHING`,
+        ON CONFLICT ("workspaceId", "objectMetadataId") DO NOTHING`,
         [
           workspaceId,
           ownerField[0].objectMetadataId,
