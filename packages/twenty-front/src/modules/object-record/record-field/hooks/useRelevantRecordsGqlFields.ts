@@ -1,10 +1,14 @@
 import { type RecordGqlFields } from 'twenty-shared/types';
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
+import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
 import { getImageIdentifierFieldMetadataItem } from '@/object-metadata/utils/getImageIdentifierFieldMetadataItem';
 import { getLabelIdentifierFieldMetadataItem } from '@/object-metadata/utils/getLabelIdentifierFieldMetadataItem';
 import { hasObjectMetadataItemPositionField } from '@/object-metadata/utils/hasObjectMetadataItemPositionField';
 import { useGetRecordFieldLookupTarget } from '@/object-record/record-column-lookup/hooks/useGetRecordFieldLookupTarget';
+import { getRecordAccessGqlFields } from '@/record-ownership/utils/getRecordAccessGqlFields';
+import { recordOwnerFieldMetadataIdByObjectMetadataIdState } from '@/record-ownership/states/recordOwnerFieldMetadataIdByObjectMetadataIdState';
 import { addLookupTargetsToRecordGqlFields } from '@/object-record/record-column-lookup/utils/addLookupTargetsToRecordGqlFields';
 import { ScopedRelationAliasesContext } from '@/object-record/record-column-scope/contexts/ScopedRelationAliasesContext';
 import { generateDepthRecordGqlFieldsFromFields } from '@/object-record/graphql/record-gql-fields/utils/generateDepthRecordGqlFieldsFromFields';
@@ -16,6 +20,7 @@ import { useRecordIndexContextOrThrow } from '@/object-record/record-index/conte
 
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useContext } from 'react';
 import { filterDuplicatesById, isDefined } from 'twenty-shared/utils';
 
@@ -40,7 +45,19 @@ export const useRelevantRecordsGqlFields = ({
     useRecordIndexContextOrThrow();
 
   const { objectMetadataItems } = useObjectMetadataItems();
+  const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
+  const recordOwnerFieldMetadataIdByObjectMetadataId = useAtomStateValue(
+    recordOwnerFieldMetadataIdByObjectMetadataIdState,
+  );
   const getRecordFieldLookupTarget = useGetRecordFieldLookupTarget();
+
+  const objectPermissions = getObjectPermissionsForObject(
+    objectPermissionsByObjectMetadataId,
+    objectMetadataItem.id,
+  );
+  const hasRecordAccessRestrictedFields =
+    objectPermissions.ownerRestrictedFields.length > 0 ||
+    objectPermissions.ownerAndSupporterRestrictedFields.length > 0;
 
   const coreRecordReferenceFields = useContext(
     CoreRecordReferenceFieldsContext,
@@ -120,6 +137,14 @@ export const useRelevantRecordsGqlFields = ({
       ? { [imageIdentifierFieldMetadataItem.name]: true }
       : {}),
     ...(hasPosition ? { position: true } : {}),
+    ...(hasRecordAccessRestrictedFields
+      ? getRecordAccessGqlFields({
+          objectMetadataItem,
+          objectMetadataItems,
+          ownerFieldMetadataIdByObjectMetadataId:
+            recordOwnerFieldMetadataIdByObjectMetadataId,
+        })
+      : {}),
     ...allDepthOneGqlFields,
     ...coreRecordReferenceFieldsRecordGqlFields,
     ...Object.fromEntries(

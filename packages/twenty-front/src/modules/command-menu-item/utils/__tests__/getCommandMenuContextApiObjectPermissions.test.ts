@@ -30,7 +30,8 @@ describe('getCommandMenuContextApiObjectPermissions', () => {
           canDestroyAllRecords: false,
           unreadableFields: [],
           uneditableFields: [],
-        creatorRestrictedFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
           rowLevelRecordsPermissions: [
             {
               ruleId: 'rule-id',

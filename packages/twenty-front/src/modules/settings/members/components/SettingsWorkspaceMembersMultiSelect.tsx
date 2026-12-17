@@ -6,6 +6,7 @@ import { DropdownRoot } from '@/ui/layout/dropdown/components/DropdownRoot';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { isNonEmptyArray } from '@sniptt/guards';
+import { isDefined } from 'twenty-shared/utils';
 import { useState } from 'react';
 import { Dropdown } from 'twenty-ui/components/navigation';
 import { IconUsers } from 'twenty-ui/icon';
@@ -19,6 +20,8 @@ type SettingsWorkspaceMembersMultiSelectProps = {
   onChange: (nextWorkspaceMemberIds: string[]) => void;
   disabled?: boolean;
   selectSizeVariant?: SelectSizeVariant;
+  // Replaces the member count on the trigger, for a place that already shows the selected members
+  triggerLabel?: (selectedCount: number) => string;
 };
 
 export const SettingsWorkspaceMembersMultiSelect = ({
@@ -27,6 +30,7 @@ export const SettingsWorkspaceMembersMultiSelect = ({
   onChange,
   disabled = false,
   selectSizeVariant,
+  triggerLabel,
 }: SettingsWorkspaceMembersMultiSelectProps) => {
   const { t } = useLingui();
   const [searchInputValue, setSearchInputValue] = useState('');
@@ -51,12 +55,14 @@ export const SettingsWorkspaceMembersMultiSelect = ({
       selectedOptions={[]}
       fixedIcon={IconUsers}
       fixedText={
-        value.length === 0
-          ? t`No members`
-          : plural(value.length, {
-              one: '# member',
-              other: '# members',
-            })
+        isDefined(triggerLabel)
+          ? triggerLabel(value.length)
+          : value.length === 0
+            ? t`No members`
+            : plural(value.length, {
+                one: '# member',
+                other: '# members',
+              })
       }
       isDisabled={disabled}
       selectSizeVariant={selectSizeVariant}

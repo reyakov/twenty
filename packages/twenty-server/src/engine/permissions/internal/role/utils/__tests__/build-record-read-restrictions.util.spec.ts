@@ -12,7 +12,8 @@ const buildObjectRecordsPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
-  creatorRestrictedFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
   ...overrides,
 });
 
@@ -23,7 +24,8 @@ describe('buildRecordReadRestrictions', () => {
     ).toEqual({
       unreadableObjectMetadataIds: new Set(),
       unreadableFieldMetadataIds: new Set(),
-      creatorRestrictedFieldMetadataIds: new Set(),
+      ownerRestrictedFieldMetadataIds: new Set(),
+      ownerAndSupporterRestrictedFieldMetadataIds: new Set(),
     });
   });
 
@@ -81,20 +83,22 @@ describe('buildRecordReadRestrictions', () => {
   });
 
   it('should merge the creator restricted fields of every cached object', () => {
-    const { creatorRestrictedFieldMetadataIds } = buildRecordReadRestrictions({
+    const { ownerRestrictedFieldMetadataIds } = buildRecordReadRestrictions({
       recordsPermissions: {
         objects: {
           person: buildObjectRecordsPermissions({
-            creatorRestrictedFields: ['annualRevenue'],
+            ownerRestrictedFields: ['annualRevenue'],
+            ownerAndSupporterRestrictedFields: [],
           }),
           company: buildObjectRecordsPermissions({
-            creatorRestrictedFields: ['industry', 'annualRevenue'],
+            ownerRestrictedFields: ['industry', 'annualRevenue'],
+            ownerAndSupporterRestrictedFields: [],
           }),
         },
       },
     });
 
-    expect(creatorRestrictedFieldMetadataIds).toEqual(
+    expect(ownerRestrictedFieldMetadataIds).toEqual(
       new Set(['annualRevenue', 'industry']),
     );
   });
@@ -110,10 +114,10 @@ describe('buildRecordReadRestrictions', () => {
       uneditableFields: [],
     } as unknown as ObjectRecordsPermissions;
 
-    const { creatorRestrictedFieldMetadataIds } = buildRecordReadRestrictions({
+    const { ownerRestrictedFieldMetadataIds } = buildRecordReadRestrictions({
       recordsPermissions: { objects: { 'object-id': legacyEntry } },
     });
 
-    expect(creatorRestrictedFieldMetadataIds.size).toBe(0);
+    expect(ownerRestrictedFieldMetadataIds.size).toBe(0);
   });
 });

@@ -94,7 +94,7 @@ const buildCurrentFieldPermission = (): CurrentFieldPermission => ({
   sourceFieldMetadataUniversalIdentifier: null,
   canReadFieldValue: null,
   canUpdateFieldValue: null,
-  restrictFieldValueToCreator: true,
+  restrictFieldValueToOwner: true,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
@@ -181,7 +181,7 @@ describe('FieldPermissionService', () => {
       fieldMetadataId?: string;
       canReadFieldValue?: boolean | null;
       canUpdateFieldValue?: boolean | null;
-      restrictFieldValueToCreator?: boolean | null;
+      restrictFieldValueToOwner?: boolean | null;
       rowLevelPermissionPredicateGroupId?: string;
     },
   ) =>
@@ -202,16 +202,17 @@ describe('FieldPermissionService', () => {
   it('should create a row that only restricts the field to its creator', async () => {
     const service = await buildService({});
 
-    await upsert(service, { restrictFieldValueToCreator: true });
+    await upsert(service, { restrictFieldValueToOwner: true });
 
     expect(
       validateBuildAndRunWorkspaceMigration.mock.calls[0][0]
-        .allFlatEntityOperationByMetadataName.fieldPermission.flatEntityToCreate,
+        .allFlatEntityOperationByMetadataName.fieldPermission
+        .flatEntityToCreate,
     ).toEqual([
       expect.objectContaining({
         canReadFieldValue: undefined,
         canUpdateFieldValue: undefined,
-        restrictFieldValueToCreator: true,
+        restrictFieldValueToOwner: true,
       }),
     ]);
   });
@@ -221,29 +222,29 @@ describe('FieldPermissionService', () => {
       currentFieldPermissions: [buildCurrentFieldPermission()],
     });
 
-    await upsert(service, { restrictFieldValueToCreator: null });
+    await upsert(service, { restrictFieldValueToOwner: null });
 
     expect(
       validateBuildAndRunWorkspaceMigration.mock.calls[0][0]
-        .allFlatEntityOperationByMetadataName.fieldPermission.flatEntityToDelete,
+        .allFlatEntityOperationByMetadataName.fieldPermission
+        .flatEntityToDelete,
     ).toHaveLength(1);
   });
 
   it('should update the flag of an existing row', async () => {
     const service = await buildService({
       currentFieldPermissions: [
-        { ...buildCurrentFieldPermission(), restrictFieldValueToCreator: null },
+        { ...buildCurrentFieldPermission(), restrictFieldValueToOwner: null },
       ],
     });
 
-    await upsert(service, { restrictFieldValueToCreator: true });
+    await upsert(service, { restrictFieldValueToOwner: true });
 
     expect(
       validateBuildAndRunWorkspaceMigration.mock.calls[0][0]
-        .allFlatEntityOperationByMetadataName.fieldPermission.flatEntityToUpdate,
-    ).toEqual([
-      expect.objectContaining({ restrictFieldValueToCreator: true }),
-    ]);
+        .allFlatEntityOperationByMetadataName.fieldPermission
+        .flatEntityToUpdate,
+    ).toEqual([expect.objectContaining({ restrictFieldValueToOwner: true })]);
   });
 
   it('should reject a creator restriction on a row level permission rule', async () => {
@@ -251,7 +252,7 @@ describe('FieldPermissionService', () => {
 
     await expect(
       upsert(service, {
-        restrictFieldValueToCreator: true,
+        restrictFieldValueToOwner: true,
         rowLevelPermissionPredicateGroupId: 'predicate-group-id',
       }),
     ).rejects.toMatchObject({ code: PermissionsExceptionCode.INVALID_SETTING });
@@ -263,7 +264,7 @@ describe('FieldPermissionService', () => {
     await expect(
       upsert(service, {
         fieldMetadataId: LABEL_FIELD_METADATA_ID,
-        restrictFieldValueToCreator: true,
+        restrictFieldValueToOwner: true,
       }),
     ).rejects.toMatchObject({ code: PermissionsExceptionCode.INVALID_SETTING });
   });

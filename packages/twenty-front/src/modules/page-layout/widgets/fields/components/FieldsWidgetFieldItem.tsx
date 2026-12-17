@@ -1,7 +1,7 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { formatFieldMetadataItemAsColumnDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsColumnDefinition';
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import {
   FieldContext,
@@ -42,8 +42,10 @@ export const FieldsWidgetFieldItem = ({
   instanceId,
   onMouseEnter,
 }: FieldsWidgetFieldItemProps) => {
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(recordId);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
 
   const fieldDefinition = formatFieldMetadataItemAsColumnDefinition({
     field: fieldMetadataItem,
@@ -75,8 +77,9 @@ export const FieldsWidgetFieldItem = ({
             fieldMetadataItem,
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
-            recordCreatedByWorkspaceMemberId,
-            currentWorkspaceMemberId,
+            isOwner,
+
+            isOwnerOrSupporter,
           }),
         onMouseEnter,
         anchorId: `${getRecordFieldInputInstanceId({

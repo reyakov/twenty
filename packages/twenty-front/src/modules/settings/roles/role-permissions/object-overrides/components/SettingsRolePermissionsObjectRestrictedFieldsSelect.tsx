@@ -1,7 +1,10 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { filterUserFacingFieldMetadataItems } from '@/object-metadata/utils/filterUserFacingFieldMetadataItems';
+import {
+  type FieldRestriction,
+  getFieldPermissionWithRestriction,
+} from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedChange';
 import { useUpsertFieldPermissionInDraftRole } from '@/settings/roles/role-permissions/field-permissions/hooks/useUpsertFieldPermissionInDraftRole';
-import { getFieldPermissionWithCreatorRestriction } from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedChange';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { MultiSelectControl } from '@/ui/input/components/MultiSelectControl';
 import { SelectOptionIcon } from '@/ui/input/components/SelectOptionIcon';
@@ -14,25 +17,28 @@ import { isNonEmptyArray } from '@sniptt/guards';
 import { useState } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { Dropdown } from 'twenty-ui/components/navigation';
-import { IconUser } from 'twenty-ui/icon';
+import { IconUser, IconUsers } from 'twenty-ui/icon';
 import { useIcons } from 'twenty-ui/icon/provider';
 import { v4 } from 'uuid';
 import { type FieldPermission } from '~/generated-metadata/graphql';
 
-type SettingsRolePermissionsObjectOwnedFieldsSelectProps = {
+type SettingsRolePermissionsObjectRestrictedFieldsSelectProps = {
   roleId: string;
   objectMetadataItem: EnrichedObjectMetadataItem;
+  restriction: FieldRestriction;
   disabled?: boolean;
 };
 
-export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
+export const SettingsRolePermissionsObjectRestrictedFieldsSelect = ({
   roleId,
   objectMetadataItem,
+  restriction,
   disabled = false,
-}: SettingsRolePermissionsObjectOwnedFieldsSelectProps) => {
+}: SettingsRolePermissionsObjectRestrictedFieldsSelectProps) => {
   const { t } = useLingui();
   const { getIcon } = useIcons();
   const [searchInputValue, setSearchInputValue] = useState('');
+  const isOwnerRestriction = restriction === 'owner';
 
   const settingsDraftRole = useAtomFamilyStateValue(
     settingsDraftRoleFamilyState,
@@ -51,50 +57,61 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
         !isDefined(fieldPermission.rowLevelPermissionPredicateGroupId),
     );
 
+  const isFieldRestricted = (fieldMetadataId: string): boolean =>
+    getFieldPermission(fieldMetadataId)?.[
+      isOwnerRestriction
+        ? 'restrictFieldValueToOwner'
+        : 'restrictFieldValueToOwnerAndSupporter'
+    ] === true;
+
+  const isFieldHeldByOtherRestriction = (fieldMetadataId: string): boolean =>
+    isOwnerRestriction
+      ? getFieldPermission(fieldMetadataId)
+          ?.restrictFieldValueToOwnerAndSupporter === true
+      : getFieldPermission(fieldMetadataId)?.restrictFieldValueToOwner === true;
+
   // A hidden field cannot be conditionally visible, so only readable fields are offered
   const selectableFieldMetadataItems = objectMetadataItem.fields
     .filter(filterUserFacingFieldMetadataItems)
     .filter(
       (field) =>
         field.id !== objectMetadataItem.labelIdentifierFieldMetadataId &&
-        getFieldPermission(field.id)?.canReadFieldValue !== false,
+        getFieldPermission(field.id)?.canReadFieldValue !== false &&
+        !isFieldHeldByOtherRestriction(field.id),
     )
     .sort((fieldA, fieldB) => fieldA.label.localeCompare(fieldB.label));
 
-  const ownedFieldIds = selectableFieldMetadataItems
-    .filter(
-      (field) =>
-        getFieldPermission(field.id)?.restrictFieldValueToCreator === true,
-    )
-    .map((field) => field.id);
+  const restrictedFieldIds = selectableFieldMetadataItems
+    .filter(({ id }) => isFieldRestricted(id))
+    .map(({ id }) => id);
 
-  const setFieldOwned = ({
+  const setFieldRestricted = ({
     fieldMetadataId,
-    isOwned,
+    isRestricted,
   }: {
     fieldMetadataId: string;
-    isOwned: boolean;
+    isRestricted: boolean;
   }) => {
-    const fieldPermission: FieldPermission = getFieldPermission(
-      fieldMetadataId,
-    ) ?? {
-      id: v4(),
-      fieldMetadataId,
-      objectMetadataId: objectMetadataItem.id,
-      roleId,
-    };
-
     upsertFieldPermissionInDraftRole(
-      getFieldPermissionWithCreatorRestriction({ fieldPermission, isOwned }),
+      getFieldPermissionWithRestriction({
+        fieldPermission: getFieldPermission(fieldMetadataId) ?? {
+          id: v4(),
+          fieldMetadataId,
+          objectMetadataId: objectMetadataItem.id,
+          roleId,
+        },
+        restriction,
+        isRestricted,
+      }),
     );
   };
 
-  const handleOwnedFieldIdsChange = (nextOwnedFieldIds: string[]) => {
+  const handleRestrictedFieldIdsChange = (nextRestrictedFieldIds: string[]) => {
     for (const field of selectableFieldMetadataItems) {
-      const isOwned = nextOwnedFieldIds.includes(field.id);
+      const isRestricted = nextRestrictedFieldIds.includes(field.id);
 
-      if (isOwned !== ownedFieldIds.includes(field.id)) {
-        setFieldOwned({ fieldMetadataId: field.id, isOwned });
+      if (isRestricted !== restrictedFieldIds.includes(field.id)) {
+        setFieldRestricted({ fieldMetadataId: field.id, isRestricted });
       }
     }
   };
@@ -103,15 +120,16 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
     (field) =>
       field.label.toLowerCase().includes(searchInputValue.toLowerCase()),
   );
+  const label = isOwnerRestriction ? t`Only own` : t`Only owner and supporter`;
 
   const selectControl = (
     <MultiSelectControl
       selectedOptions={[]}
-      fixedIcon={IconUser}
+      fixedIcon={isOwnerRestriction ? IconUser : IconUsers}
       fixedText={
-        ownedFieldIds.length === 0
-          ? t`Only own`
-          : t`${ownedFieldIds.length} of ${selectableFieldMetadataItems.length} fields`
+        restrictedFieldIds.length === 0
+          ? label
+          : t`${restrictedFieldIds.length} of ${selectableFieldMetadataItems.length} fields`
       }
       isDisabled={disabled}
       selectSizeVariant="small"
@@ -124,7 +142,7 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
 
   return (
     <DropdownRoot
-      dropdownId={`settings-role-object-owned-fields-${objectMetadataItem.id}`}
+      dropdownId={`settings-role-object-${restriction}-fields-${objectMetadataItem.id}`}
       type="picker"
       onOpenChange={(open) => {
         if (!open) {
@@ -138,7 +156,7 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
       <DropdownContent
         width={GenericDropdownContentWidth.ExtraLarge}
         align="end"
-        aria-label={t`Only own`}
+        aria-label={label}
       >
         <Dropdown.Search
           value={searchInputValue}
@@ -149,17 +167,25 @@ export const SettingsRolePermissionsObjectOwnedFieldsSelect = ({
         <Dropdown.Separator />
         {isNonEmptyArray(matchingFieldMetadataItems) ? (
           <Dropdown.SelectionGroup
-            aria-label={t`Fields visible only on own records`}
+            aria-label={
+              isOwnerRestriction
+                ? t`Fields only the owner can see`
+                : t`Fields only the owner and supporters can see`
+            }
             multiple
-            value={ownedFieldIds}
-            onValueChange={handleOwnedFieldIdsChange}
+            value={restrictedFieldIds}
+            onValueChange={handleRestrictedFieldIdsChange}
           >
             <Dropdown.Section scrollable>
               {matchingFieldMetadataItems.map((field) => (
                 <Dropdown.OptionItem
                   key={field.id}
                   value={field.id}
-                  description={t`Field values are visible only on records created by the viewer`}
+                  description={
+                    isOwnerRestriction
+                      ? t`Can be seen only on records owned by the viewer`
+                      : t`Can be seen on records owned by the viewer or where the viewer is a supporter`
+                  }
                   startIcon={<SelectOptionIcon Icon={getIcon(field.icon)} />}
                 >
                   {field.label}

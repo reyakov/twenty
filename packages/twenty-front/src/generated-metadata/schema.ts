@@ -2937,7 +2937,8 @@ export type FieldPermission = {
   fieldMetadataId: Scalars['UUID']['output'];
   id: Scalars['UUID']['output'];
   objectMetadataId: Scalars['UUID']['output'];
-  restrictFieldValueToCreator?: Maybe<Scalars['Boolean']['output']>;
+  restrictFieldValueToOwner?: Maybe<Scalars['Boolean']['output']>;
+  restrictFieldValueToOwnerAndSupporter?: Maybe<Scalars['Boolean']['output']>;
   roleId: Scalars['UUID']['output'];
   rowLevelPermissionPredicateGroupId?: Maybe<Scalars['UUID']['output']>;
 };
@@ -2947,7 +2948,8 @@ export type FieldPermissionInput = {
   canUpdateFieldValue?: InputMaybe<Scalars['Boolean']['input']>;
   fieldMetadataId: Scalars['UUID']['input'];
   objectMetadataId: Scalars['UUID']['input'];
-  restrictFieldValueToCreator?: InputMaybe<Scalars['Boolean']['input']>;
+  restrictFieldValueToOwner?: InputMaybe<Scalars['Boolean']['input']>;
+  restrictFieldValueToOwnerAndSupporter?: InputMaybe<Scalars['Boolean']['input']>;
   rowLevelPermissionPredicateGroupId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3618,7 +3620,8 @@ export type MarketplaceAppRoleFieldPermission = {
   canUpdateFieldValue?: Maybe<Scalars['Boolean']['output']>;
   fieldUniversalIdentifier: Scalars['String']['output'];
   objectUniversalIdentifier: Scalars['String']['output'];
-  restrictFieldValueToCreator?: Maybe<Scalars['Boolean']['output']>;
+  restrictFieldValueToOwner?: Maybe<Scalars['Boolean']['output']>;
+  restrictFieldValueToOwnerAndSupporter?: Maybe<Scalars['Boolean']['output']>;
   universalIdentifier: Scalars['String']['output'];
 };
 
@@ -4130,8 +4133,10 @@ export type Mutation = {
   setBillingPartnerCode: BillingPartnerCode;
   setEnterpriseKey: EnterpriseLicenseInfoDto;
   setMetadataShare: MetadataSharingDto;
+  setRecordOwnerField: RecordOwnerField;
   setRecordPrivate: RecordSharingDto;
   setRecordShare: RecordSharingDto;
+  setRecordSupporters: RecordSupporters;
   setResourceCreditSubscriptionPrice: BillingUpdate;
   signIn: AvailableWorkspacesAndAccessTokens;
   signOut: Scalars['Boolean']['output'];
@@ -5307,6 +5312,11 @@ export type MutationSetMetadataShareArgs = {
 };
 
 
+export type MutationSetRecordOwnerFieldArgs = {
+  input: SetRecordOwnerFieldInput;
+};
+
+
 export type MutationSetRecordPrivateArgs = {
   isPrivate: Scalars['Boolean']['input'];
   target: RecordTargetInput;
@@ -5317,6 +5327,13 @@ export type MutationSetRecordShareArgs = {
   accessLevel: RecordShareAccessLevel;
   principal: RecordSharePrincipalInput;
   target: RecordTargetInput;
+};
+
+
+export type MutationSetRecordSupportersArgs = {
+  objectMetadataId: Scalars['UUID']['input'];
+  recordId: Scalars['UUID']['input'];
+  workspaceMemberIds: Array<Scalars['UUID']['input']>;
 };
 
 
@@ -6116,8 +6133,9 @@ export type ObjectRecordsPermissions = {
   canReadSomeRecords: Scalars['Boolean']['output'];
   canSoftDeleteAllRecords: Scalars['Boolean']['output'];
   canUpdateAllRecords: Scalars['Boolean']['output'];
-  creatorRestrictedFields: Array<Scalars['UUID']['output']>;
   objectMetadataId: Scalars['UUID']['output'];
+  ownerAndSupporterRestrictedFields: Array<Scalars['UUID']['output']>;
+  ownerRestrictedFields: Array<Scalars['UUID']['output']>;
   /** @deprecated Use unreadableFields and uneditableFields */
   restrictedFields: Scalars['JSON']['output'];
   rowLevelRecordsPermissions?: Maybe<Array<RowLevelRecordsPermissions>>;
@@ -6659,12 +6677,16 @@ export type Query = {
   previewMessageCampaignSend: PreviewMessageCampaignSendOutputDto;
   publicMarketplaceAppDetail: MarketplaceAppDetail;
   publicMarketplaceApps: Array<MarketplaceApp>;
+  recordOwnerField: RecordOwnerField;
+  recordOwnerFieldChoices: Array<RecordOwnerFieldChoice>;
   recordPermissions: Array<RecordPermissionsResult>;
   recordSharing: RecordSharingDto;
+  recordSupporters: RecordSupporters;
   relatedRecordPaths: Array<RelatedRecordPath>;
   rolesBypassingChannelVisibility: RolesBypassingChannelVisibility;
   skill?: Maybe<Skill>;
   skills: Array<Skill>;
+  supportedRecordIds: Array<SupportedRecords>;
   timelineActivityTypes: Array<TimelineActivityType>;
   twoFactorAuthenticationBackupCodeStatus: TwoFactorAuthenticationBackupCodeStatus;
   twoFactorAuthenticationRecoveryStatus: TwoFactorAuthenticationRecoveryStatus;
@@ -7210,6 +7232,11 @@ export type QueryPublicMarketplaceAppDetailArgs = {
 };
 
 
+export type QueryRecordOwnerFieldArgs = {
+  objectMetadataId: Scalars['UUID']['input'];
+};
+
+
 export type QueryRecordPermissionsArgs = {
   targets: Array<RecordTargetInput>;
 };
@@ -7217,6 +7244,12 @@ export type QueryRecordPermissionsArgs = {
 
 export type QueryRecordSharingArgs = {
   target: RecordTargetInput;
+};
+
+
+export type QueryRecordSupportersArgs = {
+  objectMetadataId: Scalars['UUID']['input'];
+  recordId: Scalars['UUID']['input'];
 };
 
 
@@ -7279,6 +7312,20 @@ export type RecordIdentifier = {
   id: Scalars['UUID']['output'];
   imageIdentifier?: Maybe<Scalars['String']['output']>;
   labelIdentifier: Scalars['String']['output'];
+};
+
+export type RecordOwnerField = {
+  __typename?: 'RecordOwnerField';
+  candidateFieldMetadataIds: Array<Scalars['UUID']['output']>;
+  isCustomized: Scalars['Boolean']['output'];
+  objectMetadataId: Scalars['UUID']['output'];
+  ownerFieldMetadataId?: Maybe<Scalars['UUID']['output']>;
+};
+
+export type RecordOwnerFieldChoice = {
+  __typename?: 'RecordOwnerFieldChoice';
+  fieldMetadataId: Scalars['UUID']['output'];
+  objectMetadataId: Scalars['UUID']['output'];
 };
 
 export type RecordPermissionsDto = {
@@ -7348,6 +7395,12 @@ export type RecordSharingRoleDto = {
   canUpdate?: Maybe<Scalars['Boolean']['output']>;
   id: Scalars['UUID']['output'];
   label: Scalars['String']['output'];
+};
+
+export type RecordSupporters = {
+  __typename?: 'RecordSupporters';
+  canSet: Scalars['Boolean']['output'];
+  workspaceMemberIds: Array<Scalars['UUID']['output']>;
 };
 
 export type RecordTableConfiguration = {
@@ -7798,6 +7851,11 @@ export type SetAppKeyValueInput = {
   value?: InputMaybe<Scalars['JSON']['input']>;
 };
 
+export type SetRecordOwnerFieldInput = {
+  objectMetadataId: Scalars['UUID']['input'];
+  ownerFieldMetadataId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 export type SettingsMenuItem = {
   __typename?: 'SettingsMenuItem';
   applicationId: Scalars['UUID']['output'];
@@ -7989,6 +8047,12 @@ export enum SupportDriver {
   FRONT = 'FRONT',
   NONE = 'NONE'
 }
+
+export type SupportedRecords = {
+  __typename?: 'SupportedRecords';
+  objectMetadataId: Scalars['UUID']['output'];
+  recordIds: Array<Scalars['UUID']['output']>;
+};
 
 export type SyncAppMessageFoldersInput = {
   folders: Array<AppMessageFolderInput>;

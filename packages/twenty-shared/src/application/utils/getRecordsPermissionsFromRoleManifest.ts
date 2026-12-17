@@ -43,14 +43,16 @@ export const getRecordsPermissionsFromRoleManifest = ({
         objectUniversalIdentifier,
         unreadableFields = [],
         uneditableFields = [],
-        creatorRestrictedFields = [],
+        ownerRestrictedFields = [],
+        ownerAndSupporterRestrictedFields = [],
         fieldPermissionIdentifiers = [],
       }) =>
         [
           ...new Set([
             ...unreadableFields,
             ...uneditableFields,
-            ...creatorRestrictedFields,
+            ...ownerRestrictedFields,
+            ...ownerAndSupporterRestrictedFields,
           ]),
         ].map((fieldUniversalIdentifier) => ({
           universalIdentifier: fieldPermissionIdentifiers.find(
@@ -66,8 +68,13 @@ export const getRecordsPermissionsFromRoleManifest = ({
           ...(uneditableFields.includes(fieldUniversalIdentifier)
             ? { canUpdateFieldValue: false }
             : {}),
-          ...(creatorRestrictedFields.includes(fieldUniversalIdentifier)
-            ? { restrictFieldValueToCreator: true }
+          ...(ownerRestrictedFields.includes(fieldUniversalIdentifier)
+            ? { restrictFieldValueToOwner: true }
+            : {}),
+          ...(ownerAndSupporterRestrictedFields.includes(
+            fieldUniversalIdentifier,
+          )
+            ? { restrictFieldValueToOwnerAndSupporter: true }
             : {}),
         })),
     ),

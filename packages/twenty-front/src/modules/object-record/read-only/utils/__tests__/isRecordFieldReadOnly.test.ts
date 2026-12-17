@@ -19,7 +19,8 @@ const buildObjectPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
-  creatorRestrictedFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
   ...overrides,
 });
 
@@ -155,7 +156,6 @@ describe('isRecordFieldReadOnly', () => {
     ).toBe(true);
   });
 
-
   it('should return true only when every rule allowing updates locks the field', () => {
     const buildRule = (uneditableFields: string[]) => ({
       ruleId: uneditableFields.join(),
@@ -170,12 +170,10 @@ describe('isRecordFieldReadOnly', () => {
       uneditableFields,
     });
     const isReadOnlyWithRules = (uneditableFieldsByRule: string[][]) =>
-
       isRecordFieldReadOnly({
         ...baseParams,
         objectPermissionsByObjectMetadataId: {
           [OBJECT_METADATA_ID]: buildObjectPermissions({
-
             canUpdateAllRecords: false,
             rowLevelRecordsPermissions: uneditableFieldsByRule.map(buildRule),
           }),
@@ -184,65 +182,103 @@ describe('isRecordFieldReadOnly', () => {
 
     expect(isReadOnlyWithRules([[FIELD_METADATA_ID]])).toBe(true);
     expect(isReadOnlyWithRules([[FIELD_METADATA_ID], []])).toBe(false);
-
   });
 
-
-  it('should return false for the creator of a field restricted to its creator', () => {
+  it('should return false for the owner of a field restricted to its owner', () => {
     expect(
-
       isRecordFieldReadOnly({
         ...baseParams,
         objectPermissionsByObjectMetadataId: {
           [OBJECT_METADATA_ID]: buildObjectPermissions({
-
-            creatorRestrictedFields: [FIELD_METADATA_ID],
+            ownerRestrictedFields: [FIELD_METADATA_ID],
           }),
         },
-        recordCreatedByWorkspaceMemberId: 'workspace-member-id',
-        currentWorkspaceMemberId: 'workspace-member-id',
+        isOwner: true,
+        isOwnerOrSupporter: true,
       }),
     ).toBe(false);
   });
 
-  it('should return true for a field restricted to its creator on a record of another member', () => {
+  it('should return true for a field restricted to its owner on a record of another member', () => {
     expect(
       isRecordFieldReadOnly({
         ...baseParams,
         objectPermissionsByObjectMetadataId: {
           [OBJECT_METADATA_ID]: buildObjectPermissions({
-            creatorRestrictedFields: [FIELD_METADATA_ID],
+            ownerRestrictedFields: [FIELD_METADATA_ID],
           }),
         },
-        recordCreatedByWorkspaceMemberId: 'other-workspace-member-id',
-        currentWorkspaceMemberId: 'workspace-member-id',
+        isOwner: false,
+        isOwnerOrSupporter: false,
       }),
     ).toBe(true);
   });
 
-  it('should return false for a field without creator restriction on a record of another member', () => {
+  it('should keep an own restricted field read-only for a supporter', () => {
     expect(
       isRecordFieldReadOnly({
         ...baseParams,
-        recordCreatedByWorkspaceMemberId: 'other-workspace-member-id',
-        currentWorkspaceMemberId: 'workspace-member-id',
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: false,
+        isOwnerOrSupporter: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('should return false for a supporter of a field restricted to its owner and supporters', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerAndSupporterRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: false,
+        isOwnerOrSupporter: true,
       }),
     ).toBe(false);
   });
 
-  it('should return true when the record creator is unknown', () => {
+  it('should return true for a field restricted to its owner and supporters on a record of another member', () => {
     expect(
       isRecordFieldReadOnly({
         ...baseParams,
         objectPermissionsByObjectMetadataId: {
           [OBJECT_METADATA_ID]: buildObjectPermissions({
-            creatorRestrictedFields: [FIELD_METADATA_ID],
+            ownerAndSupporterRestrictedFields: [FIELD_METADATA_ID],
           }),
         },
-        recordCreatedByWorkspaceMemberId: null,
-        currentWorkspaceMemberId: 'workspace-member-id',
+        isOwner: false,
+        isOwnerOrSupporter: false,
       }),
     ).toBe(true);
+  });
 
+  it('should return false for a field without restriction on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        isOwner: false,
+        isOwnerOrSupporter: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('should stay read-only when the viewer access is unknown', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+      }),
+    ).toBe(true);
   });
 });

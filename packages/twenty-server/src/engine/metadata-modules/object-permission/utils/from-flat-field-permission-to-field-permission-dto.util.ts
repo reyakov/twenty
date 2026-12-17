@@ -12,6 +12,8 @@ export const fromFlatFieldPermissionToFieldPermissionDto = (
     flatFieldPermission.rowLevelPermissionPredicateGroupId,
   canReadFieldValue: flatFieldPermission.canReadFieldValue ?? null,
   canUpdateFieldValue: flatFieldPermission.canUpdateFieldValue ?? null,
-  restrictFieldValueToCreator:
-    flatFieldPermission.restrictFieldValueToCreator ?? null,
+  restrictFieldValueToOwner:
+    flatFieldPermission.restrictFieldValueToOwner ?? null,
+  restrictFieldValueToOwnerAndSupporter:
+    flatFieldPermission.restrictFieldValueToOwnerAndSupporter ?? null,
 });

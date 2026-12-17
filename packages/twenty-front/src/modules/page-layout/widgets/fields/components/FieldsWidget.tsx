@@ -8,6 +8,9 @@ import { FieldsWidgetFieldList } from '@/page-layout/widgets/fields/components/F
 import { FieldsWidgetGroupContainer } from '@/page-layout/widgets/fields/components/FieldsWidgetGroupContainer';
 import { useFieldsWidgetGroupsForDisplay } from '@/page-layout/widgets/fields/hooks/useFieldsWidgetGroupsForDisplay';
 import { useFieldsWidgetHiddenFieldsForDisplay } from '@/page-layout/widgets/fields/hooks/useFieldsWidgetHiddenFieldsForDisplay';
+import { useIsRecordSupportersWidgetHost } from '@/page-layout/widgets/fields/hooks/useIsRecordSupportersWidgetHost';
+import { RecordSupportersField } from '@/record-ownership/components/RecordSupportersField';
+import { isBusinessRecordObject } from '@/record-ownership/utils/isBusinessRecordObject';
 import { shouldDisplayFieldsWidgetGroupHeaders } from '@/page-layout/widgets/fields/utils/shouldDisplayFieldsWidgetGroupHeaders';
 import { AnimatedPlaceholder } from '@/ui/feedback/empty-state/components/AnimatedPlaceholder/AnimatedPlaceholder';
 import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
@@ -77,6 +80,11 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
   const shouldShowHiddenFields =
     fieldsConfiguration.shouldAllowUserToSeeHiddenFields === true &&
     hiddenFields.length > 0;
+  const isRecordSupportersWidgetHost = useIsRecordSupportersWidgetHost(
+    widget.id,
+  );
+  const shouldShowRecordSupporters =
+    isBusinessRecordObject(objectMetadataItem) && isRecordSupportersWidgetHost;
 
   const visibleFields = groups.flatMap((group) => group.fields);
 
@@ -127,6 +135,13 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
             instanceId,
           }}
         >
+          {shouldShowRecordSupporters && (
+            <RecordSupportersField
+              key={targetRecord.id}
+              objectMetadataId={objectMetadataItem.id}
+              recordId={targetRecord.id}
+            />
+          )}
           {shouldDisplayGroupHeaders ? (
             groups.map((group) => (
               <FieldsWidgetGroupContainer

@@ -20,7 +20,10 @@ export class FieldPermissionDTO {
   rowLevelPermissionPredicateGroupId?: string | null;
 
   @Field(() => Boolean, { nullable: true })
-  restrictFieldValueToCreator?: boolean | null;
+  restrictFieldValueToOwner?: boolean | null;
+
+  @Field(() => Boolean, { nullable: true })
+  restrictFieldValueToOwnerAndSupporter?: boolean | null;
 
   @Field(() => Boolean, { nullable: true })
   canReadFieldValue?: boolean | null;

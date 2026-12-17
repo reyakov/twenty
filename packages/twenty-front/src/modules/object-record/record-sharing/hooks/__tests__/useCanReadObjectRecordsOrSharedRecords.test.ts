@@ -17,7 +17,7 @@ jest.mock('@/object-record/hooks/useObjectPermissionsForObject', () => ({
     canDestroyAllRecords: true,
     unreadableFields: [],
     uneditableFields: [],
-    creatorRestrictedFields: [],
+    ownerRestrictedFields: [],
   }),
 }));
 

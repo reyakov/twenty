@@ -442,7 +442,8 @@ describe('buildEffectiveSelectedFields', () => {
           canDestroyAllRecords: false,
           unreadableFields: sourceUnreadableFields,
           uneditableFields: sourceUnreadableFields,
-          creatorRestrictedFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
         },
         'company-object-id': {
           canCreateAllRecords: false,
@@ -452,7 +453,8 @@ describe('buildEffectiveSelectedFields', () => {
           canDestroyAllRecords: false,
           unreadableFields: [],
           uneditableFields: [],
-          creatorRestrictedFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
         },
       },
     });

@@ -15,6 +15,8 @@ export const omitUnreadableFieldsFromEvents = <
   recordsPermissions,
   metadataMaps,
   unreadableFieldsOnMatchingRecords,
+  ownerFieldMetadataIdByObjectMetadataId,
+  supportedRecordKeys,
   currentWorkspaceMemberId,
 }: {
   events: TEvent[];
@@ -22,6 +24,8 @@ export const omitUnreadableFieldsFromEvents = <
   recordsPermissions: Pick<RoleRecordsPermissions, 'objects'>;
   metadataMaps: PermissionsMetadataMaps;
   unreadableFieldsOnMatchingRecords: UnreadableFieldsOnMatchingRecords[];
+  ownerFieldMetadataIdByObjectMetadataId: Readonly<Record<string, string>>;
+  supportedRecordKeys: ReadonlySet<string>;
   currentWorkspaceMemberId: string | undefined;
 }): TEvent[] =>
   events
@@ -32,6 +36,8 @@ export const omitUnreadableFieldsFromEvents = <
         recordsPermissions,
         metadataMaps,
         unreadableFieldsOnMatchingRecords,
+        ownerFieldMetadataIdByObjectMetadataId,
+        supportedRecordKeys,
         currentWorkspaceMemberId,
       }),
     )

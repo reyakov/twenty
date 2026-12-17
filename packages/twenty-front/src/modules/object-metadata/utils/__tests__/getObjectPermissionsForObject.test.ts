@@ -13,7 +13,8 @@ describe('getObjectPermissionsForObject', () => {
       canDestroyAllRecords: true,
       unreadableFields: [],
       uneditableFields: [],
-      creatorRestrictedFields: [],
+      ownerRestrictedFields: [],
+      ownerAndSupporterRestrictedFields: [],
     });
   });
 
@@ -26,7 +27,8 @@ describe('getObjectPermissionsForObject', () => {
       canDestroyAllRecords: false,
       unreadableFields: ['field-metadata-id'],
       uneditableFields: ['field-metadata-id'],
-      creatorRestrictedFields: [],
+      ownerRestrictedFields: [],
+      ownerAndSupporterRestrictedFields: [],
       rowLevelRecordsPermissions: null,
     };
 

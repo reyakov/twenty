@@ -4,6 +4,7 @@ import { UserApplicationVariableValueEntity } from 'src/engine/core-modules/appl
 import { BillingEntitlementEntity } from 'src/engine/core-modules/billing/entities/billing-entitlement.entity';
 import { FeatureFlagEntity } from 'src/engine/core-modules/feature-flag/feature-flag.entity';
 import { MetadataShareEntity } from 'src/engine/core-modules/metadata-share/metadata-share.entity';
+import { RecordOwnerFieldEntity } from 'src/engine/core-modules/record-ownership/record-owner-field.entity';
 import { UsageLimitEntity } from 'src/engine/core-modules/usage-limit/usage-limit.entity';
 import { UserWorkspaceEntity } from 'src/engine/core-modules/user-workspace/user-workspace.entity';
 import { WorkspaceMemberGroupMembershipEntity } from 'src/engine/core-modules/workspace-member-group/workspace-member-group-membership.entity';
@@ -22,4 +23,5 @@ export const ALL_WORKSPACE_CACHE_ENTITY_BY_NAME = {
   userWorkspace: UserWorkspaceEntity,
   metadataShare: MetadataShareEntity,
   workspaceMemberGroupMembership: WorkspaceMemberGroupMembershipEntity,
+  recordOwnerField: RecordOwnerFieldEntity,
 } as const;

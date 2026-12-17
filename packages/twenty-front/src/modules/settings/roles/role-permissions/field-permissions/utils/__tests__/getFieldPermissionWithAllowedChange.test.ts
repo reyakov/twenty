@@ -1,6 +1,6 @@
 import {
   getFieldPermissionWithAllowedChange,
-  getFieldPermissionWithCreatorRestriction,
+  getFieldPermissionWithRestriction,
 } from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedChange';
 import { type FieldPermission } from '~/generated-metadata/graphql';
 
@@ -13,68 +13,133 @@ const buildFieldPermission = (
   fieldMetadataId: 'field-metadata-id',
   canReadFieldValue: null,
   canUpdateFieldValue: null,
-  restrictFieldValueToCreator: null,
+  restrictFieldValueToOwner: null,
+  restrictFieldValueToOwnerAndSupporter: null,
   ...overrides,
 });
 
-describe('getFieldPermissionWithAllowedChange', () => {
-  it('should restrict the field to its creator when selected', () => {
+describe('getFieldPermissionWithRestriction', () => {
+  it('should restrict the field to its owner when selected', () => {
     expect(
-      getFieldPermissionWithCreatorRestriction({
+      getFieldPermissionWithRestriction({
         fieldPermission: buildFieldPermission(),
-        isOwned: true,
-      }).restrictFieldValueToCreator,
+        restriction: 'owner',
+        isRestricted: true,
+      }),
+    ).toMatchObject({
+      restrictFieldValueToOwner: true,
+      restrictFieldValueToOwnerAndSupporter: null,
+    });
+  });
+
+  it('should clear the owner restriction when unselected', () => {
+    expect(
+      getFieldPermissionWithRestriction({
+        fieldPermission: buildFieldPermission({
+          restrictFieldValueToOwner: true,
+        }),
+        restriction: 'owner',
+        isRestricted: false,
+      }).restrictFieldValueToOwner,
+    ).toBeNull();
+  });
+
+  it('should restrict the field to its owner and supporters when selected', () => {
+    expect(
+      getFieldPermissionWithRestriction({
+        fieldPermission: buildFieldPermission(),
+        restriction: 'ownerAndSupporter',
+        isRestricted: true,
+      }).restrictFieldValueToOwnerAndSupporter,
     ).toBe(true);
   });
 
-  it('should clear the creator restriction when unselected', () => {
+  it('should clear the owner and supporter restriction when unselected', () => {
     expect(
-      getFieldPermissionWithCreatorRestriction({
+      getFieldPermissionWithRestriction({
         fieldPermission: buildFieldPermission({
-          restrictFieldValueToCreator: true,
+          restrictFieldValueToOwnerAndSupporter: true,
         }),
-        isOwned: false,
-      }).restrictFieldValueToCreator,
-    ).toBeNull();
+        restriction: 'ownerAndSupporter',
+        isRestricted: false,
+      }),
+    ).toMatchObject({
+      restrictFieldValueToOwner: null,
+      restrictFieldValueToOwnerAndSupporter: null,
+    });
   });
 
-  it('should clear the creator restriction when the field stops being readable', () => {
+  it('should release the other option when the field changes option', () => {
+    expect(
+      getFieldPermissionWithRestriction({
+        fieldPermission: buildFieldPermission({
+          restrictFieldValueToOwner: true,
+        }),
+        restriction: 'ownerAndSupporter',
+        isRestricted: true,
+      }),
+    ).toMatchObject({
+      restrictFieldValueToOwner: null,
+      restrictFieldValueToOwnerAndSupporter: true,
+    });
+  });
+
+  it('should not bring back the other option when the field is only released', () => {
+    expect(
+      getFieldPermissionWithRestriction({
+        fieldPermission: buildFieldPermission({
+          restrictFieldValueToOwnerAndSupporter: null,
+        }),
+        restriction: 'ownerAndSupporter',
+        isRestricted: false,
+      }).restrictFieldValueToOwner,
+    ).toBeNull();
+  });
+});
+
+describe('getFieldPermissionWithAllowedChange', () => {
+  it('should clear both restrictions when the field stops being readable', () => {
     expect(
       getFieldPermissionWithAllowedChange({
         fieldPermission: buildFieldPermission({
-          restrictFieldValueToCreator: true,
+          restrictFieldValueToOwnerAndSupporter: true,
         }),
         mode: 'read',
         isAllowed: false,
-      }).restrictFieldValueToCreator,
-    ).toBeNull();
+      }),
+    ).toMatchObject({
+      canReadFieldValue: false,
+      canUpdateFieldValue: false,
+      restrictFieldValueToOwner: null,
+      restrictFieldValueToOwnerAndSupporter: null,
+    });
   });
 
-  it('should keep the creator restriction when the field becomes readable again', () => {
+  it('should keep the restriction when the field becomes readable again', () => {
     expect(
       getFieldPermissionWithAllowedChange({
         fieldPermission: buildFieldPermission({
           canReadFieldValue: false,
-          restrictFieldValueToCreator: true,
+          restrictFieldValueToOwner: true,
         }),
         mode: 'read',
         isAllowed: true,
-      }).restrictFieldValueToCreator,
+      }).restrictFieldValueToOwner,
     ).toBe(true);
   });
 
-  it('should keep the creator restriction when the field stops being editable', () => {
+  it('should keep the restriction when the field stops being editable', () => {
     expect(
       getFieldPermissionWithAllowedChange({
         fieldPermission: buildFieldPermission({
-          restrictFieldValueToCreator: true,
+          restrictFieldValueToOwner: true,
         }),
         mode: 'update',
         isAllowed: false,
       }),
     ).toMatchObject({
       canUpdateFieldValue: false,
-      restrictFieldValueToCreator: true,
+      restrictFieldValueToOwner: true,
     });
   });
 });

@@ -5,6 +5,8 @@ import { useUpdateOneObjectMetadataItem } from '@/object-metadata/hooks/useUpdat
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { getObjectColorWithFallback } from '@/object-metadata/utils/getObjectColorWithFallback';
 import { isObjectMetadataReadOnly } from '@/object-record/read-only/utils/isObjectMetadataReadOnly';
+import { SettingsObjectOwnerFieldSection } from '@/record-ownership/components/settings/SettingsObjectOwnerFieldSection';
+import { useRecordOwnerFieldCandidates } from '@/record-ownership/hooks/useRecordOwnerFieldCandidates';
 import { SettingsObjectRelatedRecordPathsSection } from '@/related-record-paths/components/SettingsObjectRelatedRecordPathsSection';
 import { SettingsCard } from '@/settings/components/SettingsCard';
 import { SettingsUpdateDataModelObjectAboutForm } from '@/settings/data-model/object-details/components/SettingsUpdateDataModelObjectAboutForm';
@@ -74,6 +76,8 @@ export const ObjectSettings = ({
   const { openDialog, closeDialog } = useDialog();
 
   const isDDLLocked = useAtomStateValue(isDDLLockedState);
+  const ownerFieldCandidates =
+    useRecordOwnerFieldCandidates(objectMetadataItem);
 
   const aboutFormConfig = useForm<SettingsDataModelObjectAboutFormValues>({
     mode: 'onTouched',
@@ -97,7 +101,6 @@ export const ObjectSettings = ({
 
   const isReadOnly =
     isObjectMetadataReadOnly({ objectMetadataItem }) || isDDLLocked;
-
 
   const hasRolesPermission = useHasPermissionFlag(PermissionFlagType.ROLES);
 
@@ -166,6 +169,20 @@ export const ObjectSettings = ({
           />
         </Section.Root>
       )}
+      {!objectMetadataItem.isRemote &&
+        !objectMetadataItem.isSystem &&
+        ownerFieldCandidates.length > 1 && (
+          <Section.Root>
+            <Section.Header
+              title={t`Owner field`}
+              description={t`The relation that names the owner of a record. Only own and Only owner and supporter follow it.`}
+            />
+            <SettingsObjectOwnerFieldSection
+              objectMetadataItem={objectMetadataItem}
+              isReadOnly={isReadOnly}
+            />
+          </Section.Root>
+        )}
       {!objectMetadataItem.isRemote && !objectMetadataItem.isSystem && (
         <Section.Root>
           <Section.Header

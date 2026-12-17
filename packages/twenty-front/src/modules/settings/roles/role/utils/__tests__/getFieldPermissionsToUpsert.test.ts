@@ -11,7 +11,8 @@ const buildFieldPermission = (
   fieldMetadataId: 'field-id',
   canReadFieldValue: false,
   canUpdateFieldValue: null,
-  restrictFieldValueToCreator: null,
+  restrictFieldValueToOwner: null,
+  restrictFieldValueToOwnerAndSupporter: null,
   rowLevelPermissionPredicateGroupId: null,
   ...overrides,
 });
@@ -62,49 +63,81 @@ describe('getFieldPermissionsToUpsert', () => {
     ).toEqual(['group-1']);
   });
 
-  it('should send a field whose creator restriction was just added', () => {
+  it('should send a field whose owner restriction was just added', () => {
     expect(
       getFieldPermissionsToUpsert({
         dirtyFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToCreator: true }),
+          buildFieldPermission({ restrictFieldValueToOwner: true }),
         ],
         persistedFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToCreator: null }),
+          buildFieldPermission({ restrictFieldValueToOwner: null }),
         ],
       }),
     ).toHaveLength(1);
   });
 
-  it('should send a field whose creator restriction was just cleared', () => {
+  it('should send a field whose owner restriction was just cleared', () => {
     expect(
       getFieldPermissionsToUpsert({
         dirtyFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToCreator: null }),
+          buildFieldPermission({ restrictFieldValueToOwner: null }),
         ],
         persistedFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToCreator: true }),
+          buildFieldPermission({ restrictFieldValueToOwner: true }),
         ],
       }),
     ).toHaveLength(1);
   });
 
-  it('should not send a field whose creator restriction did not change', () => {
+  it('should not send a field whose owner restriction did not change', () => {
     expect(
       getFieldPermissionsToUpsert({
         dirtyFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToCreator: true }),
+          buildFieldPermission({ restrictFieldValueToOwner: true }),
         ],
         persistedFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToCreator: true }),
+          buildFieldPermission({ restrictFieldValueToOwner: true }),
         ],
       }),
     ).toHaveLength(0);
   });
 
+  it('should send a field whose restriction just moved to the owner and supporters', () => {
+    expect(
+      getFieldPermissionsToUpsert({
+        dirtyFieldPermissions: [
+          buildFieldPermission({
+            restrictFieldValueToOwner: null,
+            restrictFieldValueToOwnerAndSupporter: true,
+          }),
+        ],
+        persistedFieldPermissions: [
+          buildFieldPermission({
+            restrictFieldValueToOwner: true,
+            restrictFieldValueToOwnerAndSupporter: null,
+          }),
+        ],
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('should send a new field permission that restricts a field to supporters', () => {
+    expect(
+      getFieldPermissionsToUpsert({
+        dirtyFieldPermissions: [
+          buildFieldPermission({ restrictFieldValueToOwnerAndSupporter: true }),
+        ],
+        persistedFieldPermissions: [],
+      }),
+    ).toHaveLength(1);
+  });
+
   it('should not send a new field permission that restricts nothing', () => {
     expect(
       getFieldPermissionsToUpsert({
-        dirtyFieldPermissions: [buildFieldPermission({ canReadFieldValue: null })],
+        dirtyFieldPermissions: [
+          buildFieldPermission({ canReadFieldValue: null }),
+        ],
         persistedFieldPermissions: [],
       }),
     ).toHaveLength(0);

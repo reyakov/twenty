@@ -10,6 +10,7 @@ import { type FlatApplicationCacheMaps } from 'src/engine/core-modules/applicati
 import { type CurrentBillingSubscription } from 'src/engine/core-modules/billing/types/flat-billing-subscription.type';
 import { type BillingEntitlements } from 'src/engine/core-modules/billing/types/billing-entitlements.type';
 import { type MetadataShareMaps } from 'src/engine/core-modules/metadata-share/types/metadata-share-maps.type';
+import { type RecordOwnerFieldMaps } from 'src/engine/core-modules/record-ownership/types/record-owner-field-maps.type';
 import { type FlatWorkspaceMemberMaps } from 'src/engine/core-modules/user/types/flat-workspace-member-maps.type';
 import { type WorkflowAutomatedTriggerMaps } from 'src/engine/core-modules/workflow/types/workflow-automated-trigger-maps.type';
 import { type WorkspaceMemberGroupMaps } from 'src/engine/core-modules/workspace-member-group/types/workspace-member-group-maps.type';
@@ -41,6 +42,7 @@ export type AdditionalCacheDataMaps = {
   usageLimits: UsageLimits;
   metadataShareMaps: MetadataShareMaps;
   workspaceMemberGroupMaps: WorkspaceMemberGroupMaps;
+  recordOwnerFieldMaps: RecordOwnerFieldMaps;
 };
 
 export type WorkspaceCacheDataMap = AllFlatEntityMaps<true> &

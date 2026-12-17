@@ -20,6 +20,7 @@ module.exports = {
     './src/modules/workspace-invitation/graphql/**/*.{ts,tsx}',
 
     './src/modules/settings/**/graphql/**/*.{ts,tsx}',
+    './src/modules/record-ownership/graphql/**/*.{ts,tsx}',
     '!./src/modules/settings/admin-panel/**/graphql/**/*.{ts,tsx}',
     // DPA operations are served by the core (/graphql) schema via @CoreResolver,
     // not the metadata schema, so they must not be validated against /metadata.

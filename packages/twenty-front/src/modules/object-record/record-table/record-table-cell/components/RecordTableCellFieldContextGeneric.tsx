@@ -1,5 +1,5 @@
 import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import {
   FieldContext,
@@ -47,8 +47,10 @@ export const RecordTableCellFieldContextGeneric = ({
   const { objectPermissionsByObjectMetadataId } =
     useRecordIndexContextOrThrow();
 
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(recordId);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
 
   const updateRecord = useContext(RecordTableUpdateContext);
 
@@ -147,8 +149,9 @@ export const RecordTableCellFieldContextGeneric = ({
             fieldMetadataItem,
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
-            recordCreatedByWorkspaceMemberId,
-            currentWorkspaceMemberId,
+            isOwner,
+
+            isOwnerOrSupporter,
           }),
         isForbidden: !hasObjectReadPermissions || isFieldRestricted,
         fieldValueKey,

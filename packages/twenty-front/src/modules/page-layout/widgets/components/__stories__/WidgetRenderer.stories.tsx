@@ -2048,7 +2048,8 @@ export const Catalog: CatalogStory<Story, typeof WidgetRenderer> = {
             canDestroyAllRecords: false,
             unreadableFields: [],
             uneditableFields: [],
-            creatorRestrictedFields: [],
+            ownerRestrictedFields: [],
+            ownerAndSupporterRestrictedFields: [],
           },
         ],
       });
@@ -2066,7 +2067,8 @@ export const Catalog: CatalogStory<Story, typeof WidgetRenderer> = {
             canDestroyAllRecords: true,
             unreadableFields: [],
             uneditableFields: [],
-            creatorRestrictedFields: [],
+            ownerRestrictedFields: [],
+            ownerAndSupporterRestrictedFields: [],
           },
         ],
       });

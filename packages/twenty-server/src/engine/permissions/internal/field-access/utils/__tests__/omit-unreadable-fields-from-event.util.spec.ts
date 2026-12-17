@@ -103,7 +103,8 @@ const buildRecordsPermissions = (
         canDestroyAllRecords: true,
         unreadableFields,
         uneditableFields: unreadableFields,
-        creatorRestrictedFields: [],
+        ownerRestrictedFields: [],
+        ownerAndSupporterRestrictedFields: [],
       },
     },
   };
@@ -125,9 +126,10 @@ const omit = ({
     }),
     recordsPermissions: buildRecordsPermissions(unreadableFields),
     unreadableFieldsOnMatchingRecords: [],
+    ownerFieldMetadataIdByObjectMetadataId: {},
+    supportedRecordKeys: new Set<string>(),
     currentWorkspaceMemberId: undefined,
     metadataMaps: withRlsWorkspaceMemberPredicates({
-
       flatFieldMetadataMaps,
       flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
       flatObjectMetadataMaps: createEmptyFlatEntityMaps(),

@@ -1,4 +1,4 @@
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { useRecordRestrictedFieldNames } from '@/object-record/record-store/hooks/useRecordRestrictedFieldNames';
 import { RecordBoardContext } from '@/object-record/record-board/contexts/RecordBoardContext';
@@ -66,8 +66,10 @@ export const RecordBoardCardBody = () => {
   };
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(recordId);
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(recordId);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
 
   return (
     <RecordCardBodyContainer>
@@ -106,8 +108,9 @@ export const RecordBoardCardBody = () => {
                     fieldMetadataItem,
                     fieldDefinition: correspondingFieldDefinition,
                     objectPermissionsByObjectMetadataId,
-                    recordCreatedByWorkspaceMemberId,
-                    currentWorkspaceMemberId,
+                    isOwner,
+
+                    isOwnerOrSupporter,
                   }),
                 fieldDefinition: correspondingFieldDefinition,
                 useUpdateRecord: useUpdateOneRecordHook,

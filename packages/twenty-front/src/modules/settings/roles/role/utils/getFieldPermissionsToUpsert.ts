@@ -26,7 +26,9 @@ export const getFieldPermissionsToUpsert = ({
         persistedFieldPermission.canReadFieldValue ||
       dirtyFieldPermission.canUpdateFieldValue !==
         persistedFieldPermission.canUpdateFieldValue ||
-      (dirtyFieldPermission.restrictFieldValueToCreator ?? null) !==
-        (persistedFieldPermission.restrictFieldValueToCreator ?? null)
+      (dirtyFieldPermission.restrictFieldValueToOwner ?? null) !==
+        (persistedFieldPermission.restrictFieldValueToOwner ?? null) ||
+      (dirtyFieldPermission.restrictFieldValueToOwnerAndSupporter ?? null) !==
+        (persistedFieldPermission.restrictFieldValueToOwnerAndSupporter ?? null)
     );
   });

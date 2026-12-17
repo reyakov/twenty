@@ -51,7 +51,6 @@ import { CommonSelectedFieldsResult } from 'src/engine/api/common/types/common-s
 import { type NestedRelationsReadPathOptions } from 'src/engine/api/common/types/nested-relations-read-path-options.type';
 import { CommonQueryParser } from 'src/engine/api/common/common-query-parsers/common-query.parser';
 import { buildColumnsToReturn } from 'src/engine/api/common/utils/build-columns-to-return';
-import { addCreatorColumnsToSelect } from 'src/engine/api/common/common-query-runners/utils/add-creator-columns-to-select.util';
 import { WorkspacePreQueryHookPayload } from 'src/engine/api/graphql/workspace-query-runner/workspace-query-hook/types/workspace-query-hook.type';
 import { WorkspaceQueryHookService } from 'src/engine/api/graphql/workspace-query-runner/workspace-query-hook/workspace-query-hook.service';
 import { isApplicationAuthContext } from 'src/engine/core-modules/auth/guards/is-application-auth-context.guard';
@@ -315,39 +314,43 @@ export abstract class CommonBaseQueryRunnerService<
       selectionWithVisibilityColumns,
     } = await measureQueryPhase({
       phase: 'execute',
-        run: async () => {
-          const extendedQueryRunnerContext =
-            this.prepareExtendedQueryRunnerContextWithGlobalDatasource(
-              queryRunnerContext,
-            );
-          const selectionWithVisibilityColumns = addCreatorColumnsToSelect({
-            selection: processedArgs.selectedFieldsResult,
-            flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
-            recordReadRestrictions:
-              extendedQueryRunnerContext.recordReadRestrictions,
-            flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
-            flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
-          });
-
-          const queryResult = await this.run(
+      run: async () => {
+        const extendedQueryRunnerContext =
+          this.prepareExtendedQueryRunnerContextWithGlobalDatasource(
+            queryRunnerContext,
+          );
+        const selectionWithVisibilityColumns =
+          await this.commonRecordReadCustomPermissionsService.addRecordAccessColumnsToSelection(
             {
-              ...processedArgs,
-              selectedFieldsResult: selectionWithVisibilityColumns,
-            },
-            {
-              ...extendedQueryRunnerContext,
-              commonQueryParser,
-              measureQueryPhase,
+              selection: processedArgs.selectedFieldsResult,
+              flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
+              recordReadRestrictions:
+                extendedQueryRunnerContext.recordReadRestrictions,
+              workspaceId: queryRunnerContext.authContext.workspace.id,
+              flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
+              flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
             },
           );
 
-          return {
-            ...queryResult,
-            extendedQueryRunnerContext,
-            selectionWithVisibilityColumns,
-          };
-        },
-      });
+        const queryResult = await this.run(
+          {
+            ...processedArgs,
+            selectedFieldsResult: selectionWithVisibilityColumns,
+          },
+          {
+            ...extendedQueryRunnerContext,
+            commonQueryParser,
+            measureQueryPhase,
+          },
+        );
+
+        return {
+          ...queryResult,
+          extendedQueryRunnerContext,
+          selectionWithVisibilityColumns,
+        };
+      },
+    });
 
     const enrichedResult = await measureQueryPhase({
       phase: 'enrich',

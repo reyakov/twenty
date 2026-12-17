@@ -2,7 +2,7 @@ import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataIte
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { useIsRecordReadOnly } from '@/object-record/read-only/hooks/useIsRecordReadOnly';
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
 import { RecordFieldComponentInstanceContext } from '@/object-record/record-field/ui/states/contexts/RecordFieldComponentInstanceContext';
@@ -40,8 +40,10 @@ export const FieldWidgetDisplay = ({
 }: FieldWidgetDisplayProps) => {
   const widget = useCurrentWidget();
 
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(recordId);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
 
   const [fieldWidgetHover, setFieldWidgetHover] = useAtomComponentState(
     fieldWidgetHoverComponentState,
@@ -94,8 +96,9 @@ export const FieldWidgetDisplay = ({
                 fieldMetadataItem,
                 fieldDefinition,
                 objectPermissionsByObjectMetadataId,
-                recordCreatedByWorkspaceMemberId,
-                currentWorkspaceMemberId,
+                isOwner,
+
+                isOwnerOrSupporter,
               }),
               onMouseEnter: handleMouseEnter,
               anchorId: getRecordFieldInputInstanceId({

@@ -54,7 +54,8 @@ export const USER_QUERY_FRAGMENT = gql`
         canDestroyAllRecords
         unreadableFields
         uneditableFields
-        creatorRestrictedFields
+        ownerRestrictedFields
+        ownerAndSupporterRestrictedFields
         canReadSomeRecords
         rowLevelRecordsPermissions {
           ruleId

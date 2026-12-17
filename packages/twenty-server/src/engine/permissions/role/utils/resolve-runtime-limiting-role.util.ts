@@ -61,8 +61,10 @@ const narrowRecordsPermissionsToExplicitDenies = ({
         objectPermission.canDestroyObjectRecords !== false,
       unreadableFields: grantedObjectRecordsPermissions.unreadableFields,
       uneditableFields: grantedObjectRecordsPermissions.uneditableFields,
-      creatorRestrictedFields:
-        grantedObjectRecordsPermissions.creatorRestrictedFields,
+      ownerRestrictedFields:
+        grantedObjectRecordsPermissions.ownerRestrictedFields,
+      ownerAndSupporterRestrictedFields:
+        grantedObjectRecordsPermissions.ownerAndSupporterRestrictedFields ?? [],
     };
   }
 

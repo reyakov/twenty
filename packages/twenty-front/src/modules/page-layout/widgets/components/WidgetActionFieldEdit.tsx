@@ -1,6 +1,6 @@
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { useIsRecordReadOnly } from '@/object-record/read-only/hooks/useIsRecordReadOnly';
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { RecordFieldsScopeContextProvider } from '@/object-record/record-field-list/contexts/RecordFieldsScopeContext';
 import {
@@ -37,8 +37,10 @@ export const WidgetActionFieldEdit = ({
 
   const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
 
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(targetRecord.id);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId: targetRecord.id,
+    objectMetadataItem,
+  });
 
   const { useUpdateOneObjectRecordMutation } = useRecordShowContainerActions({
     objectNameSingular: objectMetadataItem.nameSingular,
@@ -96,8 +98,9 @@ export const WidgetActionFieldEdit = ({
       fieldMetadataItem,
       fieldDefinition,
       objectPermissionsByObjectMetadataId,
-      recordCreatedByWorkspaceMemberId,
-      currentWorkspaceMemberId,
+      isOwner,
+
+      isOwnerOrSupporter,
     }),
     anchorId: recordFieldInputInstanceId,
   } satisfies GenericFieldContextType;

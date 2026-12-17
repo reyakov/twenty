@@ -84,6 +84,7 @@ import { RowLevelPermissionModule } from 'src/engine/metadata-modules/row-level-
 import { RecordShareModule } from 'src/engine/permissions/record-share/record-share.module';
 import { MetadataShareModule } from 'src/engine/permissions/metadata-share/metadata-share.module';
 import { WorkspaceMemberGroupModule } from 'src/engine/core-modules/workspace-member-group/workspace-member-group.module';
+import { RecordOwnershipApiModule } from 'src/engine/core-modules/record-ownership/record-ownership-api.module';
 import { SubscriptionsModule } from 'src/engine/subscriptions/subscriptions.module';
 import { CodeInterpreterSessionCleanupModule } from 'src/engine/core-modules/code-interpreter/crons/code-interpreter-session-cleanup.module';
 import { TrashCleanupModule } from 'src/engine/trash-cleanup/trash-cleanup.module';
@@ -110,6 +111,7 @@ import { StoredFormulaFieldModule } from 'src/engine/core-modules/stored-formula
     RecordShareModule,
     MetadataShareModule,
     WorkspaceMemberGroupModule,
+    RecordOwnershipApiModule,
     RowLevelPermissionModule,
     OpenApiModule,
     WebPushModule,

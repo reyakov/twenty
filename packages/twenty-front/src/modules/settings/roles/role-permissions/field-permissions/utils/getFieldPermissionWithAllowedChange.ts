@@ -19,8 +19,11 @@ export const getFieldPermissionWithAllowedChange = ({
         ? fieldPermission.canUpdateFieldValue
         : false,
       // A field the role cannot read cannot be conditionally visible either
-      restrictFieldValueToCreator: isAllowed
-        ? fieldPermission.restrictFieldValueToCreator
+      restrictFieldValueToOwner: isAllowed
+        ? fieldPermission.restrictFieldValueToOwner
+        : null,
+      restrictFieldValueToOwnerAndSupporter: isAllowed
+        ? fieldPermission.restrictFieldValueToOwnerAndSupporter
         : null,
     };
   }
@@ -31,13 +34,35 @@ export const getFieldPermissionWithAllowedChange = ({
   };
 };
 
-export const getFieldPermissionWithCreatorRestriction = ({
+export type FieldRestriction = 'owner' | 'ownerAndSupporter';
+
+const FIELD_RESTRICTION_FLAG: Record<
+  FieldRestriction,
+  'restrictFieldValueToOwner' | 'restrictFieldValueToOwnerAndSupporter'
+> = {
+  owner: 'restrictFieldValueToOwner',
+  ownerAndSupporter: 'restrictFieldValueToOwnerAndSupporter',
+};
+
+// A field is held by one option at a time: picking it here releases it from the other one
+export const getFieldPermissionWithRestriction = ({
   fieldPermission,
-  isOwned,
+  restriction,
+  isRestricted,
 }: {
   fieldPermission: FieldPermission;
-  isOwned: boolean;
-}): FieldPermission => ({
-  ...fieldPermission,
-  restrictFieldValueToCreator: isOwned ? true : null,
-});
+  restriction: FieldRestriction;
+  isRestricted: boolean;
+}): FieldPermission => {
+  const flag = FIELD_RESTRICTION_FLAG[restriction];
+  const otherFlag =
+    restriction === 'owner'
+      ? FIELD_RESTRICTION_FLAG.ownerAndSupporter
+      : FIELD_RESTRICTION_FLAG.owner;
+
+  return {
+    ...fieldPermission,
+    [flag]: isRestricted ? true : null,
+    ...(isRestricted ? { [otherFlag]: null } : {}),
+  };
+};

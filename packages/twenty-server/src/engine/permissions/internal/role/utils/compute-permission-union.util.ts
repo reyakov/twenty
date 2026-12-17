@@ -2,6 +2,7 @@ import { type ObjectRecordsPermissions } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/constants/no-role-records-permissions.constant';
+import { mergeRestrictedFieldsAcrossRoles } from 'src/engine/permissions/internal/role/utils/merge-restricted-fields-across-roles.util';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
 
 const unionObjectRecordsPermissions = (
@@ -11,10 +12,7 @@ const unionObjectRecordsPermissions = (
     isGranted: (objectRecordsPermissions: ObjectRecordsPermissions) => boolean,
   ) => objectRecordsPermissionsPerRole.some(isGranted);
   const unionFields = (
-    inaccessibleFieldsKey:
-      | 'unreadableFields'
-      | 'uneditableFields'
-      | 'creatorRestrictedFields',
+    inaccessibleFieldsKey: 'unreadableFields' | 'uneditableFields',
   ): string[] => [
     ...new Set(
       objectRecordsPermissionsPerRole.flatMap(
@@ -46,7 +44,10 @@ const unionObjectRecordsPermissions = (
     ),
     unreadableFields: unionFields('unreadableFields'),
     uneditableFields: unionFields('uneditableFields'),
-    creatorRestrictedFields: unionFields('creatorRestrictedFields'),
+    ...mergeRestrictedFieldsAcrossRoles({
+      objectRecordsPermissionsPerRole,
+      isStrictestKept: false,
+    }),
     ...(rowLevelRecordsPermissions.length > 0
       ? { rowLevelRecordsPermissions }
       : {}),

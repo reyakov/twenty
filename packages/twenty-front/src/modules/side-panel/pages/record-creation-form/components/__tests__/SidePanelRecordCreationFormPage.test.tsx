@@ -120,7 +120,7 @@ jest.mock('@/object-record/hooks/useObjectPermissionsForObject', () => ({
   useObjectPermissionsForObject: () => ({
     unreadableFields: [],
     uneditableFields: ['field-secret', 'field-internalNote'],
-    creatorRestrictedFields: [],
+    ownerRestrictedFields: [],
   }),
 }));
 

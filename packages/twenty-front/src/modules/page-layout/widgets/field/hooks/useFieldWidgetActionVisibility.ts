@@ -1,7 +1,7 @@
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { useIsRecordReadOnly } from '@/object-record/read-only/hooks/useIsRecordReadOnly';
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { isFieldRelation } from '@/object-record/record-field/ui/types/guards/isFieldRelation';
 import { isUsableJunctionConfig } from '@/object-record/record-field/ui/utils/junction/isUsableJunctionConfig';
@@ -35,8 +35,10 @@ export const useFieldWidgetActionVisibility = ({
     objectMetadataId: objectMetadataItem.id,
   });
 
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(targetRecord.id);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId: targetRecord.id,
+    objectMetadataItem,
+  });
 
   if (
     !isFieldWidget(widget) ||
@@ -79,8 +81,9 @@ export const useFieldWidgetActionVisibility = ({
     fieldMetadataItem,
     fieldDefinition,
     objectPermissionsByObjectMetadataId,
-    recordCreatedByWorkspaceMemberId,
-    currentWorkspaceMemberId,
+    isOwner,
+
+    isOwnerOrSupporter,
   });
 
   const showEdit =

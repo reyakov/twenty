@@ -33,7 +33,7 @@ import {
   PermissionsExceptionCode,
   PermissionsExceptionMessage,
 } from 'src/engine/permissions/permissions.exception';
-import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
+import { type RestrictedFieldMetadataIds } from 'src/engine/permissions/types/record-read-restrictions.type';
 
 const getFieldMetadataForGroupByOrThrow = ({
   fieldName,
@@ -279,10 +279,7 @@ export const validateAndTransformGroupByFieldsOrThrow = ({
   flatObjectMetadata: FlatObjectMetadata;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
-  recordReadRestrictions?: Pick<
-    RecordReadRestrictions,
-    'creatorRestrictedFieldMetadataIds'
-  >;
+  recordReadRestrictions?: RestrictedFieldMetadataIds;
 }): GroupByField[] => {
   const groupByFields: GroupByField[] = [];
 
@@ -312,14 +309,17 @@ export const validateAndTransformGroupByFieldsOrThrow = ({
     }
   }
 
-  const creatorRestrictedGroupByField = groupByFields.find(
+  const isAnyGroupByFieldRestricted = groupByFields.some(
     ({ fieldMetadata }) =>
-      recordReadRestrictions?.creatorRestrictedFieldMetadataIds.has(
+      recordReadRestrictions?.ownerRestrictedFieldMetadataIds.has(
+        fieldMetadata.id,
+      ) === true ||
+      recordReadRestrictions?.ownerAndSupporterRestrictedFieldMetadataIds.has(
         fieldMetadata.id,
       ) === true,
   );
 
-  if (isDefined(creatorRestrictedGroupByField)) {
+  if (isAnyGroupByFieldRestricted) {
     throw new PermissionsException(
       PermissionsExceptionMessage.PERMISSION_DENIED,
       PermissionsExceptionCode.PERMISSION_DENIED,

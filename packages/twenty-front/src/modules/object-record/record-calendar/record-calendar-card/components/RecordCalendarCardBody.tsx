@@ -1,5 +1,5 @@
 import { useUpdateOneRecord } from '@/object-record/hooks/useUpdateOneRecord';
-import { useRecordCreatorAccess } from '@/object-record/read-only/hooks/useRecordCreatorAccess';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { useRecordRestrictedFieldNames } from '@/object-record/record-store/hooks/useRecordRestrictedFieldNames';
 import { StopPropagationContainer } from '@/object-record/record-board/record-board-card/components/StopPropagationContainer';
@@ -41,8 +41,10 @@ export const RecordCalendarCardBody = ({
   const { updateOneRecord } = useUpdateOneRecord();
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(recordId);
-  const { recordCreatedByWorkspaceMemberId, currentWorkspaceMemberId } =
-    useRecordCreatorAccess(recordId);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
 
   const useUpdateOneRecordHook: RecordUpdateHook = () => {
     const updateEntity = ({ variables }: RecordUpdateHookParams) => {
@@ -119,8 +121,9 @@ export const RecordCalendarCardBody = ({
                     fieldMetadataItem,
                     fieldDefinition: correspondingFieldDefinition,
                     objectPermissionsByObjectMetadataId,
-                    recordCreatedByWorkspaceMemberId,
-                    currentWorkspaceMemberId,
+                    isOwner,
+
+                    isOwnerOrSupporter,
                   }),
                 fieldDefinition: correspondingFieldDefinition,
                 useUpdateRecord: useUpdateOneRecordHook,

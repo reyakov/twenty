@@ -3,11 +3,16 @@ import { type FieldPermission } from '~/generated-metadata/graphql';
 export const isFieldPermissionRestrictive = ({
   canReadFieldValue,
   canUpdateFieldValue,
-  restrictFieldValueToCreator,
+  restrictFieldValueToOwner,
+  restrictFieldValueToOwnerAndSupporter,
 }: Pick<
   FieldPermission,
-  'canReadFieldValue' | 'canUpdateFieldValue' | 'restrictFieldValueToCreator'
+  | 'canReadFieldValue'
+  | 'canUpdateFieldValue'
+  | 'restrictFieldValueToOwner'
+  | 'restrictFieldValueToOwnerAndSupporter'
 >) =>
   canReadFieldValue === false ||
   canUpdateFieldValue === false ||
-  restrictFieldValueToCreator === true;
+  restrictFieldValueToOwner === true ||
+  restrictFieldValueToOwnerAndSupporter === true;

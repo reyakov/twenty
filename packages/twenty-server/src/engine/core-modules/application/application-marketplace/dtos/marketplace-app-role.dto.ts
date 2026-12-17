@@ -55,7 +55,12 @@ export class MarketplaceAppRoleFieldPermissionDTO {
   @IsOptional()
   @IsBoolean()
   @Field(() => Boolean, { nullable: true })
-  restrictFieldValueToCreator?: boolean;
+  restrictFieldValueToOwner?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  @Field(() => Boolean, { nullable: true })
+  restrictFieldValueToOwnerAndSupporter?: boolean;
 
   @IsOptional()
   @IsBoolean()
