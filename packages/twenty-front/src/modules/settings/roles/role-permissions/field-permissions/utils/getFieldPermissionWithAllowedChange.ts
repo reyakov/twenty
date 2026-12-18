@@ -36,7 +36,12 @@ export const getFieldPermissionWithAllowedChange = ({
 
 export type FieldRestriction = 'owner' | 'ownerAndSupporter';
 
-const FIELD_RESTRICTION_FLAG: Record<
+export const FIELD_RESTRICTIONS: readonly FieldRestriction[] = [
+  'owner',
+  'ownerAndSupporter',
+];
+
+export const FIELD_RESTRICTION_FLAG: Record<
   FieldRestriction,
   'restrictFieldValueToOwner' | 'restrictFieldValueToOwnerAndSupporter'
 > = {

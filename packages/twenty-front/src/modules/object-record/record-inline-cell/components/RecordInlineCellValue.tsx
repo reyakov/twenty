@@ -1,4 +1,5 @@
 import { styled } from '@linaria/react';
+import { type ReactNode } from 'react';
 
 import { FieldDisplay } from '@/object-record/record-field/ui/components/FieldDisplay';
 import { useFieldFocus } from '@/object-record/record-field/ui/hooks/useFieldFocus';
@@ -21,7 +22,11 @@ const StyledClickableContainer = styled.div<{
   width: 100%;
 `;
 
-export const RecordInlineCellValue = () => {
+export const RecordInlineCellValue = ({
+  children,
+}: {
+  children?: ReactNode;
+}) => {
   const { readonly, loading, isCentered, onOpenEditMode } =
     useRecordInlineCellContext();
   const { isFocused } = useFieldFocus();
@@ -36,7 +41,7 @@ export const RecordInlineCellValue = () => {
         isHovered={isFocused}
         onClick={onOpenEditMode}
       >
-        <FieldDisplay />
+        {children ?? <FieldDisplay />}
       </RecordInlineCellDisplayMode>
     </StyledClickableContainer>
   );

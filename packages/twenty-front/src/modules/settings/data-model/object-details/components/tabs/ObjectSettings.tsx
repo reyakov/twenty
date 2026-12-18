@@ -175,7 +175,7 @@ export const ObjectSettings = ({
           <Section.Root>
             <Section.Header
               title={t`Owner field`}
-              description={t`The relation that names the owner of a record. Only own and Only owner and supporter follow it.`}
+              description={t`The relation that names the owner of a record. The Owner and Owner and supporter visibility options follow it.`}
             />
             <SettingsObjectOwnerFieldSection
               objectMetadataItem={objectMetadataItem}

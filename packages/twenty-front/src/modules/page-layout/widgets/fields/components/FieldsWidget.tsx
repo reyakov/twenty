@@ -140,6 +140,7 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
               key={targetRecord.id}
               objectMetadataId={objectMetadataItem.id}
               recordId={targetRecord.id}
+              isInSection={shouldDisplayGroupHeaders}
             />
           )}
           {shouldDisplayGroupHeaders ? (

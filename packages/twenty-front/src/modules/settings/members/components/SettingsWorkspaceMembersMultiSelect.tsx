@@ -6,11 +6,11 @@ import { DropdownRoot } from '@/ui/layout/dropdown/components/DropdownRoot';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { isNonEmptyArray } from '@sniptt/guards';
-import { isDefined } from 'twenty-shared/utils';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Dropdown } from 'twenty-ui/components/navigation';
 import { IconUsers } from 'twenty-ui/icon';
 import { Avatar } from 'twenty-ui/primitives/data-display';
+import { themeCssVariables } from 'twenty-ui/theme';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 
@@ -20,8 +20,8 @@ type SettingsWorkspaceMembersMultiSelectProps = {
   onChange: (nextWorkspaceMemberIds: string[]) => void;
   disabled?: boolean;
   selectSizeVariant?: SelectSizeVariant;
-  // Replaces the member count on the trigger, for a place that already shows the selected members
-  triggerLabel?: (selectedCount: number) => string;
+  // Replaces the select control that opens the picker, for a place that already shows the selected members
+  trigger?: ReactNode;
 };
 
 export const SettingsWorkspaceMembersMultiSelect = ({
@@ -30,7 +30,7 @@ export const SettingsWorkspaceMembersMultiSelect = ({
   onChange,
   disabled = false,
   selectSizeVariant,
-  triggerLabel,
+  trigger,
 }: SettingsWorkspaceMembersMultiSelectProps) => {
   const { t } = useLingui();
   const [searchInputValue, setSearchInputValue] = useState('');
@@ -55,22 +55,22 @@ export const SettingsWorkspaceMembersMultiSelect = ({
       selectedOptions={[]}
       fixedIcon={IconUsers}
       fixedText={
-        isDefined(triggerLabel)
-          ? triggerLabel(value.length)
-          : value.length === 0
-            ? t`No members`
-            : plural(value.length, {
-                one: '# member',
-                other: '# members',
-              })
+        value.length === 0
+          ? t`No members`
+          : plural(value.length, {
+              one: '# member',
+              other: '# members',
+            })
       }
       isDisabled={disabled}
       selectSizeVariant={selectSizeVariant}
     />
   );
 
+  const triggerContent = trigger ?? selectControl;
+
   if (disabled) {
-    return selectControl;
+    return triggerContent;
   }
 
   return (
@@ -83,8 +83,13 @@ export const SettingsWorkspaceMembersMultiSelect = ({
         }
       }}
     >
-      <Dropdown.Trigger render={<div />} nativeButton={false}>
-        {selectControl}
+      <Dropdown.Trigger
+        render={
+          <div style={{ borderRadius: themeCssVariables.border.radius.md }} />
+        }
+        nativeButton={false}
+      >
+        {triggerContent}
       </Dropdown.Trigger>
       <DropdownContent
         width={GenericDropdownContentWidth.ExtraLarge}

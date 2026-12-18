@@ -15,8 +15,8 @@ import {
 } from 'src/engine/permissions/permissions.exception';
 import { type RestrictedFieldMetadataIds } from 'src/engine/permissions/types/record-read-restrictions.type';
 
-// A viewer who cannot see a value must not overwrite it: only the owner may change "Only own" columns,
-// and only the owner or a supporter may change "Only owner and supporter" columns
+// A viewer who cannot see a value must not overwrite it: only the owner may change owner-restricted columns,
+// and only the owner or a supporter may change owner-and-supporter-restricted columns
 export const assertRestrictedColumnsAreNotUpdatedOrThrow = ({
   updates,
   flatObjectMetadata,

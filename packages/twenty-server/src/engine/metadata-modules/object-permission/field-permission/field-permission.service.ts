@@ -491,7 +491,7 @@ export class FieldPermissionService {
         'A field cannot be restricted to the record owner and to the record owner and supporters at the same time',
         PermissionsExceptionCode.INVALID_SETTING,
         {
-          userFriendlyMessage: msg`Choose either "Only own" or "Only owner and supporter" for a field.`,
+          userFriendlyMessage: msg`Choose either "Owner" or "Owner and supporter" for a field.`,
         },
       );
     }
