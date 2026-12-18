@@ -43,7 +43,6 @@ const buildFlatRole = (
   canBeAssignedToAgents: true,
   canBeAssignedToApiKeys: true,
   canBeAssignedToApplications: true,
-  restrictRecordsToGroup: null,
   objectPermissionIds: [],
   fieldPermissionIds: [],
   rowLevelPermissionRuleIds: [],

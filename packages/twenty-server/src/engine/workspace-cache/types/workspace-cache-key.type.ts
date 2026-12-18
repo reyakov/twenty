@@ -13,7 +13,6 @@ import { type MetadataShareMaps } from 'src/engine/core-modules/metadata-share/t
 import { type RecordOwnerFieldMaps } from 'src/engine/core-modules/record-ownership/types/record-owner-field-maps.type';
 import { type FlatWorkspaceMemberMaps } from 'src/engine/core-modules/user/types/flat-workspace-member-maps.type';
 import { type WorkflowAutomatedTriggerMaps } from 'src/engine/core-modules/workflow/types/workflow-automated-trigger-maps.type';
-import { type WorkspaceMemberGroupMaps } from 'src/engine/core-modules/workspace-member-group/types/workspace-member-group-maps.type';
 import { type CoreWorkflowVersionsByCoreWorkflowId } from 'src/engine/metadata-modules/flat-workflow-version/types/core-workflow-versions-by-core-workflow-id.type';
 import { type FlatRoleTargetByAgentIdMaps } from 'src/engine/metadata-modules/flat-agent/types/flat-role-target-by-agent-id-maps.type';
 import { type FlatRoleTargetByApplicationIdMaps } from 'src/engine/metadata-modules/role-target/types/flat-role-target-by-application-id-maps.type';
@@ -41,7 +40,6 @@ export type AdditionalCacheDataMaps = {
   workflowAutomatedTriggerMaps: WorkflowAutomatedTriggerMaps;
   usageLimits: UsageLimits;
   metadataShareMaps: MetadataShareMaps;
-  workspaceMemberGroupMaps: WorkspaceMemberGroupMaps;
   recordOwnerFieldMaps: RecordOwnerFieldMaps;
 };
 

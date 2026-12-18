@@ -62,9 +62,6 @@ import { canRelatedRecordPathExtendAccess } from 'src/engine/permissions/interna
 import { type RelatedRecordPathUnreadableNestedField } from 'src/engine/permissions/internal/related-record-path/utils/find-related-record-path-unreadable-nested-fields.util';
 import { buildRecordShareOrPrivateRecordAccessSQLCondition } from 'src/engine/permissions/internal/combine/utils/build-record-share-or-private-record-access-sql-condition.util';
 import { combineSQLConditionOutcomesWithOr } from 'src/engine/permissions/internal/record-permission-repository/utils/combine-sql-condition-outcomes-with-or.util';
-import { combineSQLConditionOutcomesWithAnd } from 'src/engine/permissions/internal/record-permission-repository/utils/combine-sql-condition-outcomes-with-and.util';
-import { buildGroupRecordsRestrictionSQLConditionOrTrue } from 'src/engine/permissions/internal/group-records-restriction/utils/build-group-records-restriction-sql-condition.util';
-import { resolveGroupRecordsRestriction } from 'src/engine/permissions/internal/group-records-restriction/utils/resolve-group-records-restriction.util';
 import {
   type BuildEntrySQLCondition,
   buildRelatedRecordPathJoinSQLCondition,
@@ -212,10 +209,6 @@ export class RecordPermissionsReadService {
       isObjectOperationDisabledToPrincipals(request) ||
       isObjectOperationDeniedToPrincipals(request)
     ) {
-      return false;
-    }
-
-    if (resolveGroupRecordsRestriction(request).kind === 'no-records') {
       return false;
     }
 
@@ -973,41 +966,24 @@ export class RecordPermissionsReadService {
       });
     }
 
-    const groupRecordsRestrictionSQLCondition =
-      buildGroupRecordsRestrictionSQLConditionOrTrue({
-        principals,
-        metadataMaps,
-        computedRecordPermissions,
-        flatObjectMetadata,
-        tableAlias,
-      });
-
-    if (groupRecordsRestrictionSQLCondition === false) {
-      return false;
-    }
-
-    // Related-record paths widen access on their own, so the group clause has to narrow the whole result
-    return combineSQLConditionOutcomesWithAnd([
-      this.buildRelatedRecordPathJoinSQLCondition({
-        principals,
-        metadataMaps,
-        computedRecordPermissions,
-        flatObjectMetadata,
-        operationType,
-        tableAlias,
-        buildEntrySQLCondition: (entry) =>
-          this.buildEntrySQLCondition({
-            principals,
-            operationType,
-            ...entry,
-            hypotheticalRecordShareAccessLevel:
-              entry.flatObjectMetadata.id === flatObjectMetadata.id
-                ? hypotheticalRecordShareAccessLevel
-                : undefined,
-          }),
-      }),
-      groupRecordsRestrictionSQLCondition,
-    ]);
+    return this.buildRelatedRecordPathJoinSQLCondition({
+      principals,
+      metadataMaps,
+      computedRecordPermissions,
+      flatObjectMetadata,
+      operationType,
+      tableAlias,
+      buildEntrySQLCondition: (entry) =>
+        this.buildEntrySQLCondition({
+          principals,
+          operationType,
+          ...entry,
+          hypotheticalRecordShareAccessLevel:
+            entry.flatObjectMetadata.id === flatObjectMetadata.id
+              ? hypotheticalRecordShareAccessLevel
+              : undefined,
+        }),
+    });
   }
 
   private buildRelatedRecordPathJoinSQLCondition({

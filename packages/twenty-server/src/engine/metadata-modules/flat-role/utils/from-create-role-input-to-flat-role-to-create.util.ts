@@ -49,8 +49,6 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     canBeAssignedToAgents: createRoleInput.canBeAssignedToAgents ?? true,
     canBeAssignedToApiKeys: createRoleInput.canBeAssignedToApiKeys ?? true,
     canBeAssignedToApplications: false,
-    restrictRecordsToGroup:
-      createRoleInput.restrictRecordsToGroup === true ? true : null,
     isEditable: true,
     isSystemSideEffect: false,
     workspaceId,

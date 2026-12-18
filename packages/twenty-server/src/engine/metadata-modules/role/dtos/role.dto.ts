@@ -60,9 +60,6 @@ export class RoleDTO {
   @Field({ nullable: false })
   canBeAssignedToApiKeys: boolean;
 
-  @Field(() => Boolean, { nullable: true })
-  restrictRecordsToGroup?: boolean | null;
-
   @HideField()
   roleTargets?: Relation<RoleTargetEntity[]>;
 

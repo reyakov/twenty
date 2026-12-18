@@ -39,7 +39,6 @@ export const fromRoleManifestToUniversalFlatRole = ({
     canBeAssignedToAgents: roleManifest.canBeAssignedToAgents ?? true,
     canBeAssignedToApiKeys: roleManifest.canBeAssignedToApiKeys ?? true,
     canBeAssignedToApplications: false,
-    restrictRecordsToGroup: null,
     roleTargetUniversalIdentifiers: [],
     objectPermissionUniversalIdentifiers: [],
     fieldPermissionUniversalIdentifiers: [],

@@ -19,7 +19,6 @@ export const ROLE_FRAGMENT = gql`
     canBeAssignedToUsers
     canBeAssignedToAgents
     canBeAssignedToApiKeys
-    restrictRecordsToGroup
     applicationId
     universalIdentifier
   }

@@ -150,9 +150,6 @@ export const computePermissionIntersection = (
     canDestroyAllRecords: recordsPermissionsPerRole.every(
       ({ canDestroyAllRecords }) => canDestroyAllRecords,
     ),
-    ...(recordsPermissionsPerRole.some(
-      ({ restrictRecordsToGroup }) => restrictRecordsToGroup === true,
-    ) && { restrictRecordsToGroup: true }),
     objects,
   };
 };

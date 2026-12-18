@@ -2139,7 +2139,6 @@ export type CreateRoleInput = {
   icon?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['String']['input']>;
   label: Scalars['String']['input'];
-  restrictRecordsToGroup?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type CreateSkillInput = {
@@ -2277,11 +2276,6 @@ export type CreateWebhookInput = {
   roleId: Scalars['UUID']['input'];
   secret?: InputMaybe<Scalars['String']['input']>;
   targetUrl: Scalars['String']['input'];
-};
-
-export type CreateWorkspaceMemberGroupInput = {
-  name: Scalars['String']['input'];
-  workspaceMemberIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
 };
 
 export type CreditUsedItem = {
@@ -3994,7 +3988,6 @@ export type Mutation = {
   createViewGroup: ViewGroup;
   createViewSort: ViewSort;
   createWebhook: Webhook;
-  createWorkspaceMemberGroup: WorkspaceMemberGroup;
   deactivateSkill: Skill;
   deleteAgentChatChannel: Scalars['Boolean']['output'];
   deleteAppKeyValue: Scalars['Boolean']['output'];
@@ -4037,7 +4030,6 @@ export type Mutation = {
   deleteViewSort: Scalars['Boolean']['output'];
   deleteWebhook: Webhook;
   deleteWorkspaceInvitation: Scalars['String']['output'];
-  deleteWorkspaceMemberGroup: Scalars['UUID']['output'];
   destroyPageLayout: Scalars['Boolean']['output'];
   destroyPageLayoutTab: Scalars['Boolean']['output'];
   destroyPageLayoutWidget: Scalars['Boolean']['output'];
@@ -4222,8 +4214,6 @@ export type Mutation = {
   updateWorkspace: Workspace;
   updateWorkspaceAllowedEmbeddingOrigins: Workspace;
   updateWorkspaceIframeMediaPermissions: Workspace;
-  updateWorkspaceMemberGroup: WorkspaceMemberGroup;
-  updateWorkspaceMemberGroupMembership?: Maybe<Scalars['UUID']['output']>;
   updateWorkspaceMemberRole: WorkspaceMember;
   updateWorkspaceMemberSettings: Scalars['Boolean']['output'];
   /** @deprecated Use createFileUpload with the AppTarball folder and completeAppTarballUpload, which send the tarball straight to file storage. */
@@ -4651,11 +4641,6 @@ export type MutationCreateWebhookArgs = {
 };
 
 
-export type MutationCreateWorkspaceMemberGroupArgs = {
-  input: CreateWorkspaceMemberGroupInput;
-};
-
-
 export type MutationDeactivateSkillArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -4855,11 +4840,6 @@ export type MutationDeleteWebhookArgs = {
 
 export type MutationDeleteWorkspaceInvitationArgs = {
   appTokenId: Scalars['String']['input'];
-};
-
-
-export type MutationDeleteWorkspaceMemberGroupArgs = {
-  workspaceMemberGroupId: Scalars['UUID']['input'];
 };
 
 
@@ -5769,17 +5749,6 @@ export type MutationUpdateWorkspaceAllowedEmbeddingOriginsArgs = {
 
 export type MutationUpdateWorkspaceIframeMediaPermissionsArgs = {
   data: UpdateWorkspaceIframeMediaPermissionsInput;
-};
-
-
-export type MutationUpdateWorkspaceMemberGroupArgs = {
-  input: UpdateWorkspaceMemberGroupInput;
-};
-
-
-export type MutationUpdateWorkspaceMemberGroupMembershipArgs = {
-  workspaceMemberGroupId?: InputMaybe<Scalars['UUID']['input']>;
-  workspaceMemberId: Scalars['UUID']['input'];
 };
 
 
@@ -6702,7 +6671,6 @@ export type Query = {
   webhooks: Array<Webhook>;
   workspaceApplicationAuthorizations: Array<ApplicationAuthorization>;
   workspaceApplicationConnectedMemberCounts: Array<ApplicationConnectedMemberCount>;
-  workspaceMemberGroups: Array<WorkspaceMemberGroup>;
 };
 
 
@@ -7493,7 +7461,6 @@ export type Role = {
   label: Scalars['String']['output'];
   objectPermissions?: Maybe<Array<ObjectPermission>>;
   permissionFlags?: Maybe<Array<RolePermissionFlag>>;
-  restrictRecordsToGroup?: Maybe<Scalars['Boolean']['output']>;
   rowLevelPermissionFieldPermissions?: Maybe<Array<FieldPermission>>;
   rowLevelPermissionPredicateGroups?: Maybe<Array<RowLevelPermissionPredicateGroup>>;
   rowLevelPermissionPredicates?: Maybe<Array<RowLevelPermissionPredicate>>;
@@ -8629,7 +8596,6 @@ export type UpdateRolePayload = {
   description?: InputMaybe<Scalars['String']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
   label?: InputMaybe<Scalars['String']['input']>;
-  restrictRecordsToGroup?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type UpdateSkillInput = {
@@ -8854,12 +8820,6 @@ export type UpdateWorkspaceInput = {
   trashRetentionDays?: InputMaybe<Scalars['Float']['input']>;
   uiScale?: InputMaybe<Scalars['String']['input']>;
   workspaceDiscoverability?: InputMaybe<WorkspaceDiscoverability>;
-};
-
-export type UpdateWorkspaceMemberGroupInput = {
-  name?: InputMaybe<Scalars['String']['input']>;
-  workspaceMemberGroupId: Scalars['UUID']['input'];
-  workspaceMemberIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
 };
 
 export type UpdateWorkspaceMemberSettingsInput = {
@@ -9861,15 +9821,6 @@ export enum WorkspaceMemberDateFormatEnum {
   SYSTEM = 'SYSTEM',
   YEAR_FIRST = 'YEAR_FIRST'
 }
-
-export type WorkspaceMemberGroup = {
-  __typename?: 'WorkspaceMemberGroup';
-  createdAt: Scalars['DateTime']['output'];
-  id: Scalars['UUID']['output'];
-  name: Scalars['String']['output'];
-  updatedAt: Scalars['DateTime']['output'];
-  workspaceMemberIds: Array<Scalars['UUID']['output']>;
-};
 
 /** Number format for displaying numbers */
 export enum WorkspaceMemberNumberFormatEnum {

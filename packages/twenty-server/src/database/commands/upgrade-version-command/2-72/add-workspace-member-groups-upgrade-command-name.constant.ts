@@ -1,2 +1,0 @@
-export const ADD_WORKSPACE_MEMBER_GROUPS_UPGRADE_COMMAND_NAME =
-  '2.72.0_AddWorkspaceMemberGroupsFastInstanceCommand_1796871008996';

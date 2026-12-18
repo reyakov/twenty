@@ -381,7 +381,6 @@ import { AddPermissionsApprovalLogicFunctionIdToApplicationFastInstanceCommand }
 import { CreateMetadataShareCoreTableFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-70/2-70-instance-command-fast-1796647921000-create-metadata-share-core-table';
 import { EmptyFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-71/2-71-instance-command-fast-1796664962056-empty';
 import { AddConditionalAvailabilityToViewFieldFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-71/2-71-instance-command-fast-1796669781821-add-conditional-availability-to-view-field';
-import { AddWorkspaceMemberGroupsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1796871008996-add-workspace-member-groups';
 import { AddRecordOwnershipFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-instance-command-fast-1797477724517-add-record-ownership';
 
 export const INSTANCE_COMMANDS = [
@@ -766,6 +765,5 @@ export const INSTANCE_COMMANDS = [
   CreateMetadataShareCoreTableFastInstanceCommand,
   EmptyFastInstanceCommand,
   AddConditionalAvailabilityToViewFieldFastInstanceCommand,
-  AddWorkspaceMemberGroupsFastInstanceCommand,
   AddRecordOwnershipFastInstanceCommand,
 ];

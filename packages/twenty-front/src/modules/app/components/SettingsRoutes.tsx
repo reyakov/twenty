@@ -781,14 +781,6 @@ const SettingsRoleCreate = lazy(() =>
   ),
 );
 
-const SettingsGroupCreate = lazy(() =>
-  import('~/pages/settings/members/groups/SettingsGroupCreate').then(
-    (module) => ({
-      default: module.SettingsGroupCreate,
-    }),
-  ),
-);
-
 const SettingsRoleEdit = lazy(() =>
   import('~/pages/settings/members/roles/SettingsRoleEdit').then((module) => ({
     default: module.SettingsRoleEdit,
@@ -824,9 +816,7 @@ const MEMBERS_LIST_SETTINGS_ROUTE_HANDLE: SettingsRouteHandle = {
         ? (parsePath(location).hash ?? '')
         : (location.hash ?? '');
 
-    return (
-      hash === '' || hash === '#team' || hash === '#groups' || hash === '#roles'
-    );
+    return hash === '' || hash === '#team' || hash === '#roles';
   },
 };
 
@@ -1133,11 +1123,6 @@ const createSettingsRouteElements = ({
       <Route
         path={SettingsPath.RoleCreate}
         element={<SettingsRoleCreate />}
-        handle={MAIN_AND_SIDE_PANEL_SETTINGS_ROUTE_HANDLE}
-      />
-      <Route
-        path={SettingsPath.GroupCreate}
-        element={<SettingsGroupCreate />}
         handle={MAIN_AND_SIDE_PANEL_SETTINGS_ROUTE_HANDLE}
       />
       <Route

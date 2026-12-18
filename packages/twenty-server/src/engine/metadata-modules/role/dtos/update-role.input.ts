@@ -76,11 +76,6 @@ export class UpdateRolePayload {
   @IsOptional()
   @Field({ nullable: true })
   canBeAssignedToApiKeys?: boolean;
-
-  @IsBoolean()
-  @IsOptional()
-  @Field(() => Boolean, { nullable: true })
-  restrictRecordsToGroup?: boolean | null;
 }
 
 @InputType()

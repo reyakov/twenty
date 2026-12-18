@@ -40,7 +40,6 @@ const ROLE_BASIC_KEYS: Array<keyof Role> = [
   'canBeAssignedToUsers',
   'canBeAssignedToAgents',
   'canBeAssignedToApiKeys',
-  'restrictRecordsToGroup',
 ];
 
 export const useSaveDraftRoleToDB = ({
@@ -164,7 +163,6 @@ export const useSaveDraftRoleToDB = ({
           canBeAssignedToUsers: draftRole.canBeAssignedToUsers,
           canBeAssignedToAgents: draftRole.canBeAssignedToAgents,
           canBeAssignedToApiKeys: draftRole.canBeAssignedToApiKeys,
-          restrictRecordsToGroup: draftRole.restrictRecordsToGroup,
         } satisfies Partial<Role>,
       },
       refetchQueries: [getOperationName(GET_ROLES) ?? ''],
@@ -249,7 +247,6 @@ export const useSaveDraftRoleToDB = ({
               canBeAssignedToUsers: draftRole.canBeAssignedToUsers,
               canBeAssignedToAgents: draftRole.canBeAssignedToAgents,
               canBeAssignedToApiKeys: draftRole.canBeAssignedToApiKeys,
-              restrictRecordsToGroup: draftRole.restrictRecordsToGroup,
             },
           },
         },

@@ -24,7 +24,6 @@ export const DEFAULT_SETTINGS_DRAFT_ROLE: RoleWithPartialMembers = {
   rowLevelPermissionPredicateGroups: [],
   canBeAssignedToAgents: false,
   canBeAssignedToApiKeys: false,
-  restrictRecordsToGroup: null,
   canBeAssignedToUsers: false,
   applicationId: '',
   agents: [],

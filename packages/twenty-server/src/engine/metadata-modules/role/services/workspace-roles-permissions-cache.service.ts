@@ -108,7 +108,6 @@ export class WorkspaceRolesPermissionsCacheService extends WorkspaceCacheProvide
           canUpdateAllObjectRecords: role.canUpdateAllObjectRecords,
           canSoftDeleteAllObjectRecords: role.canSoftDeleteAllObjectRecords,
           canDestroyAllObjectRecords: role.canDestroyAllObjectRecords,
-          restrictRecordsToGroup: role.restrictRecordsToGroup,
           isPermissionFlagGranted,
           isPrincipalBaseAccessRole: isPrincipalBaseAccessRole(role),
           objectPermissions: objectPermissions.byRoleId.get(role.id) ?? [],
