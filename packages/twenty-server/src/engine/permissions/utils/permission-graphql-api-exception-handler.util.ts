@@ -17,7 +17,7 @@ export const permissionGraphqlApiExceptionHandler = (
   switch (error.code) {
     case PermissionsExceptionCode.PERMISSION_DENIED:
       throw new ForbiddenError(error.message, {
-        userFriendlyMessage: msg`User does not have permission.`,
+        userFriendlyMessage: error.userFriendlyMessage,
         subCode: error.code,
       });
     case PermissionsExceptionCode.NO_AUTHENTICATION_CONTEXT:

@@ -996,6 +996,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     records: Partial<ObjectRecord>[];
     columnsToReturn: string[];
     onConflictDoNothing?: boolean;
+    readValidationExemptColumns?: string[];
   }): Promise<{
     identifiers: { id: string }[];
     generatedMaps: ObjectRecord[];
@@ -1012,11 +1013,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     records,
     columnsToReturn,
     onConflictDoNothing,
+    readValidationExemptColumns,
     writtenRecordsValidator,
   }: {
     records: Partial<ObjectRecord>[];
     columnsToReturn: string[];
     onConflictDoNothing?: boolean;
+    readValidationExemptColumns?: string[];
     writtenRecordsValidator?: WrittenRecordsValidator;
   }): Promise<{
     identifiers: { id: string }[];
@@ -1055,6 +1058,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       operationType: 'create',
       columnsToReturn,
       updatedColumns: insertedColumns,
+      readValidationExemptColumns,
     });
 
     await this.assertCreatedRecordsMatchRowLevelPermissionsOrThrow(
@@ -1124,6 +1128,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   async runBatchUpdate(args: {
     inputs: { id: string; data: Partial<ObjectRecord> }[];
     columnsToReturn: string[];
+    readValidationExemptColumns?: string[];
   }): Promise<{
     identifiers: { id: string }[];
     generatedMaps: ObjectRecord[];
@@ -1139,10 +1144,12 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   private async performBatchUpdate({
     inputs,
     columnsToReturn,
+    readValidationExemptColumns,
     writtenRecordsValidator,
   }: {
     inputs: { id: string; data: Partial<ObjectRecord> }[];
     columnsToReturn: string[];
+    readValidationExemptColumns?: string[];
     writtenRecordsValidator?: WrittenRecordsValidator;
   }): Promise<{
     identifiers: { id: string }[];
@@ -1223,6 +1230,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         operationType: 'update',
         columnsToReturn,
         updatedColumns,
+        readValidationExemptColumns,
       });
     }
 
@@ -1612,6 +1620,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
     shouldWriteAtLeastOneRecord?: boolean;
+    readValidationExemptColumns?: string[];
   }): Promise<ObjectRecord[]> {
     const runMutation = async (
       repository: WorkspaceRepository<TEntity>,
@@ -1928,6 +1937,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
     shouldWriteAtLeastOneRecord?: boolean;
+    readValidationExemptColumns?: string[];
   }): Promise<ObjectRecord[]> {
     if (!shouldWriteAtLeastOneRecord) {
       return this.runMutationOnFilter(args);
@@ -1961,6 +1971,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind: MutationKind;
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
+    readValidationExemptColumns?: string[];
   }): Promise<ObjectRecord[]> {
     if (args.kind !== 'update') {
       return this.performMutation(args);
@@ -1985,6 +1996,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind,
     columnsToReturn,
     data,
+    readValidationExemptColumns,
     writtenRecordsValidator,
   }: {
     selectQueryBuilder: WorkspaceSelectQueryBuilder;
@@ -1992,11 +2004,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind: MutationKind;
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
+    readValidationExemptColumns?: string[];
     writtenRecordsValidator?: WrittenRecordsValidator;
   }): Promise<ObjectRecord[]> {
     await this.validateWriteIsPermitted({
       operationType: OPERATION_TYPE_BY_MUTATION_KIND[kind],
       columnsToReturn,
+      readValidationExemptColumns,
       updatedColumns: isDefined(data)
         ? Object.keys(this.formatWriteData(data)).filter(
             (column) => column !== 'id',
@@ -2261,22 +2275,28 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   async validateWriteIsPermitted({
     operationType,
     columnsToReturn,
+    readValidationExemptColumns = [],
     updatedColumns,
   }: {
     operationType: Exclude<ObjectRecordsOperationType, 'read'>;
     columnsToReturn: string[];
+    readValidationExemptColumns?: string[];
     updatedColumns: string[];
   }): Promise<void> {
     if (this.options.shouldBypassPermissionChecks) {
       return;
     }
 
+    const exemptColumns = new Set(readValidationExemptColumns);
+
     await this.options.internalContext.recordPermissions.assertCanRunOperationOrThrow(
       {
         principals: this.resolvePermissionsPrincipalsOrThrow(),
         objectMetadataId: this.options.flatObjectMetadata.id,
         operationType,
-        selectedColumns: columnsToReturn,
+        selectedColumns: columnsToReturn.filter(
+          (columnName) => !exemptColumns.has(columnName),
+        ),
         updatedColumns,
       },
     );
@@ -2589,6 +2609,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         continue;
       }
 
+      const columnNamesToValidate =
+        alias === queryBuilder.alias
+          ? columnNames.filter(
+              (columnName) =>
+                !queryBuilder.isReadValidationExemptColumn(columnName),
+            )
+          : columnNames;
+
       const question = {
         principals: this.resolvePermissionsPrincipalsOrThrow(),
         objectMetadataId: tableShape.objectMetadataId,
@@ -2607,7 +2635,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         {
           ...question,
           operationType: 'read',
-          selectedColumns: columnNames,
+          selectedColumns: columnNamesToValidate,
         },
       );
     }

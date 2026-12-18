@@ -136,6 +136,31 @@ describe('assertRestrictedColumnsAreNotUpdatedOrThrow', () => {
     ).not.toThrow();
   });
 
+  it('should allow an unchanged restricted column in the update payload', () => {
+    expect(() =>
+      assertRestrictedColumnsAreNotUpdatedOrThrow({
+        updates: [
+          {
+            rawRecordBefore: {
+              id: RECORD_ID,
+              annualRevenue: 100,
+            } as ObjectRecord,
+            setColumns: { annualRevenue: 100 },
+          },
+        ],
+        flatObjectMetadata,
+        flatObjectMetadataMaps,
+        flatFieldMetadataMaps,
+        ownerRestrictedFieldMetadataIds: new Set([OWN_FIELD_ID]),
+        ownerAndSupporterRestrictedFieldMetadataIds: new Set([SHARED_FIELD_ID]),
+        ownerFieldMetadataIdByObjectMetadataId: {},
+        supportedRecordKeys: new Set(),
+        formatRecords,
+        currentWorkspaceMemberId: OTHER_ID,
+      }),
+    ).not.toThrow();
+  });
+
   it('should reject an update of an own restricted column by another member', () => {
     expect(() =>
       assertUpdate({

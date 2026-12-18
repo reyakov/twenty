@@ -18,6 +18,9 @@ const FIELD_METADATA_ID = 'field-metadata-id';
 const FIELD_UNIVERSAL_IDENTIFIER = '33333333-3333-4333-8333-333333333333';
 const LABEL_FIELD_METADATA_ID = 'label-field-metadata-id';
 const LABEL_FIELD_UNIVERSAL_IDENTIFIER = '44444444-4444-4444-8444-444444444444';
+const SYSTEM_FIELD_METADATA_ID = 'system-field-metadata-id';
+const SYSTEM_FIELD_UNIVERSAL_IDENTIFIER =
+  '77777777-7777-4777-8777-777777777777';
 const APPLICATION_UNIVERSAL_IDENTIFIER = '11111111-1111-4111-8111-111111111111';
 
 const buildFlatEntityMaps = <
@@ -61,6 +64,16 @@ const flatLabelFieldMetadata = {
   name: 'name',
   label: 'Name',
   type: 'TEXT',
+};
+
+const flatSystemFieldMetadata = {
+  ...flatFieldMetadata,
+  id: SYSTEM_FIELD_METADATA_ID,
+  universalIdentifier: SYSTEM_FIELD_UNIVERSAL_IDENTIFIER,
+  name: 'createdAt',
+  label: 'Created at',
+  type: 'DATE_TIME',
+  isSystem: true,
 };
 
 const flatObjectMetadata = {
@@ -116,6 +129,7 @@ describe('FieldPermissionService', () => {
       flatFieldMetadataMaps: buildFlatEntityMaps([
         flatFieldMetadata,
         flatLabelFieldMetadata,
+        flatSystemFieldMetadata,
       ]),
       flatRowLevelPermissionPredicateGroupMaps: buildFlatEntityMaps([]),
     });
@@ -264,6 +278,17 @@ describe('FieldPermissionService', () => {
     await expect(
       upsert(service, {
         fieldMetadataId: LABEL_FIELD_METADATA_ID,
+        restrictFieldValueToOwner: true,
+      }),
+    ).rejects.toMatchObject({ code: PermissionsExceptionCode.INVALID_SETTING });
+  });
+
+  it('should reject a record owner restriction on a system field', async () => {
+    const service = await buildService({});
+
+    await expect(
+      upsert(service, {
+        fieldMetadataId: SYSTEM_FIELD_METADATA_ID,
         restrictFieldValueToOwner: true,
       }),
     ).rejects.toMatchObject({ code: PermissionsExceptionCode.INVALID_SETTING });

@@ -112,6 +112,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   private explicitSelection?: string[];
   private readonly aliasesWithRowLevelPermissionApplied = new Set<string>();
   private readonly aliasesWithUnreadableColumnsApplied = new Set<string>();
+  private readonly readValidationExemptColumns = new Set<string>();
   private readonly unreadableColumnConditions: UnreadableColumnConditions = {};
   private readonly unreadableColumnPlaceholders: UnreadableColumnPlaceholders =
     {};
@@ -182,6 +183,10 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
 
     for (const alias of this.aliasesWithRowLevelPermissionApplied) {
       cloned.aliasesWithRowLevelPermissionApplied.add(alias);
+    }
+
+    for (const columnName of this.readValidationExemptColumns) {
+      cloned.readValidationExemptColumns.add(columnName);
     }
 
     cloned.shouldReadStoredColumnsOnly = this.shouldReadStoredColumnsOnly;
@@ -922,6 +927,18 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     this.aliasesWithRowLevelPermissionApplied.add(alias);
 
     return true;
+  }
+
+  addReadValidationExemptColumns(columnNames: string[]): this {
+    for (const columnName of columnNames) {
+      this.readValidationExemptColumns.add(columnName);
+    }
+
+    return this;
+  }
+
+  isReadValidationExemptColumn(columnName: string): boolean {
+    return this.readValidationExemptColumns.has(columnName);
   }
 
   getReferencedColumnNamesByAlias(): Record<string, string[]> {

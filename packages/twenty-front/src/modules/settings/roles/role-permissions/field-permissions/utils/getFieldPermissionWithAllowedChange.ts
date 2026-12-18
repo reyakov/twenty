@@ -36,11 +36,6 @@ export const getFieldPermissionWithAllowedChange = ({
 
 export type FieldRestriction = 'owner' | 'ownerAndSupporter';
 
-export const FIELD_RESTRICTIONS: readonly FieldRestriction[] = [
-  'owner',
-  'ownerAndSupporter',
-];
-
 export const FIELD_RESTRICTION_FLAG: Record<
   FieldRestriction,
   'restrictFieldValueToOwner' | 'restrictFieldValueToOwnerAndSupporter'
@@ -70,4 +65,26 @@ export const getFieldPermissionWithRestriction = ({
     [flag]: isRestricted ? true : null,
     ...(isRestricted ? { [otherFlag]: null } : {}),
   };
+};
+
+export const getFieldPermissionWithRestrictionChoice = ({
+  fieldPermission,
+  restriction,
+}: {
+  fieldPermission: FieldPermission;
+  restriction: FieldRestriction | null;
+}): FieldPermission => {
+  if (restriction === null) {
+    return {
+      ...fieldPermission,
+      restrictFieldValueToOwner: null,
+      restrictFieldValueToOwnerAndSupporter: null,
+    };
+  }
+
+  return getFieldPermissionWithRestriction({
+    fieldPermission,
+    restriction,
+    isRestricted: true,
+  });
 };

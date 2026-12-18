@@ -1,6 +1,7 @@
 import {
   getFieldPermissionWithAllowedChange,
   getFieldPermissionWithRestriction,
+  getFieldPermissionWithRestrictionChoice,
 } from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedChange';
 import { type FieldPermission } from '~/generated-metadata/graphql';
 
@@ -94,6 +95,36 @@ describe('getFieldPermissionWithRestriction', () => {
         isRestricted: false,
       }).restrictFieldValueToOwner,
     ).toBeNull();
+  });
+});
+
+describe('getFieldPermissionWithRestrictionChoice', () => {
+  it('should restrict to the owner and release the supporter option', () => {
+    expect(
+      getFieldPermissionWithRestrictionChoice({
+        fieldPermission: buildFieldPermission({
+          restrictFieldValueToOwnerAndSupporter: true,
+        }),
+        restriction: 'owner',
+      }),
+    ).toMatchObject({
+      restrictFieldValueToOwner: true,
+      restrictFieldValueToOwnerAndSupporter: null,
+    });
+  });
+
+  it('should release both options when set to everyone', () => {
+    expect(
+      getFieldPermissionWithRestrictionChoice({
+        fieldPermission: buildFieldPermission({
+          restrictFieldValueToOwner: true,
+        }),
+        restriction: null,
+      }),
+    ).toMatchObject({
+      restrictFieldValueToOwner: null,
+      restrictFieldValueToOwnerAndSupporter: null,
+    });
   });
 });
 

@@ -555,6 +555,7 @@ export abstract class CommonBaseQueryRunnerService<
       columnsToReturn,
       data: resolvedData,
       shouldWriteAtLeastOneRecord,
+      readValidationExemptColumns: Object.keys(selection.accessColumns ?? {}),
     });
 
     const relationAggregatedValues = await this.processNestedRelations({

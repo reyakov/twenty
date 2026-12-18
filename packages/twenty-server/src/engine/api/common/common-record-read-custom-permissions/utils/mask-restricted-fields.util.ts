@@ -118,7 +118,6 @@ export const maskRestrictedFields = async ({
         if (
           !isRestricted(fieldMetadata.id) ||
           fieldMetadata.id === objectMetadata.labelIdentifierFieldMetadataId ||
-          fieldMetadata.name === 'createdBy' ||
           canReadField(fieldMetadata.id)
         ) {
           continue;

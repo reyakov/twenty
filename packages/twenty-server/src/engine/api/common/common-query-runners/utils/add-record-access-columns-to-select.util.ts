@@ -38,7 +38,14 @@ export const addRecordAccessColumnsToSelect = <
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
 }): TSelection => {
   const columns = { ...selection.columns };
+  const accessColumns = { ...(selection.accessColumns ?? {}) };
   const relations = { ...selection.relations };
+  const addColumnForAccess = (columnName: string) => {
+    if (!columns[columnName]) {
+      columns[columnName] = true;
+      accessColumns[columnName] = true;
+    }
+  };
   const hasRestrictedField = flatObjectMetadata.fieldIds.some(
     (fieldMetadataId) =>
       recordReadRestrictions.ownerRestrictedFieldMetadataIds.has(
@@ -66,8 +73,9 @@ export const addRecordAccessColumnsToSelect = <
       for (const property of compositeTypeDefinitions.get(
         FieldMetadataType.ACTOR,
       )?.properties ?? []) {
-        columns[computeCompositeColumnName(CREATED_BY_FIELD_NAME, property)] =
-          true;
+        addColumnForAccess(
+          computeCompositeColumnName(CREATED_BY_FIELD_NAME, property),
+        );
       }
     }
 
@@ -79,11 +87,20 @@ export const addRecordAccessColumnsToSelect = <
     });
 
     if (isDefined(ownerFieldMetadata)) {
-      columns[
-        computeMorphOrRelationFieldJoinColumnName({
-          name: ownerFieldMetadata.name,
-        })
-      ] = true;
+      const ownerJoinColumnName = computeMorphOrRelationFieldJoinColumnName({
+        name: ownerFieldMetadata.name,
+      });
+      const isOwnerFieldSelected = Object.values(relations).some(
+        (relationSelection) =>
+          isDefined(relationSelection) &&
+          relationSelection.fieldName === ownerFieldMetadata.name,
+      );
+
+      if (isOwnerFieldSelected) {
+        columns[ownerJoinColumnName] = true;
+      } else {
+        addColumnForAccess(ownerJoinColumnName);
+      }
     }
   }
 
@@ -121,5 +138,10 @@ export const addRecordAccessColumnsToSelect = <
     };
   }
 
-  return { ...selection, columns, relations };
+  return {
+    ...selection,
+    columns,
+    relations,
+    ...(Object.keys(accessColumns).length > 0 ? { accessColumns } : {}),
+  };
 };

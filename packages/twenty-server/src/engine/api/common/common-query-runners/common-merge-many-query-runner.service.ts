@@ -631,6 +631,9 @@ export class CommonMergeManyQueryRunnerService extends CommonRecordQueryRunnerSe
           kind: 'update',
           columnsToReturn,
           data: resolvedMergedData,
+          readValidationExemptColumns: Object.keys(
+            args.selectedFieldsResult.accessColumns ?? {},
+          ),
         });
 
         if (!isDefined(updatedRecords[0])) {

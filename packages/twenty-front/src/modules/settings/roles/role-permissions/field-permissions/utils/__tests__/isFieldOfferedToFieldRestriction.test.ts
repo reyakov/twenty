@@ -1,7 +1,4 @@
-import {
-  isFieldAvailableForFieldRestriction,
-  isFieldHeldByOtherFieldRestriction,
-} from '@/settings/roles/role-permissions/field-permissions/utils/isFieldOfferedToFieldRestriction';
+import { isFieldAvailableForFieldRestriction } from '@/settings/roles/role-permissions/field-permissions/utils/isFieldOfferedToFieldRestriction';
 import { type FieldPermission } from '~/generated-metadata/graphql';
 
 const FIELD_METADATA_ID = 'field-metadata-id';
@@ -28,6 +25,7 @@ describe('isFieldAvailableForFieldRestriction', () => {
     expect(
       isFieldAvailableForFieldRestriction({
         fieldMetadataId: FIELD_METADATA_ID,
+        isSystem: false,
         fieldPermission: undefined,
         labelIdentifierFieldMetadataId: LABEL_IDENTIFIER_FIELD_METADATA_ID,
       }),
@@ -38,6 +36,7 @@ describe('isFieldAvailableForFieldRestriction', () => {
     expect(
       isFieldAvailableForFieldRestriction({
         fieldMetadataId: FIELD_METADATA_ID,
+        isSystem: false,
         fieldPermission: getFieldPermission({ canReadFieldValue: false }),
         labelIdentifierFieldMetadataId: LABEL_IDENTIFIER_FIELD_METADATA_ID,
       }),
@@ -48,46 +47,21 @@ describe('isFieldAvailableForFieldRestriction', () => {
     expect(
       isFieldAvailableForFieldRestriction({
         fieldMetadataId: LABEL_IDENTIFIER_FIELD_METADATA_ID,
+        isSystem: false,
         fieldPermission: undefined,
         labelIdentifierFieldMetadataId: LABEL_IDENTIFIER_FIELD_METADATA_ID,
       }),
     ).toBe(false);
   });
-});
 
-describe('isFieldHeldByOtherFieldRestriction', () => {
-  it('is false for a field neither option holds', () => {
+  it('does not offer a system field', () => {
     expect(
-      isFieldHeldByOtherFieldRestriction({
+      isFieldAvailableForFieldRestriction({
+        fieldMetadataId: FIELD_METADATA_ID,
+        isSystem: true,
         fieldPermission: undefined,
-        restriction: 'owner',
+        labelIdentifierFieldMetadataId: LABEL_IDENTIFIER_FIELD_METADATA_ID,
       }),
     ).toBe(false);
   });
-
-  it('is false for a field the option itself holds', () => {
-    expect(
-      isFieldHeldByOtherFieldRestriction({
-        fieldPermission: getFieldPermission({
-          restrictFieldValueToOwner: true,
-        }),
-        restriction: 'owner',
-      }),
-    ).toBe(false);
-  });
-
-  it.each([
-    ['owner', { restrictFieldValueToOwnerAndSupporter: true }],
-    ['ownerAndSupporter', { restrictFieldValueToOwner: true }],
-  ] as const)(
-    'is true under %s for a field the other option holds',
-    (restriction, overrides) => {
-      expect(
-        isFieldHeldByOtherFieldRestriction({
-          fieldPermission: getFieldPermission(overrides),
-          restriction,
-        }),
-      ).toBe(true);
-    },
-  );
 });

@@ -46,6 +46,7 @@ import { isMorphOrRelationFlatFieldMetadata } from 'src/engine/metadata-modules/
 import { FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { formatColumnNameForRelationField } from 'src/engine/twenty-orm/utils/format-column-name-for-relation-field.util';
 import { type WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
+import { applyReadValidationExemptions } from 'src/engine/api/common/common-query-runners/utils/apply-read-validation-exemptions.util';
 import { type CommonQueryResultProcessingArgs } from 'src/engine/api/common/types/common-query-result-processing-args.type';
 
 @Injectable()
@@ -124,6 +125,11 @@ export class CommonGroupByQueryRunnerService extends CommonBaseQueryRunnerServic
     });
 
     const queryBuilderWithFiltersAndWithoutGroupBy = queryBuilder.clone();
+
+    applyReadValidationExemptions({
+      queryBuilder: queryBuilderWithFiltersAndWithoutGroupBy,
+      selection: args.selectedFieldsResult,
+    });
 
     ProcessAggregateHelper.addSelectedAggregatedFieldsQueriesToQueryBuilder({
       selectedAggregatedFields: args.selectedFieldsResult.aggregates,

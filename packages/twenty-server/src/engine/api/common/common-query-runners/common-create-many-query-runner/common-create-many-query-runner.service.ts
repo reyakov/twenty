@@ -20,6 +20,7 @@ import {
 } from 'src/engine/api/common/common-query-runners/errors/common-query-runner.exception';
 import { STANDARD_ERROR_MESSAGE } from 'src/engine/constants/standard-error-message.constant';
 import { computeMaxFieldCountPerRecord } from 'src/engine/api/common/common-query-runners/utils/compute-max-field-count-per-record.util';
+import { applyReadValidationExemptions } from 'src/engine/api/common/common-query-runners/utils/apply-read-validation-exemptions.util';
 import { CommonBaseQueryRunnerContext } from 'src/engine/api/common/types/common-base-query-runner-context.type';
 import { type CommonQueryRunResult } from 'src/engine/api/common/types/common-query-result.type';
 import { CommonExtendedQueryRunnerContext } from 'src/engine/api/common/types/common-extended-query-runner-context.type';
@@ -263,6 +264,9 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
           writeRepository,
         }),
         columnsToReturn: selectedColumns,
+        readValidationExemptColumns: Object.keys(
+          selectedFieldsResult.accessColumns ?? {},
+        ),
       });
 
       await this.insertRecordShares({
@@ -347,6 +351,9 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
     });
+    const readValidationExemptColumns = Object.keys(
+      selectedFieldsResult.accessColumns ?? {},
+    );
 
     if (recordsToUpdate.length > 0) {
       await this.processRecordsToUpdate({
@@ -355,6 +362,7 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
         flatFieldMetadataMaps,
         result,
         columnsToReturn,
+        readValidationExemptColumns,
         shareWith: args.shareWith,
         queryRunnerContext,
       });
@@ -364,6 +372,7 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
       recordsToInsert: recordsToInsertWithPosition,
       result,
       columnsToReturn,
+      readValidationExemptColumns,
       shareWith: args.shareWith,
       queryRunnerContext,
     });
@@ -471,6 +480,7 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
     flatFieldMetadataMaps,
     result,
     columnsToReturn,
+    readValidationExemptColumns,
     shareWith,
     queryRunnerContext,
   }: {
@@ -479,6 +489,7 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
     flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
     result: InsertResult;
     columnsToReturn: string[];
+    readValidationExemptColumns: string[];
     shareWith?: ShareWithInput[];
     queryRunnerContext: CommonExtendedQueryRunnerContext;
   }): Promise<void> {
@@ -509,6 +520,7 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
         data: resolvedData[index],
       })),
       columnsToReturn,
+      readValidationExemptColumns,
     });
 
     result.identifiers.push(
@@ -523,12 +535,14 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
     recordsToInsert,
     result,
     columnsToReturn,
+    readValidationExemptColumns,
     shareWith,
     queryRunnerContext,
   }: {
     recordsToInsert: Partial<ObjectRecord>[];
     result: InsertResult;
     columnsToReturn: string[];
+    readValidationExemptColumns: string[];
     shareWith?: ShareWithInput[];
     queryRunnerContext: CommonExtendedQueryRunnerContext;
   }): Promise<void> {
@@ -546,6 +560,7 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
         writeRepository,
       }),
       columnsToReturn,
+      readValidationExemptColumns,
     });
 
     await this.insertRecordShares({
@@ -678,6 +693,11 @@ export class CommonCreateManyQueryRunnerService extends CommonRecordQueryRunnerS
     const queryBuilder = repository.createQueryBuilder(
       flatObjectMetadata.nameSingular,
     );
+
+    applyReadValidationExemptions({
+      queryBuilder,
+      selection: selectedFieldsResult,
+    });
 
     const columnsToSelect = buildColumnsToSelect({
       selection: selectedFieldsResult,

@@ -502,6 +502,16 @@ export class FieldPermissionService {
       );
     }
 
+    if (isRestrictedToRecordAccess && flatFieldMetadata.isSystem === true) {
+      throw new PermissionsException(
+        `System field ${flatFieldMetadata.name} cannot be restricted to the record owner`,
+        PermissionsExceptionCode.INVALID_SETTING,
+        {
+          userFriendlyMessage: msg`System fields cannot be restricted to the record owner.`,
+        },
+      );
+    }
+
     if (
       isRestrictedToRecordAccess &&
       flatObjectMetadata.labelIdentifierFieldMetadataId ===

@@ -7,6 +7,8 @@ import { type AggregationField } from 'src/engine/api/graphql/workspace-schema-b
 
 export type CommonSelection = {
   columns: Record<string, true>;
+  // Columns read only to resolve owner/supporter access, not requested by the client
+  accessColumns?: Record<string, true>;
   aggregates: Record<string, AggregationField>;
   relations: Partial<Record<string, CommonRelationSelection>>;
 };

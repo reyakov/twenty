@@ -1,27 +1,20 @@
-import { type FieldRestriction } from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedChange';
 import { type FieldPermission } from '~/generated-metadata/graphql';
 
 type FieldRestrictionFieldArgs = {
   fieldPermission: FieldPermission | undefined;
 };
 
-// A hidden field cannot be conditionally visible
+// A hidden field cannot be conditionally visible, and system fields stay visible to the role
 export const isFieldAvailableForFieldRestriction = ({
   fieldMetadataId,
+  isSystem,
   fieldPermission,
   labelIdentifierFieldMetadataId,
 }: FieldRestrictionFieldArgs & {
   fieldMetadataId: string;
+  isSystem: boolean;
   labelIdentifierFieldMetadataId: string | null;
 }): boolean =>
+  !isSystem &&
   fieldMetadataId !== labelIdentifierFieldMetadataId &&
   fieldPermission?.canReadFieldValue !== false;
-
-// A field is held by one option at a time
-export const isFieldHeldByOtherFieldRestriction = ({
-  fieldPermission,
-  restriction,
-}: FieldRestrictionFieldArgs & { restriction: FieldRestriction }): boolean =>
-  restriction === 'owner'
-    ? fieldPermission?.restrictFieldValueToOwnerAndSupporter === true
-    : fieldPermission?.restrictFieldValueToOwner === true;

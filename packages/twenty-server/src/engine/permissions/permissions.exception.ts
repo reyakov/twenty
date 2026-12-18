@@ -69,7 +69,7 @@ const getPermissionsExceptionUserFriendlyMessage = (
 ) => {
   switch (code) {
     case PermissionsExceptionCode.PERMISSION_DENIED:
-      return msg`You do not have permission to perform this action.`;
+      return msg`User does not have permission.`;
     case PermissionsExceptionCode.ADMIN_ROLE_NOT_FOUND:
       return msg`Admin role not found.`;
     case PermissionsExceptionCode.USER_WORKSPACE_NOT_FOUND:
