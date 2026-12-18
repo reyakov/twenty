@@ -21,6 +21,7 @@ Options:
   --compose-image REPO      Compose application repository (default: twentycrm/twenty)
   --health-url URL          Health endpoint (default: http://127.0.0.1:SERVER_PORT/healthz)
   --health-timeout SECONDS  Health wait timeout (default: 1800)
+  --keep-upgrade-backups N  Upgrade backup sets to keep (default: 1)
   --yes                     Skip the confirmation prompt
   --help                    Show this help
 
@@ -31,6 +32,7 @@ The script:
   4. Waits for /healthz and checks upgrade errors.
   5. Starts the worker.
   6. Writes backups/.../rollback.sh with the exact restore commands.
+  7. Removes older backups/.../twenty-upgrade-* sets, keeping the newest N.
 USAGE
 }
 
@@ -44,6 +46,7 @@ BACKUP_DIR=""
 COMPOSE_IMAGE="twentycrm/twenty"
 HEALTH_URL=""
 HEALTH_TIMEOUT=1800
+KEEP_UPGRADE_BACKUPS=1
 ASSUME_YES=false
 
 while [[ $# -gt 0 ]]; do
@@ -84,6 +87,10 @@ while [[ $# -gt 0 ]]; do
       HEALTH_TIMEOUT="${2:?--health-timeout requires a value}"
       shift 2
       ;;
+    --keep-upgrade-backups)
+      KEEP_UPGRADE_BACKUPS="${2:?--keep-upgrade-backups requires a value}"
+      shift 2
+      ;;
     --yes)
       ASSUME_YES=true
       shift
@@ -109,6 +116,7 @@ die() {
   usage
   exit 2
 }
+[[ "$KEEP_UPGRADE_BACKUPS" =~ ^[1-9][0-9]*$ ]] || die "--keep-upgrade-backups requires a positive integer"
 [[ -d "$COMPOSE_DIR" ]] || die "Compose directory does not exist: $COMPOSE_DIR"
 COMPOSE_DIR="$(cd "$COMPOSE_DIR" && pwd)"
 
@@ -136,6 +144,7 @@ BACKUP_DIR="$(cd "$BACKUP_DIR" && pwd)"
 
 command -v docker >/dev/null 2>&1 || die "docker is required"
 command -v curl >/dev/null 2>&1 || die "curl is required"
+command -v gzip >/dev/null 2>&1 || die "gzip is required"
 docker info >/dev/null 2>&1 || die "Docker daemon is not reachable"
 docker compose version >/dev/null 2>&1 || die "docker compose v2 is required"
 
@@ -145,6 +154,21 @@ compose() {
     -f "$COMPOSE_FILE" \
     --env-file "$ENV_FILE" \
     "$@"
+}
+
+prune_upgrade_backups() {
+  local backups_dir="$1" keep="$2" current="$3" path
+  for path in "$backups_dir"/twenty-upgrade-*/; do
+    [[ -d "$path" ]] || continue
+    printf '%s\n' "${path%/}"
+  done | { grep -vxF "$current" || true; } | sort -r | tail -n +"$keep" |
+    while IFS= read -r path; do
+      if rm -rf -- "${path:?}"; then
+        echo "Removed old upgrade backup: $path"
+      else
+        echo "WARNING: could not remove $path" >&2
+      fi
+    done
 }
 
 compose config --quiet >/dev/null
@@ -241,8 +265,9 @@ compose stop worker server
 
 if [[ "$HAS_DB" == "true" ]]; then
   echo "==> Dumping Postgres"
-  compose exec -T db sh -lc 'pg_dumpall -U "$POSTGRES_USER"' > "$BACKUP_DIR/db.sql"
-  [[ -s "$BACKUP_DIR/db.sql" ]] || die "Postgres dump is empty"
+  compose exec -T db sh -lc 'pg_dumpall -U "$POSTGRES_USER"' | gzip > "$BACKUP_DIR/db.sql.gz"
+  [[ -s "$BACKUP_DIR/db.sql.gz" ]] || die "Postgres dump is empty"
+  gzip -t "$BACKUP_DIR/db.sql.gz"
   compose stop db
 fi
 
@@ -317,6 +342,9 @@ fi
 echo "==> Starting worker"
 compose up -d worker
 compose ps
+
+# Only after a successful upgrade: a failed one exits earlier and keeps every backup.
+prune_upgrade_backups "$COMPOSE_DIR/backups" "$KEEP_UPGRADE_BACKUPS" "$BACKUP_DIR"
 
 echo
 echo "Upgrade complete."
