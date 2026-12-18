@@ -6,7 +6,7 @@ on:
       tag:
         description: Image tag
         required: true
-        default: 2.73.0-groups-removed
+        default: 2.73.0-groups-removed.2
       platform:
         description: Target platform
         required: true
@@ -49,6 +49,6 @@ jobs:
           build-args: |
             APP_VERSION=v2.73.0
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/twenty:${{ inputs.tag || '2.73.0-groups-removed' }}
+          tags: ghcr.io/${{ github.repository_owner }}/twenty:${{ inputs.tag || '2.73.0-groups-removed.2' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
