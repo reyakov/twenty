@@ -9,8 +9,9 @@ import { FieldsWidgetGroupContainer } from '@/page-layout/widgets/fields/compone
 import { useFieldsWidgetGroupsForDisplay } from '@/page-layout/widgets/fields/hooks/useFieldsWidgetGroupsForDisplay';
 import { useFieldsWidgetHiddenFieldsForDisplay } from '@/page-layout/widgets/fields/hooks/useFieldsWidgetHiddenFieldsForDisplay';
 import { useIsRecordSupportersWidgetHost } from '@/page-layout/widgets/fields/hooks/useIsRecordSupportersWidgetHost';
-import { RecordSupportersField } from '@/record-ownership/components/RecordSupportersField';
+import { useRecordOwnerFieldMetadataItem } from '@/record-ownership/hooks/useRecordOwnerFieldMetadataItem';
 import { isBusinessRecordObject } from '@/record-ownership/utils/isBusinessRecordObject';
+import { getRecordSupportersPlacement } from '@/page-layout/widgets/fields/utils/getRecordSupportersPlacement';
 import { shouldDisplayFieldsWidgetGroupHeaders } from '@/page-layout/widgets/fields/utils/shouldDisplayFieldsWidgetGroupHeaders';
 import { AnimatedPlaceholder } from '@/ui/feedback/empty-state/components/AnimatedPlaceholder/AnimatedPlaceholder';
 import { EmptyState } from '@/ui/feedback/empty-state/components/EmptyState';
@@ -83,9 +84,17 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
   const isRecordSupportersWidgetHost = useIsRecordSupportersWidgetHost(
     widget.id,
   );
+  const ownerFieldMetadataItem =
+    useRecordOwnerFieldMetadataItem(objectMetadataItem);
   const shouldShowRecordSupporters =
     isBusinessRecordObject(objectMetadataItem) && isRecordSupportersWidgetHost;
 
+  const recordSupportersPlacement = shouldShowRecordSupporters
+    ? getRecordSupportersPlacement({
+        groups,
+        ownerFieldMetadataId: ownerFieldMetadataItem?.id,
+      })
+    : undefined;
   const visibleFields = groups.flatMap((group) => group.fields);
 
   const hiddenFieldsWithOffsetGlobalIndex = shouldShowHiddenFields
@@ -135,14 +144,6 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
             instanceId,
           }}
         >
-          {shouldShowRecordSupporters && (
-            <RecordSupportersField
-              key={targetRecord.id}
-              objectMetadataId={objectMetadataItem.id}
-              recordId={targetRecord.id}
-              isInSection={shouldDisplayGroupHeaders}
-            />
-          )}
           {shouldDisplayGroupHeaders ? (
             groups.map((group) => (
               <FieldsWidgetGroupContainer
@@ -155,6 +156,11 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
                   <FieldsWidgetFieldList
                     fields={group.fields}
                     instanceId={instanceId}
+                    recordSupportersPlacement={
+                      recordSupportersPlacement?.groupId === group.id
+                        ? recordSupportersPlacement
+                        : undefined
+                    }
                   />
                 </StyledPropertyBox>
               </FieldsWidgetGroupContainer>
@@ -166,6 +172,7 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
               <FieldsWidgetFieldList
                 fields={visibleFields}
                 instanceId={instanceId}
+                recordSupportersPlacement={recordSupportersPlacement}
               />
             </StyledInlineFieldsPropertyBox>
           )}

@@ -1,11 +1,9 @@
 import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMemberState';
-import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
-import { recordOwnerFieldMetadataIdByObjectMetadataIdState } from '@/record-ownership/states/recordOwnerFieldMetadataIdByObjectMetadataIdState';
+import { useRecordOwnerFieldMetadataItem } from '@/record-ownership/hooks/useRecordOwnerFieldMetadataItem';
 import { supportedRecordKeysState } from '@/record-ownership/states/supportedRecordKeysState';
 import { getRecordOwnerWorkspaceMemberId } from '@/record-ownership/utils/getRecordOwnerWorkspaceMemberId';
-import { resolveRecordOwnerFieldMetadataItem } from '@/record-ownership/utils/resolveRecordOwnerFieldMetadataItem';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import {
@@ -23,10 +21,7 @@ export const useRecordOwnerAccess = ({
 }) => {
   const recordStore = useAtomFamilyStateValue(recordStoreFamilyState, recordId);
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
-  const { objectMetadataItems } = useObjectMetadataItems();
-  const recordOwnerFieldMetadataIdByObjectMetadataId = useAtomStateValue(
-    recordOwnerFieldMetadataIdByObjectMetadataIdState,
-  );
+  const ownerField = useRecordOwnerFieldMetadataItem(objectMetadataItem);
   const supportedRecordKeys = useAtomStateValue(supportedRecordKeysState);
 
   return useMemo(() => {
@@ -35,12 +30,7 @@ export const useRecordOwnerAccess = ({
       isNonEmptyString(currentWorkspaceMemberId) &&
       getRecordOwnerWorkspaceMemberId({
         record: recordStore,
-        ownerField: resolveRecordOwnerFieldMetadataItem({
-          objectMetadataItem,
-          objectMetadataItems,
-          ownerFieldMetadataIdByObjectMetadataId:
-            recordOwnerFieldMetadataIdByObjectMetadataId,
-        }),
+        ownerField,
       }) === currentWorkspaceMemberId;
 
     return {
@@ -56,9 +46,8 @@ export const useRecordOwnerAccess = ({
     };
   }, [
     currentWorkspaceMember?.id,
-    objectMetadataItem,
-    objectMetadataItems,
-    recordOwnerFieldMetadataIdByObjectMetadataId,
+    objectMetadataItem.id,
+    ownerField,
     recordStore,
     recordId,
     supportedRecordKeys,

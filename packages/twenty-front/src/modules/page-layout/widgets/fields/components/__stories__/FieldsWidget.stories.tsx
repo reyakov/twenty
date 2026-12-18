@@ -8,6 +8,8 @@ import { currentWorkspaceMembersState } from '@/auth/states/currentWorkspaceMemb
 import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainContextStoreInstanceId';
 import { isMinimalMetadataReadyState } from '@/metadata-store/states/isMinimalMetadataReadyState';
 import { ApolloCoreClientContext } from '@/object-metadata/contexts/ApolloCoreClientContext';
+import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { PageLayoutContentProvider } from '@/page-layout/contexts/PageLayoutContentContext';
@@ -26,9 +28,15 @@ import { WorkspaceSurfaceContext } from '@/ui/layout/contexts/WorkspaceSurfaceCo
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
 import { type ViewWithRelations } from '@/views/types/ViewWithRelations';
 import { type ReactNode } from 'react';
-import { StandardObjectNameSingular } from 'twenty-shared/types';
+import {
+  RelationOnDeleteAction,
+  RelationType,
+  StandardObjectNameSingular,
+} from 'twenty-shared/types';
+import { isDefined } from 'twenty-shared/utils';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import {
+  FieldMetadataType,
   PageLayoutTabLayoutMode,
   PageLayoutType,
   RecordSupportersDocument,
@@ -260,10 +268,12 @@ const FieldsWidgetStoryRenderer = ({
   view,
   surfaceType = 'main',
   Wrapper = JestMetadataAndApolloMocksWrapper,
+  objectMetadataItems = getTestEnrichedObjectMetadataItemsMock(),
 }: {
   view: ViewWithRelations;
   surfaceType?: 'main' | 'side-panel';
   Wrapper?: (props: { children: ReactNode }) => ReactNode;
+  objectMetadataItems?: EnrichedObjectMetadataItem[];
 }) => {
   const widget = createFieldsWidget(FIELDS_VIEW_ID);
 
@@ -272,10 +282,7 @@ const FieldsWidgetStoryRenderer = ({
     companyObjectMetadataItem.id,
   );
 
-  setTestObjectMetadataItemsInMetadataStore(
-    jotaiStore,
-    getTestEnrichedObjectMetadataItemsMock(),
-  );
+  setTestObjectMetadataItemsInMetadataStore(jotaiStore, objectMetadataItems);
   jotaiStore.set(isMinimalMetadataReadyState.atom, true);
   setTestViewsInMetadataStore(jotaiStore, [view]);
   jotaiStore.set(
@@ -540,6 +547,90 @@ export const OpensEditModeInSidePanel: Story = {
   play: openEditModeOnEmployees,
 };
 
+const OWNER_FIELD_METADATA_ID = 'fields-widget-story-owner-field';
+
+// The standard mock has no member relation, which is what names the owner of a record
+const getObjectMetadataItemsWithOwnerField =
+  (): EnrichedObjectMetadataItem[] => {
+    const objectMetadataItems = getTestEnrichedObjectMetadataItemsMock();
+    const workspaceMemberObjectMetadataItem = objectMetadataItems.find(
+      ({ nameSingular }) => nameSingular === 'workspaceMember',
+    );
+
+    if (!isDefined(workspaceMemberObjectMetadataItem)) {
+      throw new Error('workspaceMember is missing from the mock metadata');
+    }
+
+    const ownerField: FieldMetadataItem = {
+      ...employeesField,
+      id: OWNER_FIELD_METADATA_ID,
+      universalIdentifier: OWNER_FIELD_METADATA_ID,
+      type: FieldMetadataType.RELATION,
+      name: 'accountOwner',
+      label: 'Account Owner',
+      icon: 'IconUser',
+      settings: {
+        onDelete: RelationOnDeleteAction.SET_NULL,
+        relationType: RelationType.MANY_TO_ONE,
+        joinColumnName: 'accountOwnerId',
+      },
+      relation: {
+        type: RelationType.MANY_TO_ONE,
+        sourceFieldMetadata: {
+          id: OWNER_FIELD_METADATA_ID,
+          name: 'accountOwner',
+        },
+        targetFieldMetadata: {
+          id: `${OWNER_FIELD_METADATA_ID}-target`,
+          name: 'ownedCompanies',
+        },
+        sourceObjectMetadata: {
+          id: companyObjectMetadataItem.id,
+          nameSingular: companyObjectMetadataItem.nameSingular,
+          namePlural: companyObjectMetadataItem.namePlural,
+        },
+        targetObjectMetadata: {
+          id: workspaceMemberObjectMetadataItem.id,
+          nameSingular: workspaceMemberObjectMetadataItem.nameSingular,
+          namePlural: workspaceMemberObjectMetadataItem.namePlural,
+        },
+      },
+    };
+
+    return objectMetadataItems.map((objectMetadataItem) =>
+      objectMetadataItem.id === companyObjectMetadataItem.id
+        ? {
+            ...objectMetadataItem,
+            fields: [...objectMetadataItem.fields, ownerField],
+          }
+        : objectMetadataItem,
+    );
+  };
+
+const ownerThenSupportersView = () => {
+  const contactInfoFields = [
+    createViewField('vf-name', nameField.id, 0, 'group-contact-info'),
+    createViewField(
+      'vf-owner',
+      OWNER_FIELD_METADATA_ID,
+      1,
+      'group-contact-info',
+    ),
+    createViewField('vf-employees', employeesField.id, 2, 'group-contact-info'),
+  ];
+
+  return createView({
+    viewFields: contactInfoFields,
+    viewFieldGroups: [
+      createViewFieldGroup(
+        'group-contact-info',
+        'Contact Info',
+        0,
+        contactInfoFields,
+      ),
+    ],
+  });
+};
 const RECORD_SUPPORTER_IDS = [
   '20202020-8b1e-4a0f-9d2b-000000000001',
   '20202020-8b1e-4a0f-9d2b-000000000002',
@@ -629,10 +720,11 @@ const getRecordSupportersWrapper = ({
     },
   });
 
-export const WithRecordSupporters: Story = {
+export const WithRecordSupportersUnderOwner: Story = {
   render: () => (
     <FieldsWidgetStoryRenderer
-      view={singleGroupView()}
+      view={ownerThenSupportersView()}
+      objectMetadataItems={getObjectMetadataItemsWithOwnerField()}
       Wrapper={getRecordSupportersWrapper({
         workspaceMemberIds: RECORD_SUPPORTER_IDS,
         canSet: true,
@@ -642,7 +734,17 @@ export const WithRecordSupporters: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    expect(await canvas.findByText('Supporters')).toBeVisible();
+    const ownerLabel = await canvas.findByText('Account Owner');
+    const supportersLabel = await canvas.findByText('Supporters');
+
+    expect(
+      ownerLabel.compareDocumentPosition(supportersLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      supportersLabel.compareDocumentPosition(canvas.getByText('Employees')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(await canvas.findByText('Jane Cooper')).toBeVisible();
     expect(canvas.getByText('John Reynolds')).toBeVisible();
 

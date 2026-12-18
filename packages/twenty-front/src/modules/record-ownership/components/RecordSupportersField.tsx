@@ -10,13 +10,11 @@ import { SettingsWorkspaceMembersMultiSelect } from '@/settings/members/componen
 import { type PartialWorkspaceMember } from '@/settings/roles/types/RoleWithPartialMembers';
 import { ActorDisplay } from '@/ui/field/display/components/ActorDisplay';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { styled } from '@linaria/react';
 import { useLingui } from '@lingui/react/macro';
 import { useMemo } from 'react';
 import { OverflowingList } from 'twenty-ui/components/layout';
 import { getWorkspaceMemberNameOrEmail } from 'twenty-shared/workspace';
 import { isDefined } from 'twenty-shared/utils';
-import { themeCssVariables } from 'twenty-ui/theme';
 import { FieldMetadataType } from '~/generated-metadata/graphql';
 
 // Same label column as the field rows below it
@@ -24,15 +22,6 @@ const FIELD_LABEL_WIDTH = 90;
 
 // Clicks bubble to the dropdown trigger around the row; the default handler would open an input for a field the record does not have
 const openPickerFromTrigger = () => {};
-
-const StyledContainer = styled.div<{ isInSection: boolean }>`
-  padding-block: ${({ isInSection }) =>
-    isInSection
-      ? `var(--widget-card-title-padding-top) ${themeCssVariables.spacing[2]}`
-      : `${themeCssVariables.spacing[3]} ${themeCssVariables.spacing[2]}`};
-  padding-inline: ${({ isInSection }) =>
-    isInSection ? 'var(--widget-card-padding-inline)' : '0'};
-`;
 
 const RecordSupportersValue = ({
   workspaceMembers,
@@ -63,14 +52,11 @@ const RecordSupportersValue = ({
 type RecordSupportersFieldProps = {
   objectMetadataId: string;
   recordId: string;
-  // Sections indent their rows to line up with the group titles
-  isInSection: boolean;
 };
 
 export const RecordSupportersField = ({
   objectMetadataId,
   recordId,
-  isInSection,
 }: RecordSupportersFieldProps) => {
   const { t } = useLingui();
   const label = t`Supporters`;
@@ -103,10 +89,7 @@ export const RecordSupportersField = ({
   const canSet = supporters?.canSet === true;
 
   return (
-    <StyledContainer
-      isInSection={isInSection}
-      data-testid="record-supporters-field"
-    >
+    <div data-testid="record-supporters-field">
       <FieldContext.Provider
         value={{
           recordId,
@@ -139,6 +122,6 @@ export const RecordSupportersField = ({
           </RecordInlineCell>
         )}
       </FieldContext.Provider>
-    </StyledContainer>
+    </div>
   );
 };
