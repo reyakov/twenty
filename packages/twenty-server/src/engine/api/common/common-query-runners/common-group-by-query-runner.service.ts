@@ -89,6 +89,7 @@ export class CommonGroupByQueryRunnerService extends CommonBaseQueryRunnerServic
         flatObjectMetadata,
         flatObjectMetadataMaps,
         flatFieldMetadataMaps,
+        recordReadRestrictions: queryRunnerContext.recordReadRestrictions,
       });
 
     assertGroupByFieldsAreReadableOrThrow({

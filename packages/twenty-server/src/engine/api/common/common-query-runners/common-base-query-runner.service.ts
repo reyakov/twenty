@@ -307,30 +307,57 @@ export abstract class CommonBaseQueryRunnerService<
     commonQueryParser: CommonQueryParser;
     measureQueryPhase: RecordQueryTimer;
   }): Promise<CommonQueryRunResult<Output>> {
-    const { result, relationAggregatedValues, extendedQueryRunnerContext } =
-      await measureQueryPhase({
-        phase: 'execute',
-        run: async () => {
-          const extendedQueryRunnerContext =
-            this.prepareExtendedQueryRunnerContextWithGlobalDatasource(
-              queryRunnerContext,
-            );
-          const queryResult = await this.run(processedArgs, {
+    const {
+      result,
+      relationAggregatedValues,
+      extendedQueryRunnerContext,
+      selectionWithVisibilityColumns,
+    } = await measureQueryPhase({
+      phase: 'execute',
+      run: async () => {
+        const extendedQueryRunnerContext =
+          this.prepareExtendedQueryRunnerContextWithGlobalDatasource(
+            queryRunnerContext,
+          );
+        const selectionWithVisibilityColumns =
+          await this.commonRecordReadCustomPermissionsService.addRecordAccessColumnsToSelection(
+            {
+              selection: processedArgs.selectedFieldsResult,
+              flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
+              recordReadRestrictions:
+                extendedQueryRunnerContext.recordReadRestrictions,
+              workspaceId: queryRunnerContext.authContext.workspace.id,
+              flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
+              flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
+            },
+          );
+
+        const queryResult = await this.run(
+          {
+            ...processedArgs,
+            selectedFieldsResult: selectionWithVisibilityColumns,
+          },
+          {
             ...extendedQueryRunnerContext,
             commonQueryParser,
             measureQueryPhase,
-          });
+          },
+        );
 
-          return { ...queryResult, extendedQueryRunnerContext };
-        },
-      });
+        return {
+          ...queryResult,
+          extendedQueryRunnerContext,
+          selectionWithVisibilityColumns,
+        };
+      },
+    });
 
     const enrichedResult = await measureQueryPhase({
       phase: 'enrich',
       run: () =>
         this.enrichResultsWithGettersAndHooks({
           results: result,
-          selection: processedArgs.selectedFieldsResult,
+          selection: selectionWithVisibilityColumns,
           operationName: this.operationName,
           authContext: extendedQueryRunnerContext.authContext,
           flatObjectMetadata: queryRunnerContext.flatObjectMetadata,

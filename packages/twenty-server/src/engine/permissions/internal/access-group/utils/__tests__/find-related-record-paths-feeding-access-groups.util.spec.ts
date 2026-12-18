@@ -40,6 +40,8 @@ const OBJECT_RECORDS_PERMISSIONS_WITH_RLS_RULE: ObjectRecordsPermissions = {
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
   rowLevelRecordsPermissions: [
     {
       ruleId: 'rule-id',

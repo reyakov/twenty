@@ -1,7 +1,6 @@
 import { ToolCategory } from 'twenty-shared/ai';
 import { z } from 'zod';
 
-import { EmailGroupAccessService } from 'src/engine/core-modules/emailing-domain/services/email-group-access.service';
 import { DefineTool } from 'src/engine/core-modules/tool-provider/decorators/define-tool.decorator';
 import { BaseTool } from 'src/engine/core-modules/tool-provider/interfaces/base-tool.interface';
 import { type ToolExecuteArgs } from 'src/engine/core-modules/tool-provider/types/tool-execute-args.type';
@@ -30,7 +29,6 @@ export class DeleteCampaignSuppressionTool extends BaseTool<
 
   constructor(
     private readonly messageSuppressionService: MessageSuppressionService,
-    private readonly emailGroupAccessService: EmailGroupAccessService,
   ) {
     super();
   }
@@ -41,8 +39,6 @@ export class DeleteCampaignSuppressionTool extends BaseTool<
   }: ToolExecuteArgs<
     typeof deleteCampaignSuppressionInputSchema
   >): Promise<ToolOutput> {
-    this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
-
     await this.messageSuppressionService.removeSuppression({
       workspaceId,
       suppressionId: id,

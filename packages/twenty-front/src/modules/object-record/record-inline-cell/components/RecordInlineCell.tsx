@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { type ReactNode, useContext } from 'react';
 
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
 import { FieldFocusContextProvider } from '@/object-record/record-field/ui/contexts/FieldFocusContextProvider';
@@ -15,11 +15,14 @@ import {
 } from './RecordInlineCellContext';
 
 type RecordInlineCellProps = {
+  // Replaces the record field value, for a row that is not a field of the record
+  children?: ReactNode;
   loading?: boolean;
   instanceIdPrefix?: string;
 };
 
 export const RecordInlineCell = ({
+  children,
   loading,
   instanceIdPrefix,
 }: RecordInlineCellProps) => {
@@ -79,7 +82,7 @@ export const RecordInlineCell = ({
   return (
     <FieldFocusContextProvider>
       <RecordInlineCellContext.Provider value={RecordInlineCellContextValue}>
-        <RecordInlineCellContainer />
+        <RecordInlineCellContainer>{children}</RecordInlineCellContainer>
       </RecordInlineCellContext.Provider>
     </FieldFocusContextProvider>
   );

@@ -62,6 +62,8 @@ const fullAccess: ObjectRecordsPermissions = {
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
 };
 const accessThroughRlsRule: ObjectRecordsPermissions = {
   ...fullAccess,
@@ -749,4 +751,5 @@ describe('buildAccessSQLCondition', () => {
       );
     });
   });
+
 });

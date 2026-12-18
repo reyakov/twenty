@@ -43,6 +43,8 @@ const buildCompanyPermissions = (
           canDestroyAllRecords: true,
           unreadableFields: [],
           uneditableFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
           ...companyPermissions,
         },
       },

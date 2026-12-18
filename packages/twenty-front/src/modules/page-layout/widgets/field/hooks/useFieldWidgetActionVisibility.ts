@@ -1,6 +1,7 @@
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { useIsRecordReadOnly } from '@/object-record/read-only/hooks/useIsRecordReadOnly';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { isFieldRelation } from '@/object-record/record-field/ui/types/guards/isFieldRelation';
 import { isUsableJunctionConfig } from '@/object-record/record-field/ui/utils/junction/isUsableJunctionConfig';
@@ -32,6 +33,11 @@ export const useFieldWidgetActionVisibility = ({
   const isRecordReadOnly = useIsRecordReadOnly({
     recordId: targetRecord.id,
     objectMetadataId: objectMetadataItem.id,
+  });
+
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId: targetRecord.id,
+    objectMetadataItem,
   });
 
   if (
@@ -75,6 +81,9 @@ export const useFieldWidgetActionVisibility = ({
     fieldMetadataItem,
     fieldDefinition,
     objectPermissionsByObjectMetadataId,
+    isOwner,
+
+    isOwnerOrSupporter,
   });
 
   const showEdit =

@@ -1,4 +1,5 @@
 import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import {
   FieldContext,
@@ -42,6 +43,11 @@ export const RecordTableCellFieldContextLabelIdentifier = ({
   const { recordField } = useContext(RecordTableCellContext);
   const { objectMetadataItem, onRecordIdentifierClick, triggerEvent } =
     useRecordTableContextOrThrow();
+
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
 
   const objectPermissions = getObjectPermissionsForObject(
     objectPermissionsByObjectMetadataId,
@@ -98,6 +104,9 @@ export const RecordTableCellFieldContextLabelIdentifier = ({
             fieldMetadataItem,
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
+            isOwner,
+
+            isOwnerOrSupporter,
           }),
         maxWidth: recordField.size,
         onRecordChipClick: handleChipClick,

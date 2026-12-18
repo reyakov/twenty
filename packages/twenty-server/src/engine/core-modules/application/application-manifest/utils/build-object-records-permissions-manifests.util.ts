@@ -17,6 +17,8 @@ type FieldRestriction = {
   rowLevelPermissionRuleUniversalIdentifier: string | null;
   canReadFieldValue: boolean | null;
   canUpdateFieldValue: boolean | null;
+  restrictFieldValueToOwner: boolean | null;
+  restrictFieldValueToOwnerAndSupporter: boolean | null;
   universalIdentifier: string;
   applicationUniversalIdentifier: string;
   roleUniversalIdentifier: string;
@@ -35,6 +37,26 @@ const buildFieldLists = ({
     .map(({ fieldUniversalIdentifier }) => fieldUniversalIdentifier);
   const uneditableFields = fieldRestrictions
     .filter(({ canUpdateFieldValue }) => canUpdateFieldValue === false)
+    .map(({ fieldUniversalIdentifier }) => fieldUniversalIdentifier);
+  const ownerRestrictedFields = fieldRestrictions
+    .filter(
+      ({
+        restrictFieldValueToOwner,
+        rowLevelPermissionRuleUniversalIdentifier,
+      }) =>
+        restrictFieldValueToOwner === true &&
+        rowLevelPermissionRuleUniversalIdentifier === null,
+    )
+    .map(({ fieldUniversalIdentifier }) => fieldUniversalIdentifier);
+  const ownerAndSupporterRestrictedFields = fieldRestrictions
+    .filter(
+      ({
+        restrictFieldValueToOwnerAndSupporter,
+        rowLevelPermissionRuleUniversalIdentifier,
+      }) =>
+        restrictFieldValueToOwnerAndSupporter === true &&
+        rowLevelPermissionRuleUniversalIdentifier === null,
+    )
     .map(({ fieldUniversalIdentifier }) => fieldUniversalIdentifier);
   const fieldPermissionIdentifiers = fieldRestrictions
     .filter(
@@ -61,6 +83,12 @@ const buildFieldLists = ({
   return {
     ...(isNonEmptyArray(unreadableFields) ? { unreadableFields } : {}),
     ...(isNonEmptyArray(uneditableFields) ? { uneditableFields } : {}),
+    ...(isNonEmptyArray(ownerRestrictedFields)
+      ? { ownerRestrictedFields }
+      : {}),
+    ...(isNonEmptyArray(ownerAndSupporterRestrictedFields)
+      ? { ownerAndSupporterRestrictedFields }
+      : {}),
     ...(isNonEmptyArray(fieldPermissionIdentifiers)
       ? { fieldPermissionIdentifiers }
       : {}),

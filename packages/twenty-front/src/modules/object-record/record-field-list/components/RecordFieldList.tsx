@@ -3,6 +3,7 @@ import { FieldDescriptionTooltipProvider } from '@/object-record/record-field/ui
 import { formatFieldMetadataItemAsColumnDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsColumnDefinition';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { useIsRecordReadOnly } from '@/object-record/read-only/hooks/useIsRecordReadOnly';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import { useRecordRestrictedFieldNames } from '@/object-record/record-store/hooks/useRecordRestrictedFieldNames';
 import { RecordFieldListCellEditModePortal } from '@/object-record/record-field-list/anchored-portal/components/RecordFieldListCellEditModePortal';
@@ -62,6 +63,10 @@ export const RecordFieldList = ({
     useRecordFieldListNonRelationFieldMetadataItems(objectNameSingular);
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(objectRecordId);
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId: objectRecordId,
+    objectMetadataItem,
+  });
 
   return (
     <FieldDescriptionTooltipProvider>
@@ -103,6 +108,9 @@ export const RecordFieldList = ({
                       fieldMetadataItem,
                       fieldDefinition,
                       objectPermissionsByObjectMetadataId,
+                      isOwner,
+
+                      isOwnerOrSupporter,
                     }),
                   onMouseEnter: () => handleMouseEnter(index),
                   anchorId: `${getRecordFieldInputInstanceId({

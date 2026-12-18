@@ -78,7 +78,6 @@ export const LOG_CONSOLE_SOURCES: LogConsoleSource[] = [
     Icon: IconAddressBook,
     table: EventLogTable.OBJECT_EVENT,
     filterFields: LOG_CONSOLE_RECORD_CHANGE_FILTER_FIELDS,
-    requiresAuditLogs: false,
     columns: LOG_CONSOLE_RECORD_CHANGE_COLUMNS,
     detailFields: [
       {
@@ -143,7 +142,6 @@ export const LOG_CONSOLE_SOURCES: LogConsoleSource[] = [
       },
     ],
     filterFields: LOG_CONSOLE_SECURITY_FILTER_FIELDS,
-    requiresAuditLogs: true,
     columns: LOG_CONSOLE_SECURITY_COLUMNS,
     detailFields: [
       {
@@ -201,7 +199,6 @@ export const LOG_CONSOLE_SOURCES: LogConsoleSource[] = [
     getDetailIcon: (entry) => getLogConsoleApplicationLogEventIcon(entry.event),
     table: EventLogTable.APPLICATION_LOG,
     filterFields: LOG_CONSOLE_APPLICATION_LOG_FILTER_FIELDS,
-    requiresAuditLogs: false,
     columns: LOG_CONSOLE_APPLICATION_LOG_COLUMNS,
     detailFields: [
       {
@@ -277,7 +274,6 @@ export const LOG_CONSOLE_SOURCES: LogConsoleSource[] = [
         values: [doNotTranslate('Webhook Response')],
       },
     ],
-    requiresAuditLogs: true,
     columns: LOG_CONSOLE_WEBHOOK_COLUMNS,
     detailFields: [
       {
@@ -332,7 +328,6 @@ export const LOG_CONSOLE_SOURCES: LogConsoleSource[] = [
     Icon: IconEye,
     table: EventLogTable.PAGEVIEW,
     filterFields: [{ ...LOG_CONSOLE_ACTOR_FILTER_FIELD, label: msg`Member` }],
-    requiresAuditLogs: true,
     columns: LOG_CONSOLE_PAGE_VIEW_COLUMNS,
     detailFields: [
       TIME_DETAIL_FIELD,
@@ -361,7 +356,6 @@ export const LOG_CONSOLE_SOURCES: LogConsoleSource[] = [
     label: msg`Usage`,
     Icon: IconGauge,
     table: EventLogTable.USAGE_EVENT,
-    requiresAuditLogs: true,
     columns: LOG_CONSOLE_USAGE_EVENT_COLUMNS,
     detailFields: [
       TIME_DETAIL_FIELD,

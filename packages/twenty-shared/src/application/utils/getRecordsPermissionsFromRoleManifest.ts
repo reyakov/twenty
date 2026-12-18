@@ -43,25 +43,40 @@ export const getRecordsPermissionsFromRoleManifest = ({
         objectUniversalIdentifier,
         unreadableFields = [],
         uneditableFields = [],
+        ownerRestrictedFields = [],
+        ownerAndSupporterRestrictedFields = [],
         fieldPermissionIdentifiers = [],
       }) =>
-        [...new Set([...unreadableFields, ...uneditableFields])].map(
-          (fieldUniversalIdentifier) => ({
-            universalIdentifier: fieldPermissionIdentifiers.find(
-              (fieldPermissionIdentifier) =>
-                fieldPermissionIdentifier.fieldUniversalIdentifier ===
-                fieldUniversalIdentifier,
-            )?.universalIdentifier,
-            objectUniversalIdentifier,
+        [
+          ...new Set([
+            ...unreadableFields,
+            ...uneditableFields,
+            ...ownerRestrictedFields,
+            ...ownerAndSupporterRestrictedFields,
+          ]),
+        ].map((fieldUniversalIdentifier) => ({
+          universalIdentifier: fieldPermissionIdentifiers.find(
+            (fieldPermissionIdentifier) =>
+              fieldPermissionIdentifier.fieldUniversalIdentifier ===
+              fieldUniversalIdentifier,
+          )?.universalIdentifier,
+          objectUniversalIdentifier,
+          fieldUniversalIdentifier,
+          ...(unreadableFields.includes(fieldUniversalIdentifier)
+            ? { canReadFieldValue: false }
+            : {}),
+          ...(uneditableFields.includes(fieldUniversalIdentifier)
+            ? { canUpdateFieldValue: false }
+            : {}),
+          ...(ownerRestrictedFields.includes(fieldUniversalIdentifier)
+            ? { restrictFieldValueToOwner: true }
+            : {}),
+          ...(ownerAndSupporterRestrictedFields.includes(
             fieldUniversalIdentifier,
-            ...(unreadableFields.includes(fieldUniversalIdentifier)
-              ? { canReadFieldValue: false }
-              : {}),
-            ...(uneditableFields.includes(fieldUniversalIdentifier)
-              ? { canUpdateFieldValue: false }
-              : {}),
-          }),
-        ),
+          )
+            ? { restrictFieldValueToOwnerAndSupporter: true }
+            : {}),
+        })),
     ),
     rowLevelPermissionRules: objects.flatMap(
       ({ objectUniversalIdentifier, rowLevelRecordsPermissions = [] }) =>

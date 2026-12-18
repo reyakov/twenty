@@ -63,6 +63,8 @@ describe('generateDepthRecordGqlFieldsFromFields', () => {
                 objectPermissions: {
                   unreadableFields: companyTargetUnreadableFields,
                   uneditableFields: [],
+                  ownerRestrictedFields: [],
+                  ownerAndSupporterRestrictedFields: [],
                 },
               }),
             }

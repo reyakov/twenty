@@ -6,6 +6,8 @@ export const FIELD_PERMISSION_FRAGMENT = gql`
     fieldMetadataId
     canReadFieldValue
     canUpdateFieldValue
+    restrictFieldValueToOwner
+    restrictFieldValueToOwnerAndSupporter
     id
     roleId
     rowLevelPermissionPredicateGroupId

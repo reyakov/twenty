@@ -54,6 +54,8 @@ describe('useConditionalAvailabilityCurrentUserContext', () => {
           canDestroyAllRecords: false,
           unreadableFields: [],
           uneditableFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
         },
         {
           objectMetadataId: person.id,
@@ -64,6 +66,8 @@ describe('useConditionalAvailabilityCurrentUserContext', () => {
           canDestroyAllRecords: true,
           unreadableFields: [],
           uneditableFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
         },
       ],
       isImpersonating: false,
