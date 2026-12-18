@@ -5,11 +5,15 @@ set -euo pipefail
 # Twenty deployment. Intended to run from root's cron.
 
 COMPOSE_DIR="${COMPOSE_DIR:-/root/crm}"
-BACKUP_ROOT="${BACKUP_ROOT:-/root/twenty-backups/daily}"
-RETENTION_DAYS="${RETENTION_DAYS:-14}"
+BACKUP_ROOT="${BACKUP_ROOT:-/root/twenty-backups}"
+DAILY_DIR="$BACKUP_ROOT/daily"
+MONTHLY_DIR="$BACKUP_ROOT/monthly"
+DAILY_KEEP="${DAILY_KEEP:-2}"
+MONTHLY_KEEP="${MONTHLY_KEEP:-1}"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
-DESTINATION="$BACKUP_ROOT/$TIMESTAMP"
-STAGING="$BACKUP_ROOT/.tmp-$TIMESTAMP"
+MONTH="$(date +%Y-%m)"
+DESTINATION="$DAILY_DIR/$TIMESTAMP"
+STAGING="$DAILY_DIR/.tmp-$TIMESTAMP"
 
 log() {
   printf '%s [twenty-backup] %s\n' "$(date -Is)" "$*"
@@ -20,6 +24,32 @@ die() {
   exit 1
 }
 
+[[ "$DAILY_KEEP" =~ ^[1-9][0-9]*$ ]] || die "DAILY_KEEP must be a positive integer"
+[[ "$MONTHLY_KEEP" =~ ^[1-9][0-9]*$ ]] || die "MONTHLY_KEEP must be a positive integer"
+
+# Hard links keep the monthly copy alive when the daily retention removes its own, at no extra space.
+keep_monthly_copy() {
+  local source="$1" destination="$2" temporary
+  [[ -e "$destination" ]] && return 0
+  temporary="$(dirname "$destination")/.$(basename "$destination").tmp"
+  cp -al "$source" "$temporary"
+  mv "$temporary" "$destination"
+  chmod 700 "$destination"
+  log "kept $destination as the monthly backup"
+}
+
+prune() {
+  local directory="$1" keep="$2" path
+  for path in "$directory"/*/; do
+    [[ -d "$path" ]] || continue
+    basename "$path"
+  done | sort -r | tail -n +"$((keep + 1))" |
+    while IFS= read -r name; do
+      rm -rf -- "${directory:?}/$name"
+      log "removed $directory/$name"
+    done
+}
+
 command -v docker >/dev/null 2>&1 || die "docker is required"
 command -v flock >/dev/null 2>&1 || die "flock is required"
 command -v gzip >/dev/null 2>&1 || die "gzip is required"
@@ -28,8 +58,8 @@ docker info >/dev/null 2>&1 || die "Docker daemon is not reachable"
 [[ -f "$COMPOSE_DIR/docker-compose.yml" ]] || die "missing $COMPOSE_DIR/docker-compose.yml"
 [[ -f "$COMPOSE_DIR/.env" ]] || die "missing $COMPOSE_DIR/.env"
 
-mkdir -p "$BACKUP_ROOT"
-chmod 700 "$BACKUP_ROOT"
+mkdir -p "$DAILY_DIR" "$MONTHLY_DIR"
+chmod 700 "$BACKUP_ROOT" "$DAILY_DIR" "$MONTHLY_DIR"
 
 exec 9>"$BACKUP_ROOT/.backup.lock"
 flock -n 9 || {
@@ -83,10 +113,12 @@ docker ps --format '{{.Names}} {{.Image}} {{.Status}}' > "$STAGING/docker-ps.txt
 mv "$STAGING" "$DESTINATION"
 chmod 700 "$DESTINATION"
 
-find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '20*' \
-  -mtime +"$RETENTION_DAYS" -exec rm -rf {} +
+# Retention runs only after a successful backup, so a failing run never removes the last good ones.
+keep_monthly_copy "$DESTINATION" "$MONTHLY_DIR/$MONTH"
+prune "$DAILY_DIR" "$DAILY_KEEP"
+prune "$MONTHLY_DIR" "$MONTHLY_KEEP"
 
-find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '.tmp-*' \
+find "$DAILY_DIR" -mindepth 1 -maxdepth 1 -type d -name '.tmp-*' \
   -mtime +2 -exec rm -rf {} +
 
 du -sh "$DESTINATION"
