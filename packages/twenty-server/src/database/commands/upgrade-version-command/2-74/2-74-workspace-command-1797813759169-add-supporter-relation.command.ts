@@ -15,7 +15,7 @@ import { type FlatIndexMetadata } from 'src/engine/metadata-modules/flat-index-m
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { buildSystemRelationFlatFieldMetadatasForObject } from 'src/engine/metadata-modules/object-metadata/utils/build-system-relation-flat-field-metadatas-for-object.util';
 import { isBusinessRecordObject } from 'src/engine/metadata-modules/flat-object-metadata/utils/is-business-record-object.util';
-import { computeTableName } from 'src/engine/utils/compute-table-name.util';
+import { computeObjectTargetTable } from 'src/engine/utils/compute-object-target-table.util';
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { computeTwentyStandardApplicationAllFlatEntityMaps } from 'src/engine/workspace-manager/twenty-standard-application/utils/twenty-standard-application-all-flat-entity-maps.constant';
@@ -333,25 +333,39 @@ export class AddSupporterRelationCommand extends ProvisionedWorkspaceCommandRunn
       );
     }
 
-    const tableName = computeTableName(
-      supporterFlatObjectMetadata.nameSingular,
-      false,
-    );
+    const tableName = computeObjectTargetTable(supporterFlatObjectMetadata);
     const qualifiedTableName = `${quoteIdentifier(getWorkspaceSchemaName(workspaceId))}.${quoteIdentifier(tableName)}`;
     const workspaceMemberColumnName =
       computeMorphOrRelationFieldJoinColumnName({ name: 'workspaceMember' });
+
+    const flatObjectMetadataById = new Map(
+      Object.values(flatObjectMetadataMaps.byUniversalIdentifier)
+        .filter(isDefined)
+        .map((flatObjectMetadata) => [flatObjectMetadata.id, flatObjectMetadata]),
+    );
+    const workspaceMemberTableName = computeObjectTargetTable({
+      nameSingular: 'workspaceMember',
+      applicationUniversalIdentifier:
+        supporterFlatObjectMetadata.applicationUniversalIdentifier,
+    });
+    const qualifiedWorkspaceMemberTableName = `${quoteIdentifier(getWorkspaceSchemaName(workspaceId))}.${quoteIdentifier(workspaceMemberTableName)}`;
 
     for (const legacySupporter of legacySupporters) {
       const targetField = targetFieldByObjectMetadataId.get(
         legacySupporter.objectMetadataId,
       );
+      const targetObjectMetadata = flatObjectMetadataById.get(
+        legacySupporter.objectMetadataId,
+      );
 
-      if (!isDefined(targetField)) {
+      if (!isDefined(targetField) || !isDefined(targetObjectMetadata)) {
         continue;
       }
 
+      const qualifiedTargetTableName = `${quoteIdentifier(getWorkspaceSchemaName(workspaceId))}.${quoteIdentifier(computeObjectTargetTable(targetObjectMetadata))}`;
+
       await dataSource.query(
-        `INSERT INTO ${qualifiedTableName} ("id", ${quoteIdentifier(workspaceMemberColumnName)}, ${quoteIdentifier(targetField.columnName)}) SELECT $1, $2, $3 WHERE NOT EXISTS (SELECT 1 FROM ${qualifiedTableName} WHERE ${quoteIdentifier(workspaceMemberColumnName)} = $2 AND ${quoteIdentifier(targetField.columnName)} = $3 AND "deletedAt" IS NULL)`,
+        `INSERT INTO ${qualifiedTableName} ("id", ${quoteIdentifier(workspaceMemberColumnName)}, ${quoteIdentifier(targetField.columnName)}) SELECT $1, $2, $3 WHERE EXISTS (SELECT 1 FROM ${qualifiedWorkspaceMemberTableName} WHERE "id" = $2) AND EXISTS (SELECT 1 FROM ${qualifiedTargetTableName} WHERE "id" = $3) AND NOT EXISTS (SELECT 1 FROM ${qualifiedTableName} WHERE ${quoteIdentifier(workspaceMemberColumnName)} = $2 AND ${quoteIdentifier(targetField.columnName)} = $3 AND "deletedAt" IS NULL)`,
         [
           legacySupporter.id,
           legacySupporter.workspaceMemberId,
