@@ -19,6 +19,8 @@ const buildObjectPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
   ...overrides,
 });
 
@@ -180,5 +182,103 @@ describe('isRecordFieldReadOnly', () => {
 
     expect(isReadOnlyWithRules([[FIELD_METADATA_ID]])).toBe(true);
     expect(isReadOnlyWithRules([[FIELD_METADATA_ID], []])).toBe(false);
+  });
+
+  it('should return false for the owner of a field restricted to its owner', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: true,
+        isOwnerOrSupporter: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('should return true for a field restricted to its owner on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: false,
+        isOwnerOrSupporter: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('should keep an own restricted field read-only for a supporter', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: false,
+        isOwnerOrSupporter: true,
+      }),
+    ).toBe(true);
+  });
+
+  it('should return false for a supporter of a field restricted to its owner and supporters', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerAndSupporterRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: false,
+        isOwnerOrSupporter: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('should return true for a field restricted to its owner and supporters on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerAndSupporterRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+        isOwner: false,
+        isOwnerOrSupporter: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('should return false for a field without restriction on a record of another member', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        isOwner: false,
+        isOwnerOrSupporter: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('should stay read-only when the viewer access is unknown', () => {
+    expect(
+      isRecordFieldReadOnly({
+        ...baseParams,
+        objectPermissionsByObjectMetadataId: {
+          [OBJECT_METADATA_ID]: buildObjectPermissions({
+            ownerRestrictedFields: [FIELD_METADATA_ID],
+          }),
+        },
+      }),
+    ).toBe(true);
   });
 });

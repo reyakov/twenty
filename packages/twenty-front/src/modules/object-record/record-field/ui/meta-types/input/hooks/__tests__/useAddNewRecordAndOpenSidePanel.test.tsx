@@ -41,6 +41,7 @@ jest.mock('@/object-record/hooks/useObjectPermissionsForObject', () => ({
     canDestroyAllRecords: true,
     unreadableFields: [],
     uneditableFields: [],
+    ownerRestrictedFields: [],
   }),
 }));
 jest.mock('@/object-metadata/hooks/useApolloCoreClient', () => ({

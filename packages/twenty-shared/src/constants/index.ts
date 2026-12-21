@@ -94,6 +94,7 @@ export { MUTATION_MAX_MERGE_RECORDS } from './MutationMaxMergeRecords';
 export { OBJECTS_WITH_CHANNEL_VISIBILITY_CONSTRAINTS } from './ObjectsWithChannelVisibilityConstraints';
 export { PAGE_LAYOUT_FILTER_FIELD_TYPES } from './PageLayoutFilterFieldTypes';
 export { PAGE_LAYOUT_FILTER_TYPES } from './PageLayoutFilterTypes';
+export { OWNER_FIELD_NAME_BY_STANDARD_OBJECT_NAME_SINGULAR } from './OwnerFieldNameByStandardObjectNameSingular';
 export { PARTNER_PATTERN } from './PartnerPattern';
 export { PermissionFlagType } from './PermissionFlagType';
 export { PERMISSION_FLAG_TYPE_BY_UNIVERSAL_IDENTIFIER } from './PermissionFlagTypeByUniversalIdentifier';

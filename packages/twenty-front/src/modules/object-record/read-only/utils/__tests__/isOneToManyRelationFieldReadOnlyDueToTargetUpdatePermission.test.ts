@@ -25,6 +25,8 @@ const buildObjectPermissions = (opts: {
   uneditableFields: Object.entries(opts.fieldRestrictions ?? {})
     .filter(([, { canUpdate }]) => canUpdate === false)
     .map(([fieldMetadataId]) => fieldMetadataId),
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
   rowLevelRecordsPermissions: null,
 });
 

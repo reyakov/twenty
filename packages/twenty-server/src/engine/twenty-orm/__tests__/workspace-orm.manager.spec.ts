@@ -1,7 +1,5 @@
 import { Test } from '@nestjs/testing';
 
-import { EnterprisePlanService } from 'src/engine/core-modules/enterprise/services/enterprise-plan.service';
-import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
@@ -29,14 +27,6 @@ describe('workspace context sharing enforcement', () => {
           },
           { provide: RecordPermissionsReadService, useValue: {} },
           {
-            provide: EnterprisePlanService,
-            useValue: { isValid: jest.fn().mockReturnValue(false) },
-          },
-          {
-            provide: TwentyConfigService,
-            useValue: { get: jest.fn().mockReturnValue(false) },
-          },
-          {
             provide: WorkspaceCacheService,
             useValue: {
               getOrRecompute: jest.fn().mockResolvedValue({
@@ -61,7 +51,7 @@ describe('workspace context sharing enforcement', () => {
       expect(context.authContext).toBe(authContext);
       expect(
         module.get(WorkspaceCacheService).getOrRecompute,
-      ).toHaveBeenCalledTimes(1);
+      ).toHaveBeenCalledTimes(lite ? 1 : 2);
       await module.close();
     },
   );

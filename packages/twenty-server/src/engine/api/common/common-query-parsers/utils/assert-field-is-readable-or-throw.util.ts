@@ -19,7 +19,15 @@ export const assertFieldIsReadableOrThrow = ({
   flatFieldMetadata: Pick<OrmFlatFieldMetadata, 'id' | 'name'>;
 }): void => {
   if (
-    recordReadRestrictions?.unreadableFieldMetadataIds.has(flatFieldMetadata.id)
+    recordReadRestrictions?.unreadableFieldMetadataIds.has(
+      flatFieldMetadata.id,
+    ) ||
+    recordReadRestrictions?.ownerRestrictedFieldMetadataIds.has(
+      flatFieldMetadata.id,
+    ) ||
+    recordReadRestrictions?.ownerAndSupporterRestrictedFieldMetadataIds.has(
+      flatFieldMetadata.id,
+    )
   ) {
     throw new PermissionsException(
       PermissionsExceptionMessage.PERMISSION_DENIED,

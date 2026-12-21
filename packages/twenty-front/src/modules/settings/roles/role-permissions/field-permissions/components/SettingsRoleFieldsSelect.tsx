@@ -1,10 +1,13 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
+import { SettingsRoleFieldRestrictionControl } from '@/settings/roles/role-permissions/field-permissions/components/SettingsRoleFieldRestrictionControl';
 import { type SettingsRoleFieldsSelectMode } from '@/settings/roles/role-permissions/field-permissions/types/SettingsRoleFieldsSelectMode';
 import { type SettingsRoleFieldsSelectState } from '@/settings/roles/role-permissions/field-permissions/types/SettingsRoleFieldsSelectState';
+import { type FieldRestriction } from '@/settings/roles/role-permissions/field-permissions/utils/getFieldPermissionWithAllowedChange';
 import { MultiSelectControl } from '@/ui/input/components/MultiSelectControl';
 import { SelectOptionIcon } from '@/ui/input/components/SelectOptionIcon';
 import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent';
 import { DropdownRoot } from '@/ui/layout/dropdown/components/DropdownRoot';
+import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { isNonEmptyArray } from '@sniptt/guards';
@@ -25,6 +28,16 @@ type SettingsRoleFieldsSelectProps = SettingsRoleFieldsSelectState & {
     fieldMetadataId: string;
     isAllowed: boolean;
   }) => void;
+  fieldRestrictionByFieldId?: Record<string, FieldRestriction | null>;
+  restrictableFieldIds?: ReadonlySet<string>;
+  onFieldRestrictionChange?: ({
+    fieldMetadataId,
+    restriction,
+  }: {
+    fieldMetadataId: string;
+    restriction: FieldRestriction | null;
+  }) => void;
+  restrictedFieldCount?: number;
 };
 
 export const SettingsRoleFieldsSelect = ({
@@ -35,6 +48,10 @@ export const SettingsRoleFieldsSelect = ({
   lockedReasonByFieldId,
   disabled,
   onFieldAllowedChange,
+  fieldRestrictionByFieldId = {},
+  restrictableFieldIds,
+  onFieldRestrictionChange,
+  restrictedFieldCount = 0,
 }: SettingsRoleFieldsSelectProps) => {
   const { t } = useLingui();
   const { getIcon } = useIcons();
@@ -82,26 +99,34 @@ export const SettingsRoleFieldsSelect = ({
       : undefined;
 
   const getControlText = () => {
-    if (allowedFieldCount === fieldCount) {
-      return t`All fields`;
+    const baseText = (() => {
+      if (allowedFieldCount === fieldCount) {
+        return t`All fields`;
+      }
+
+      if (allowedFieldCount === 0) {
+        return t`No fields`;
+      }
+
+      if (isDefined(singleRestrictedField)) {
+        return singleRestrictedField.label;
+      }
+
+      if (isDefined(singleAllowedField)) {
+        return singleAllowedField.label;
+      }
+
+      return plural(fieldCount, {
+        one: `${allowedFieldCount} of # field`,
+        other: `${allowedFieldCount} of # fields`,
+      });
+    })();
+
+    if (mode === 'read' && restrictedFieldCount > 0) {
+      return `${baseText} · ${t`${restrictedFieldCount} restricted`}`;
     }
 
-    if (allowedFieldCount === 0) {
-      return t`No fields`;
-    }
-
-    if (isDefined(singleRestrictedField)) {
-      return singleRestrictedField.label;
-    }
-
-    if (isDefined(singleAllowedField)) {
-      return singleAllowedField.label;
-    }
-
-    return plural(fieldCount, {
-      one: `${allowedFieldCount} of # field`,
-      other: `${allowedFieldCount} of # fields`,
-    });
+    return baseText;
   };
 
   const isControlShowingRestriction =
@@ -152,7 +177,7 @@ export const SettingsRoleFieldsSelect = ({
         {selectControl}
       </Dropdown.Trigger>
       <DropdownContent
-        width="var(--anchor-width)"
+        width={GenericDropdownContentWidth.ExtraExtraLarge}
         align="end"
         sideOffset={4}
         aria-label={mode === 'read' ? t`Fields to see` : t`Fields to edit`}
@@ -186,6 +211,37 @@ export const SettingsRoleFieldsSelect = ({
             <Dropdown.Section scrollable>
               {orderedMatchingFieldMetadataItems.map((field) => {
                 const lockedReason = lockedReasonByFieldId[field.id];
+                const fieldRestriction =
+                  fieldRestrictionByFieldId[field.id] ?? null;
+                const canChangeRestriction =
+                  mode === 'read' &&
+                  allowedFieldIds.includes(field.id) &&
+                  !isDefined(lockedReason) &&
+                  isDefined(onFieldRestrictionChange) &&
+                  (restrictableFieldIds?.has(field.id) ?? false);
+                const shouldShowUpdateBadge =
+                  mode === 'update' && isDefined(fieldRestriction);
+                const restrictionControl = canChangeRestriction ? (
+                  <SettingsRoleFieldRestrictionControl
+                    mode="read"
+                    fieldId={field.id}
+                    fieldLabel={field.label}
+                    restriction={fieldRestriction}
+                    onChange={(restriction) =>
+                      onFieldRestrictionChange?.({
+                        fieldMetadataId: field.id,
+                        restriction,
+                      })
+                    }
+                  />
+                ) : shouldShowUpdateBadge ? (
+                  <SettingsRoleFieldRestrictionControl
+                    mode="update"
+                    fieldId={field.id}
+                    fieldLabel={field.label}
+                    restriction={fieldRestriction}
+                  />
+                ) : undefined;
 
                 return (
                   <Dropdown.OptionItem
@@ -196,6 +252,12 @@ export const SettingsRoleFieldsSelect = ({
                       isDefined(lockedReason) ? t(lockedReason) : undefined
                     }
                     startIcon={<SelectOptionIcon Icon={getIcon(field.icon)} />}
+                    {...(isDefined(restrictionControl)
+                      ? {
+                          actions: restrictionControl,
+                          actionsVisibility: 'always' as const,
+                        }
+                      : {})}
                   >
                     {field.label}
                   </Dropdown.OptionItem>

@@ -27,45 +27,47 @@ type RoleDefinitionForRecordsPermissions = Pick<
   | 'canDestroyAllObjectRecords'
   | 'canCreateAllObjectRecords'
 > & {
-  isPermissionFlagGranted: (permissionFlag: PermissionFlagType) => boolean;
-  // an AI run scope leaves system objects readable unless it says otherwise
-  areSystemObjectsReadableByDefault?: boolean;
-  isPrincipalBaseAccessRole: boolean;
-  objectPermissions: Pick<
-    ObjectPermissionEntity,
-    | 'objectMetadataId'
-    | 'canCreateObjectRecords'
-    | 'canReadObjectRecords'
-    | 'canUpdateObjectRecords'
-    | 'canSoftDeleteObjectRecords'
-    | 'canDestroyObjectRecords'
-  >[];
-  fieldPermissions: Pick<
-    FieldPermissionEntity,
-    | 'objectMetadataId'
-    | 'fieldMetadataId'
-    | 'rowLevelPermissionRuleId'
-    | 'sourceFieldMetadataId'
-    | 'canReadFieldValue'
-    | 'canUpdateFieldValue'
-  >[];
-  rowLevelPermissionRules: Pick<
-    RowLevelPermissionRuleEntity,
-    | 'id'
-    | 'objectMetadataId'
-    | 'canCreateRecords'
-    | 'canReadRecords'
-    | 'canUpdateRecords'
-    | 'canSoftDeleteRecords'
-    | 'canDestroyRecords'
-  >[];
-  rowLevelPermissionPredicates: (RowLevelPermissionPredicate & {
-    rowLevelPermissionRuleId: string | null;
-  })[];
-  rowLevelPermissionPredicateGroups: (RowLevelPermissionPredicateGroup & {
-    rowLevelPermissionRuleId: string | null;
-  })[];
-};
+    isPermissionFlagGranted: (permissionFlag: PermissionFlagType) => boolean;
+    // an AI run scope leaves system objects readable unless it says otherwise
+    areSystemObjectsReadableByDefault?: boolean;
+    isPrincipalBaseAccessRole: boolean;
+    objectPermissions: Pick<
+      ObjectPermissionEntity,
+      | 'objectMetadataId'
+      | 'canCreateObjectRecords'
+      | 'canReadObjectRecords'
+      | 'canUpdateObjectRecords'
+      | 'canSoftDeleteObjectRecords'
+      | 'canDestroyObjectRecords'
+    >[];
+    fieldPermissions: Pick<
+      FieldPermissionEntity,
+      | 'objectMetadataId'
+      | 'fieldMetadataId'
+      | 'rowLevelPermissionRuleId'
+      | 'sourceFieldMetadataId'
+      | 'canReadFieldValue'
+      | 'canUpdateFieldValue'
+      | 'restrictFieldValueToOwner'
+      | 'restrictFieldValueToOwnerAndSupporter'
+    >[];
+    rowLevelPermissionRules: Pick<
+      RowLevelPermissionRuleEntity,
+      | 'id'
+      | 'objectMetadataId'
+      | 'canCreateRecords'
+      | 'canReadRecords'
+      | 'canUpdateRecords'
+      | 'canSoftDeleteRecords'
+      | 'canDestroyRecords'
+    >[];
+    rowLevelPermissionPredicates: (RowLevelPermissionPredicate & {
+      rowLevelPermissionRuleId: string | null;
+    })[];
+    rowLevelPermissionPredicateGroups: (RowLevelPermissionPredicateGroup & {
+      rowLevelPermissionRuleId: string | null;
+    })[];
+  };
 
 type ObjectRecordsAccess = {
   canCreate: boolean;
@@ -145,19 +147,28 @@ const resolveObjectRecordsAccess = ({
   };
 };
 
-const buildUnreadableAndUneditableFields = ({
+const buildRestrictedFields = ({
   objectMetadata,
   fieldPermissions,
   resolveMorphRelationPermissionFieldIds,
   isLabelIdentifierAlwaysReadable,
+  includeOwnerRestrictions,
 }: {
   objectMetadata: Pick<ObjectMetadataEntity, 'labelIdentifierFieldMetadataId'>;
   fieldPermissions: RoleDefinitionForRecordsPermissions['fieldPermissions'];
   resolveMorphRelationPermissionFieldIds: (fieldMetadataId: string) => string[];
   isLabelIdentifierAlwaysReadable: boolean;
-}): { unreadableFields: string[]; uneditableFields: string[] } => {
+  includeOwnerRestrictions: boolean;
+}): {
+  unreadableFields: string[];
+  uneditableFields: string[];
+  ownerRestrictedFields: string[];
+  ownerAndSupporterRestrictedFields: string[];
+} => {
   const unreadableFields = new Set<string>();
   const uneditableFields = new Set<string>();
+  const ownerRestrictedFields = new Set<string>();
+  const ownerAndSupporterRestrictedFields = new Set<string>();
 
   for (const fieldPermission of fieldPermissions) {
     const isUnreadable =
@@ -167,6 +178,19 @@ const buildUnreadableAndUneditableFields = ({
         fieldPermission.fieldMetadataId ===
           objectMetadata.labelIdentifierFieldMetadataId
       );
+
+    // The label identifier stays readable, otherwise a record could not be told apart from the others
+    const isRestrictionAllowed =
+      includeOwnerRestrictions &&
+      fieldPermission.fieldMetadataId !==
+        objectMetadata.labelIdentifierFieldMetadataId;
+    const isOwnerRestricted =
+      isRestrictionAllowed &&
+      fieldPermission.restrictFieldValueToOwner === true;
+    const isOwnerAndSupporterRestricted =
+      isRestrictionAllowed &&
+      !isOwnerRestricted &&
+      fieldPermission.restrictFieldValueToOwnerAndSupporter === true;
 
     for (const restrictedFieldId of resolveMorphRelationPermissionFieldIds(
       fieldPermission.fieldMetadataId,
@@ -178,18 +202,30 @@ const buildUnreadableAndUneditableFields = ({
       if (isUnreadable || fieldPermission.canUpdateFieldValue === false) {
         uneditableFields.add(restrictedFieldId);
       }
+
+      if (isOwnerRestricted) {
+        ownerRestrictedFields.add(restrictedFieldId);
+      }
+
+      if (isOwnerAndSupporterRestricted) {
+        ownerAndSupporterRestrictedFields.add(restrictedFieldId);
+      }
     }
   }
 
   return {
     unreadableFields: [...unreadableFields],
     uneditableFields: [...uneditableFields],
+    ownerRestrictedFields: [...ownerRestrictedFields],
+    ownerAndSupporterRestrictedFields: [...ownerAndSupporterRestrictedFields],
   };
 };
 
 const NO_FIELDS = {
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
   unreadableNestedFields: [],
 };
 
@@ -214,7 +250,11 @@ const buildObjectRecordsPermissions = ({
   objectRecordsAccess: ObjectRecordsAccess;
   objectFields: Pick<
     ObjectRecordsPermissions,
-    'unreadableFields' | 'uneditableFields' | 'unreadableNestedFields'
+    | 'unreadableFields'
+    | 'uneditableFields'
+    | 'ownerRestrictedFields'
+    | 'ownerAndSupporterRestrictedFields'
+    | 'unreadableNestedFields'
   >;
   rowLevelRecordsPermissions: RowLevelRecordsPermissions[];
 }): ObjectRecordsPermissions => ({
@@ -289,7 +329,7 @@ export const computeRoleRecordsPermissions = ({
         ),
         ...(isWorkflowObject
           ? NO_FIELDS
-          : buildUnreadableAndUneditableFields({
+          : buildRestrictedFields({
               objectMetadata,
               fieldPermissions: fieldPermissions.filter(
                 ({ rowLevelPermissionRuleId }) =>
@@ -297,6 +337,7 @@ export const computeRoleRecordsPermissions = ({
               ),
               resolveMorphRelationPermissionFieldIds,
               isLabelIdentifierAlwaysReadable: false,
+              includeOwnerRestrictions: false,
             })),
       }));
 
@@ -310,11 +351,12 @@ export const computeRoleRecordsPermissions = ({
       objectFields: isWorkflowObject
         ? NO_FIELDS
         : {
-            ...buildUnreadableAndUneditableFields({
+            ...buildRestrictedFields({
               objectMetadata,
               fieldPermissions: objectFieldPermissions,
               resolveMorphRelationPermissionFieldIds,
               isLabelIdentifierAlwaysReadable: true,
+              includeOwnerRestrictions: true,
             }),
             ...buildUnreadableNestedFields(objectFieldPermissions),
           },

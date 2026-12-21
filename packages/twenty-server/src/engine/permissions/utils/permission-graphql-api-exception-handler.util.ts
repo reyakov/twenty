@@ -17,7 +17,7 @@ export const permissionGraphqlApiExceptionHandler = (
   switch (error.code) {
     case PermissionsExceptionCode.PERMISSION_DENIED:
       throw new ForbiddenError(error.message, {
-        userFriendlyMessage: msg`User does not have permission.`,
+        userFriendlyMessage: error.userFriendlyMessage,
         subCode: error.code,
       });
     case PermissionsExceptionCode.NO_AUTHENTICATION_CONTEXT:
@@ -37,7 +37,6 @@ export const permissionGraphqlApiExceptionHandler = (
     case PermissionsExceptionCode.RECORD_NOT_EDITABLE:
     case PermissionsExceptionCode.DEFAULT_ROLE_CANNOT_BE_DELETED:
     case PermissionsExceptionCode.MEMBER_ROLE_CANNOT_BE_DELETED:
-    case PermissionsExceptionCode.CUSTOM_ROLES_NOT_ENTITLED:
     case PermissionsExceptionCode.CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT:
       throw new ForbiddenError(error);
     case PermissionsExceptionCode.INVALID_ARG:

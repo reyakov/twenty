@@ -2,6 +2,10 @@
 
 import { Injectable } from '@nestjs/common';
 
+import { isNonEmptyString } from '@sniptt/guards';
+
+import { msg } from '@lingui/core/macro';
+
 import {
   type ObjectRecordsOperationType,
   type RecordShareAccessLevel,
@@ -15,7 +19,9 @@ import {
 import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service';
 import { MetricsKeys } from 'src/engine/core-modules/metrics/types/metrics-keys.type';
 import { type PermissionsAuthContext } from 'src/engine/permissions/principal/types/permissions-auth-context.type';
+import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership/services/record-ownership.service';
 import { assertUpdatedColumnsAreEditableOrThrow } from 'src/engine/permissions/internal/field-access/utils/assert-updated-columns-are-editable-or-throw.util';
+import { assertRestrictedColumnsAreNotUpdatedOrThrow } from 'src/engine/permissions/internal/field-access/utils/assert-restricted-columns-are-not-updated-or-throw.util';
 import { isMainRoleRestrictedByRlsRule } from 'src/engine/permissions/internal/rls/utils/is-main-role-restricted-by-rls-rule.util';
 import { validateOperationIsPermittedOrThrow } from 'src/engine/permissions/internal/role/utils/validate-operation-is-permitted-or-throw.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
@@ -69,14 +75,17 @@ import {
 } from 'src/engine/permissions/permissions.exception';
 import { PermissionsMetadataMapsService } from 'src/engine/permissions/internal/combine/services/permissions-metadata-maps.service';
 import { type RecordPermissionsDTO } from 'src/engine/permissions/internal/record-permissions/dtos/record-permissions.dto';
-import { isNonEmptyString } from '@sniptt/guards';
+import { NO_SUPPORTED_RECORD_KEYS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { findAccessibleRecordIds } from 'src/engine/permissions/internal/combine/utils/find-accessible-record-ids.util';
 import { type PrivateRecordState } from 'src/engine/permissions/internal/private-record/types/private-record-state.type';
 import { type RecordShareGrant } from 'src/engine/permissions/internal/record-share/types/record-share-grant.type';
 import { buildRecordReadRestrictions } from 'src/engine/permissions/internal/role/utils/build-record-read-restrictions.util';
 import { findRelationTargetRecordIdsByObjectMetadataId } from 'src/engine/permissions/internal/rls/utils/find-relation-target-record-ids-by-object-metadata-id.util';
 import { validateRlsPredicatesForRecords } from 'src/engine/permissions/internal/rls/utils/validate-rls-predicates-for-records.util';
-import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
+import {
+  type RecordReadRestrictions,
+  type RestrictedFieldMetadataIds,
+} from 'src/engine/permissions/types/record-read-restrictions.type';
 
 type RecordOperationQuestion = {
   principals: PermissionsPrincipalsWithRolesContext;
@@ -106,6 +115,7 @@ export class RecordPermissionsReadService {
     private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
     private readonly accessGroupReadService: AccessGroupReadService,
     private readonly metricsService: MetricsService,
+    private readonly recordOwnershipService: RecordOwnershipService,
   ) {}
 
   async findRecordsActions({
@@ -352,6 +362,12 @@ export class RecordPermissionsReadService {
       throw new PermissionsException(
         PermissionsExceptionMessage.PERMISSION_DENIED,
         PermissionsExceptionCode.PERMISSION_DENIED,
+        {
+          userFriendlyMessage:
+            operationType === 'read'
+              ? msg`You do not have permission to read "${flatObjectMetadata.nameSingular}" records. Ask an administrator to grant it to your role.`
+              : msg`You do not have permission to change "${flatObjectMetadata.nameSingular}" records. Ask an administrator to grant it to your role.`,
+        },
       );
     }
 
@@ -594,6 +610,57 @@ export class RecordPermissionsReadService {
         objectMetadataId,
         operationType: 'update',
       });
+
+    const restrictedFieldMetadataIds: RestrictedFieldMetadataIds = {
+      ownerRestrictedFieldMetadataIds: new Set(
+        getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps })
+          .objects[objectMetadataId]?.ownerRestrictedFields ?? [],
+      ),
+      ownerAndSupporterRestrictedFieldMetadataIds: new Set(
+        getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps })
+          .objects[objectMetadataId]?.ownerAndSupporterRestrictedFields ?? [],
+      ),
+    };
+    const currentWorkspaceMemberId =
+      principals.mainPrincipal.type === 'workspaceMember'
+        ? principals.mainPrincipal.workspaceMemberId
+        : undefined;
+    const isFieldRestricted =
+      restrictedFieldMetadataIds.ownerRestrictedFieldMetadataIds.size > 0 ||
+      restrictedFieldMetadataIds.ownerAndSupporterRestrictedFieldMetadataIds
+        .size > 0;
+    const [ownerFieldMetadataIdByObjectMetadataId, supportedRecordKeys] =
+      isFieldRestricted
+        ? await Promise.all([
+            this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
+              { workspaceId: principals.workspaceId },
+            ),
+            this.recordOwnershipService.findSupportedRecordKeys({
+              workspaceId: principals.workspaceId,
+              workspaceMemberId: currentWorkspaceMemberId,
+              recordReferences: [
+                {
+                  objectMetadataId,
+                  recordIds: updates.map(
+                    ({ rawRecordBefore }) => rawRecordBefore.id,
+                  ),
+                },
+              ],
+            }),
+          ])
+        : [{}, NO_SUPPORTED_RECORD_KEYS];
+
+    assertRestrictedColumnsAreNotUpdatedOrThrow({
+      updates,
+      flatObjectMetadata,
+      flatObjectMetadataMaps: metadataMaps.flatObjectMetadataMaps,
+      flatFieldMetadataMaps: metadataMaps.flatFieldMetadataMaps,
+      ...restrictedFieldMetadataIds,
+      ownerFieldMetadataIdByObjectMetadataId,
+      supportedRecordKeys,
+      formatRecords,
+      currentWorkspaceMemberId,
+    });
 
     await this.assertRelationTargetRecordsReadableOrThrow({
       principals,

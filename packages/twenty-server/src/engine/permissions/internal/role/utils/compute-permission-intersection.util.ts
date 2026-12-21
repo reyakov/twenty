@@ -8,6 +8,7 @@ import {
 } from 'twenty-shared/utils';
 
 import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/internal/constants/no-role-records-permissions.constant';
+import { mergeRestrictedFieldsAcrossRoles } from 'src/engine/permissions/internal/role/utils/merge-restricted-fields-across-roles.util';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
 
 const unionFields = ({
@@ -59,6 +60,10 @@ const intersectObjectRecordsPermissions = (
     uneditableFields: unionFields({
       objectRecordsPermissionsPerRole,
       inaccessibleFieldsKey: 'uneditableFields',
+    }),
+    ...mergeRestrictedFieldsAcrossRoles({
+      objectRecordsPermissionsPerRole,
+      isStrictestKept: true,
     }),
   };
 

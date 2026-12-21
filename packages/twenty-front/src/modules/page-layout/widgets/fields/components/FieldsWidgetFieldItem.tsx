@@ -1,6 +1,7 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { formatFieldMetadataItemAsColumnDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsColumnDefinition';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import {
   FieldContext,
@@ -41,6 +42,11 @@ export const FieldsWidgetFieldItem = ({
   instanceId,
   onMouseEnter,
 }: FieldsWidgetFieldItemProps) => {
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
+
   const fieldDefinition = formatFieldMetadataItemAsColumnDefinition({
     field: fieldMetadataItem,
     position: globalIndex,
@@ -71,6 +77,9 @@ export const FieldsWidgetFieldItem = ({
             fieldMetadataItem,
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
+            isOwner,
+
+            isOwnerOrSupporter,
           }),
         onMouseEnter,
         anchorId: `${getRecordFieldInputInstanceId({

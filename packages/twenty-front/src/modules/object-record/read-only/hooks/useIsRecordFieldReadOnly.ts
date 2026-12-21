@@ -3,6 +3,7 @@ import { formatFieldMetadataItemAsFieldDefinition } from '@/object-metadata/util
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { useIsRecordReadOnly } from '@/object-record/read-only/hooks/useIsRecordReadOnly';
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
+import { useRecordOwnerAccess } from '@/record-ownership/hooks/useRecordOwnerAccess';
 import { useMemo } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -43,6 +44,11 @@ export const useIsRecordFieldReadOnly = ({
     objectMetadataId,
   });
 
+  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+    recordId,
+    objectMetadataItem,
+  });
+
   if (!isDefined(fieldMetadataItem)) {
     return false;
   }
@@ -53,5 +59,7 @@ export const useIsRecordFieldReadOnly = ({
     fieldMetadataItem,
     fieldDefinition,
     objectPermissionsByObjectMetadataId,
+    isOwner,
+    isOwnerOrSupporter,
   });
 };

@@ -7,15 +7,24 @@ import { type ObjectRecord } from 'twenty-shared/types';
 import { isDefined, isNonEmptyArray, isPlainObject } from 'twenty-shared/utils';
 import { In } from 'typeorm';
 
+import { addRecordAccessColumnsToSelect } from 'src/engine/api/common/common-query-runners/utils/add-record-access-columns-to-select.util';
+import { type CommonSelection } from 'src/engine/api/common/types/common-selection.type';
+import { maskRestrictedFields } from 'src/engine/api/common/utils/mask-restricted-fields.util';
 import { isSystemAuthContext } from 'src/engine/core-modules/auth/guards/is-system-auth-context.guard';
+import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership/services/record-ownership.service';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import { NO_SUPPORTED_RECORD_KEYS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
-import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
+import {
+  type RecordReadRestrictions,
+  type RestrictedFieldMetadataIds,
+} from 'src/engine/permissions/types/record-read-restrictions.type';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildIsTimelineActivitySourceRecordReadable } from 'src/engine/permissions/internal/timeline-activity/utils/build-is-timeline-activity-source-record-readable.util';
@@ -32,7 +41,99 @@ export class RecordValuePermissionsReadService {
     private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
     private readonly recordPermissionsReadService: RecordPermissionsReadService,
     private readonly workspaceOrmManager: WorkspaceOrmManager,
+    private readonly recordOwnershipService: RecordOwnershipService,
   ) {}
+
+  async addRecordAccessColumnsToSelection<TSelection extends CommonSelection>({
+    selection,
+    flatObjectMetadata,
+    recordReadRestrictions,
+    workspaceId,
+    flatObjectMetadataMaps,
+    flatFieldMetadataMaps,
+  }: {
+    selection: TSelection;
+    flatObjectMetadata: FlatObjectMetadata;
+    recordReadRestrictions: RestrictedFieldMetadataIds;
+    workspaceId: string;
+    flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
+    flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+  }): Promise<TSelection> {
+    if (
+      recordReadRestrictions.ownerRestrictedFieldMetadataIds.size === 0 &&
+      recordReadRestrictions.ownerAndSupporterRestrictedFieldMetadataIds
+        .size === 0
+    ) {
+      return selection;
+    }
+
+    return addRecordAccessColumnsToSelect({
+      selection,
+      flatObjectMetadata,
+      recordReadRestrictions,
+      ownerFieldMetadataIdByObjectMetadataId:
+        await this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
+          { workspaceId },
+        ),
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+    });
+  }
+
+  async omitRestrictedValuesFromRecords({
+    records,
+    flatObjectMetadata,
+    selection,
+    flatObjectMetadataMaps,
+    flatFieldMetadataMaps,
+    authContext,
+    recordReadRestrictions,
+  }: {
+    records: ObjectRecord[];
+    flatObjectMetadata: FlatObjectMetadata;
+    selection: CommonSelection;
+    flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
+    flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+    authContext: WorkspaceAuthContext;
+    recordReadRestrictions: RecordReadRestrictions;
+  }): Promise<void> {
+    const {
+      ownerRestrictedFieldMetadataIds,
+      ownerAndSupporterRestrictedFieldMetadataIds,
+    } = recordReadRestrictions;
+
+    if (
+      ownerRestrictedFieldMetadataIds.size === 0 &&
+      ownerAndSupporterRestrictedFieldMetadataIds.size === 0
+    ) {
+      return;
+    }
+
+    const currentWorkspaceMemberId = isUserAuthContext(authContext)
+      ? authContext.workspaceMemberId
+      : undefined;
+
+    await maskRestrictedFields({
+      records,
+      flatObjectMetadata,
+      selection,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+      ownerRestrictedFieldMetadataIds,
+      ownerAndSupporterRestrictedFieldMetadataIds,
+      ownerFieldMetadataIdByObjectMetadataId:
+        await this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
+          { workspaceId: authContext.workspace.id },
+        ),
+      findSupportedRecordKeys: (objectMetadataId, recordIds) =>
+        this.recordOwnershipService.findSupportedRecordKeys({
+          workspaceId: authContext.workspace.id,
+          workspaceMemberId: currentWorkspaceMemberId,
+          recordReferences: [{ objectMetadataId, recordIds }],
+        }),
+      currentWorkspaceMemberId,
+    });
+  }
 
   async omitUnreadableValuesFromRecords({
     findRecordsOfObject,

@@ -17,6 +17,7 @@ import { UpdateWorkflowBuildingSkillBuildWithStatedDefaultsCommand } from 'src/d
 import { CopyRemainingPageLayoutWidgetRulesToConditionalAvailabilityCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-workspace-command-1797027348504-copy-remaining-page-layout-widget-rules-to-conditional-availability.command';
 import { UpdateWorkflowBuildingSkillToolNamesCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-workspace-command-1797031747989-update-workflow-building-skill-tool-names.command';
 import { SwitchRemainingWorkspacesToChatAccessRulesCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-workspace-command-1797087157000-switch-remaining-workspaces-to-chat-access-rules.command';
+import { MoveSupportersToRecordSupportersCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-workspace-command-1797477724518-move-supporters-to-record-supporters.command';
 import { AgentChatRecordTargetsPathService } from 'src/database/commands/upgrade-version-command/2-72/services/agent-chat-record-targets-path.service';
 import { AgentChatShareToParticipantService } from 'src/database/commands/upgrade-version-command/2-72/services/agent-chat-share-to-participant.service';
 import { InboxThreadModule } from 'src/engine/metadata-modules/ai/ai-chat/inbox-thread.module';
@@ -27,6 +28,7 @@ import { UpdateRolesSkillSetToolNamesCommand } from 'src/database/commands/upgra
 import { UpdateWorkflowBuildingSkillLifecycleToolsCommand } from 'src/database/commands/upgrade-version-command/2-72/2-72-workspace-command-1797072725002-update-workflow-building-skill-lifecycle-tools.command';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { FeatureFlagModule } from 'src/engine/core-modules/feature-flag/feature-flag.module';
+import { FieldMetadataModule } from 'src/engine/metadata-modules/field-metadata/field-metadata.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace-migration/workspace-migration.module';
 
@@ -41,6 +43,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     WorkspaceCacheModule,
     WorkspaceIteratorModule,
     WorkspaceMigrationModule,
+    FieldMetadataModule,
   ],
   providers: [
     SyncCallStandardObjectsCommand,
@@ -63,6 +66,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     AgentChatShareToParticipantService,
     UpdateRolesSkillSetToolNamesCommand,
     UpdateWorkflowBuildingSkillLifecycleToolsCommand,
+    MoveSupportersToRecordSupportersCommand,
   ],
 })
 export class V2_72_UpgradeVersionCommandModule {}

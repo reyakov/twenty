@@ -173,6 +173,8 @@ export const getCallRecordingWidgetStoryDecorator =
           canDestroyAllRecords: true,
           unreadableFields: [],
           uneditableFields: [],
+          ownerRestrictedFields: [],
+          ownerAndSupporterRestrictedFields: [],
         },
       ],
     });

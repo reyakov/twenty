@@ -4,9 +4,12 @@ import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import { currentWorkspaceMembersState } from '@/auth/states/currentWorkspaceMembersState';
 import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainContextStoreInstanceId';
 import { isMinimalMetadataReadyState } from '@/metadata-store/states/isMinimalMetadataReadyState';
 import { ApolloCoreClientContext } from '@/object-metadata/contexts/ApolloCoreClientContext';
+import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { PageLayoutContentProvider } from '@/page-layout/contexts/PageLayoutContentContext';
@@ -24,11 +27,20 @@ import { LayoutRenderingProvider } from '@/ui/layout/contexts/LayoutRenderingCon
 import { WorkspaceSurfaceContext } from '@/ui/layout/contexts/WorkspaceSurfaceContext';
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
 import { type ViewWithRelations } from '@/views/types/ViewWithRelations';
-import { StandardObjectNameSingular } from 'twenty-shared/types';
+import { type ReactNode } from 'react';
+import {
+  RelationOnDeleteAction,
+  RelationType,
+  StandardObjectNameSingular,
+} from 'twenty-shared/types';
+import { isDefined } from 'twenty-shared/utils';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import {
+  FieldMetadataType,
   PageLayoutTabLayoutMode,
   PageLayoutType,
+  RecordSupportersDocument,
+  SetRecordSupportersDocument,
   ViewType,
   WidgetConfigurationType,
   WidgetType,
@@ -37,6 +49,7 @@ import {
 import { ChipGeneratorsDecorator } from '~/testing/decorators/ChipGeneratorsDecorator';
 import { FileUploadDecorator } from '~/testing/decorators/FileUploadDecorator';
 import { getJestMetadataAndApolloMocksWrapper } from '~/testing/jest/getJestMetadataAndApolloMocksWrapper';
+import { mockedWorkspaceMemberData } from '~/testing/mock-data/users';
 import { getTestEnrichedObjectMetadataItemsMock } from '~/testing/utils/getTestEnrichedObjectMetadataItemsMock';
 import { getMockFieldMetadataItemOrThrow } from '~/testing/utils/getMockFieldMetadataItemOrThrow';
 import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectMetadataItemOrThrow';
@@ -256,9 +269,13 @@ const SIDE_PANEL_SURFACE_INSTANCE_ID = 'fields-widget-story-side-panel';
 const FieldsWidgetStoryRenderer = ({
   view,
   surfaceType = 'main',
+  Wrapper = JestMetadataAndApolloMocksWrapper,
+  objectMetadataItems = getTestEnrichedObjectMetadataItemsMock(),
 }: {
   view: ViewWithRelations;
   surfaceType?: 'main' | 'side-panel';
+  Wrapper?: (props: { children: ReactNode }) => ReactNode;
+  objectMetadataItems?: EnrichedObjectMetadataItem[];
 }) => {
   const widget = createFieldsWidget(FIELDS_VIEW_ID);
 
@@ -267,10 +284,7 @@ const FieldsWidgetStoryRenderer = ({
     companyObjectMetadataItem.id,
   );
 
-  setTestObjectMetadataItemsInMetadataStore(
-    jotaiStore,
-    getTestEnrichedObjectMetadataItemsMock(),
-  );
+  setTestObjectMetadataItemsInMetadataStore(jotaiStore, objectMetadataItems);
   jotaiStore.set(isMinimalMetadataReadyState.atom, true);
   setTestViewsInMetadataStore(jotaiStore, [view]);
   jotaiStore.set(
@@ -289,7 +303,7 @@ const FieldsWidgetStoryRenderer = ({
 
   return (
     <div style={{ width: '400px', padding: '20px' }}>
-      <JestMetadataAndApolloMocksWrapper>
+      <Wrapper>
         <CoreClientProviderWrapper>
           <PageLayoutTestWrapper store={jotaiStore}>
             <LayoutRenderingProvider
@@ -329,7 +343,7 @@ const FieldsWidgetStoryRenderer = ({
             </LayoutRenderingProvider>
           </PageLayoutTestWrapper>
         </CoreClientProviderWrapper>
-      </JestMetadataAndApolloMocksWrapper>
+      </Wrapper>
     </div>
   );
 };
@@ -533,4 +547,243 @@ export const OpensEditModeInSidePanel: Story = {
     />
   ),
   play: openEditModeOnEmployees,
+};
+
+const OWNER_FIELD_METADATA_ID = 'fields-widget-story-owner-field';
+
+// The standard mock has no member relation, which is what names the owner of a record
+const getObjectMetadataItemsWithOwnerField =
+  (): EnrichedObjectMetadataItem[] => {
+    const objectMetadataItems = getTestEnrichedObjectMetadataItemsMock();
+    const workspaceMemberObjectMetadataItem = objectMetadataItems.find(
+      ({ nameSingular }) => nameSingular === 'workspaceMember',
+    );
+
+    if (!isDefined(workspaceMemberObjectMetadataItem)) {
+      throw new Error('workspaceMember is missing from the mock metadata');
+    }
+
+    const ownerField: FieldMetadataItem = {
+      ...employeesField,
+      id: OWNER_FIELD_METADATA_ID,
+      universalIdentifier: OWNER_FIELD_METADATA_ID,
+      type: FieldMetadataType.RELATION,
+      name: 'accountOwner',
+      label: 'Account Owner',
+      icon: 'IconUser',
+      settings: {
+        onDelete: RelationOnDeleteAction.SET_NULL,
+        relationType: RelationType.MANY_TO_ONE,
+        joinColumnName: 'accountOwnerId',
+      },
+      relation: {
+        type: RelationType.MANY_TO_ONE,
+        sourceFieldMetadata: {
+          id: OWNER_FIELD_METADATA_ID,
+          name: 'accountOwner',
+        },
+        targetFieldMetadata: {
+          id: `${OWNER_FIELD_METADATA_ID}-target`,
+          name: 'ownedCompanies',
+        },
+        sourceObjectMetadata: {
+          id: companyObjectMetadataItem.id,
+          nameSingular: companyObjectMetadataItem.nameSingular,
+          namePlural: companyObjectMetadataItem.namePlural,
+        },
+        targetObjectMetadata: {
+          id: workspaceMemberObjectMetadataItem.id,
+          nameSingular: workspaceMemberObjectMetadataItem.nameSingular,
+          namePlural: workspaceMemberObjectMetadataItem.namePlural,
+        },
+      },
+    };
+
+    return objectMetadataItems.map((objectMetadataItem) =>
+      objectMetadataItem.id === companyObjectMetadataItem.id
+        ? {
+            ...objectMetadataItem,
+            fields: [...objectMetadataItem.fields, ownerField],
+          }
+        : objectMetadataItem,
+    );
+  };
+
+const ownerThenSupportersView = () => {
+  const contactInfoFields = [
+    createViewField('vf-name', nameField.id, 0, 'group-contact-info'),
+    createViewField(
+      'vf-owner',
+      OWNER_FIELD_METADATA_ID,
+      1,
+      'group-contact-info',
+    ),
+    createViewField('vf-employees', employeesField.id, 2, 'group-contact-info'),
+  ];
+
+  return createView({
+    viewFields: contactInfoFields,
+    viewFieldGroups: [
+      createViewFieldGroup(
+        'group-contact-info',
+        'Contact Info',
+        0,
+        contactInfoFields,
+      ),
+    ],
+  });
+};
+const RECORD_SUPPORTER_IDS = [
+  '20202020-8b1e-4a0f-9d2b-000000000001',
+  '20202020-8b1e-4a0f-9d2b-000000000002',
+];
+const OTHER_WORKSPACE_MEMBER_ID = '20202020-8b1e-4a0f-9d2b-000000000003';
+
+const recordSupportersStoryMembers = [
+  {
+    ...mockedWorkspaceMemberData,
+    id: RECORD_SUPPORTER_IDS[0],
+    name: { firstName: 'Jane', lastName: 'Cooper' },
+    userEmail: 'jane.cooper@example.com',
+  },
+  {
+    ...mockedWorkspaceMemberData,
+    id: RECORD_SUPPORTER_IDS[1],
+    name: { firstName: 'John', lastName: 'Reynolds' },
+    userEmail: 'john.reynolds@example.com',
+  },
+  {
+    ...mockedWorkspaceMemberData,
+    id: OTHER_WORKSPACE_MEMBER_ID,
+    name: { firstName: 'Paul', lastName: 'Walker' },
+    userEmail: 'paul.walker@example.com',
+  },
+];
+
+const getRecordSupportersWrapper = ({
+  workspaceMemberIds,
+  canSet,
+}: {
+  workspaceMemberIds: string[];
+  canSet: boolean;
+}) =>
+  getJestMetadataAndApolloMocksWrapper({
+    apolloMocks: [
+      {
+        request: {
+          query: RecordSupportersDocument,
+          variables: {
+            objectMetadataId: companyObjectMetadataItem.id,
+            recordId: TEST_RECORD_ID,
+          },
+        },
+        result: {
+          data: {
+            recordSupporters: {
+              __typename: 'RecordSupporters',
+              workspaceMemberIds,
+              canSet,
+            },
+          },
+        },
+      },
+      {
+        request: {
+          query: SetRecordSupportersDocument,
+          variables: {
+            objectMetadataId: companyObjectMetadataItem.id,
+            recordId: TEST_RECORD_ID,
+            workspaceMemberIds: [
+              ...RECORD_SUPPORTER_IDS,
+              OTHER_WORKSPACE_MEMBER_ID,
+            ],
+          },
+        },
+        result: {
+          data: {
+            setRecordSupporters: {
+              __typename: 'RecordSupporters',
+              workspaceMemberIds: [
+                ...RECORD_SUPPORTER_IDS,
+                OTHER_WORKSPACE_MEMBER_ID,
+              ],
+              canSet: true,
+            },
+          },
+        },
+        delay: 300,
+      },
+    ],
+    onInitializeJotaiStore: (store) => {
+      store.set(
+        currentWorkspaceMembersState.atom,
+        recordSupportersStoryMembers,
+      );
+    },
+  });
+
+export const WithRecordSupportersUnderOwner: Story = {
+  render: () => (
+    <FieldsWidgetStoryRenderer
+      view={ownerThenSupportersView()}
+      objectMetadataItems={getObjectMetadataItemsWithOwnerField()}
+      Wrapper={getRecordSupportersWrapper({
+        workspaceMemberIds: RECORD_SUPPORTER_IDS,
+        canSet: true,
+      })}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const ownerLabel = await canvas.findByText('Account Owner');
+    const supportersLabel = await canvas.findByText('Supporters');
+
+    expect(
+      ownerLabel.compareDocumentPosition(supportersLabel) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      supportersLabel.compareDocumentPosition(canvas.getByText('Employees')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(await canvas.findByText('Jane Cooper')).toBeVisible();
+    expect(canvas.getByText('John Reynolds')).toBeVisible();
+
+    await userEvent.click(canvas.getByText('Jane Cooper'));
+
+    const membersList = await within(document.body).findByRole('listbox', {
+      name: 'Members',
+    });
+
+    await userEvent.click(
+      within(membersList).getByRole('option', { name: /Paul Walker/ }),
+    );
+
+    expect(await canvas.findByText('Paul Walker')).toBeVisible();
+  },
+};
+
+export const WithoutRecordSupporters: Story = {
+  render: () => (
+    <FieldsWidgetStoryRenderer
+      view={singleGroupView()}
+      Wrapper={getRecordSupportersWrapper({
+        workspaceMemberIds: [],
+        canSet: true,
+      })}
+    />
+  ),
+};
+
+export const WithoutRecordSupportersAccess: Story = {
+  render: () => (
+    <FieldsWidgetStoryRenderer
+      view={singleGroupView()}
+      Wrapper={getRecordSupportersWrapper({
+        workspaceMemberIds: RECORD_SUPPORTER_IDS,
+        canSet: false,
+      })}
+    />
+  ),
 };

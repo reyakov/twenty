@@ -23,6 +23,8 @@ const objectPermissionsByObjectMetadataId = {
     canDestroyAllRecords: true,
     unreadableFields: [],
     uneditableFields: [],
+    ownerRestrictedFields: [],
+    ownerAndSupporterRestrictedFields: [],
     rowLevelRecordsPermissions: null,
   },
 };

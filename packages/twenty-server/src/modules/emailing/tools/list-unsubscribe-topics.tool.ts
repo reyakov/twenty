@@ -1,7 +1,6 @@
 import { ToolCategory } from 'twenty-shared/ai';
 import { z } from 'zod';
 
-import { EmailGroupAccessService } from 'src/engine/core-modules/emailing-domain/services/email-group-access.service';
 import { DefineTool } from 'src/engine/core-modules/tool-provider/decorators/define-tool.decorator';
 import { BaseTool } from 'src/engine/core-modules/tool-provider/interfaces/base-tool.interface';
 import { type ToolExecuteArgs } from 'src/engine/core-modules/tool-provider/types/tool-execute-args.type';
@@ -28,7 +27,6 @@ export class ListUnsubscribeTopicsTool extends BaseTool<
 
   constructor(
     private readonly unsubscribeTopicService: UnsubscribeTopicService,
-    private readonly emailGroupAccessService: EmailGroupAccessService,
   ) {
     super();
   }
@@ -38,8 +36,6 @@ export class ListUnsubscribeTopicsTool extends BaseTool<
   }: ToolExecuteArgs<
     typeof listUnsubscribeTopicsInputSchema
   >): Promise<ToolOutput> {
-    this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
-
     const unsubscribeTopics =
       await this.unsubscribeTopicService.getUnsubscribeTopics(workspaceId);
 

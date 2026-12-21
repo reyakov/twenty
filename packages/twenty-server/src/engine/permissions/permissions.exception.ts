@@ -34,7 +34,6 @@ export enum PermissionsExceptionCode {
   RECORD_NOT_EDITABLE = 'RECORD_NOT_EDITABLE',
   DEFAULT_ROLE_CANNOT_BE_DELETED = 'DEFAULT_ROLE_CANNOT_BE_DELETED',
   MEMBER_ROLE_CANNOT_BE_DELETED = 'MEMBER_ROLE_CANNOT_BE_DELETED',
-  CUSTOM_ROLES_NOT_ENTITLED = 'CUSTOM_ROLES_NOT_ENTITLED',
   NO_PERMISSIONS_FOUND_IN_DATASOURCE = 'NO_PERMISSIONS_FOUND_IN_DATASOURCE',
   CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT = 'CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT',
   METHOD_NOT_ALLOWED = 'METHOD_NOT_ALLOWED',
@@ -70,7 +69,7 @@ const getPermissionsExceptionUserFriendlyMessage = (
 ) => {
   switch (code) {
     case PermissionsExceptionCode.PERMISSION_DENIED:
-      return msg`You do not have permission to perform this action.`;
+      return msg`User does not have permission.`;
     case PermissionsExceptionCode.ADMIN_ROLE_NOT_FOUND:
       return msg`Admin role not found.`;
     case PermissionsExceptionCode.USER_WORKSPACE_NOT_FOUND:
@@ -125,8 +124,6 @@ const getPermissionsExceptionUserFriendlyMessage = (
       return msg`The default role cannot be deleted.`;
     case PermissionsExceptionCode.MEMBER_ROLE_CANNOT_BE_DELETED:
       return msg`The Member role cannot be deleted.`;
-    case PermissionsExceptionCode.CUSTOM_ROLES_NOT_ENTITLED:
-      return msg`Custom roles are part of the Organization plan.`;
     case PermissionsExceptionCode.NO_PERMISSIONS_FOUND_IN_DATASOURCE:
       return msg`No permissions found in datasource.`;
     case PermissionsExceptionCode.CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT:

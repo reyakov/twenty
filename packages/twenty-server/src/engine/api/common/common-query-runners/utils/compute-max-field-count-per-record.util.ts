@@ -16,7 +16,7 @@ export const computeMaxFieldCountPerRecord = ({
   flatFieldMetadataMaps,
   recordLimitPerOneToManyRelation,
 }: {
-  selection: Pick<CommonSelection, 'columns' | 'relations'>;
+  selection: Pick<CommonSelection, 'columns' | 'accessColumns' | 'relations'>;
   flatObjectMetadata: FlatObjectMetadata;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
@@ -53,5 +53,6 @@ export const computeMaxFieldCountPerRecord = ({
           })
       );
     },
-    Object.keys(selection.columns).length,
+    Object.keys(selection.columns).length +
+      Object.keys(selection.accessColumns ?? {}).length,
   );

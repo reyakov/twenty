@@ -18,12 +18,15 @@ export const buildColumnsToSelect = ({
   flatObjectMetadataMaps,
   flatFieldMetadataMaps,
 }: {
-  selection: Pick<CommonSelection, 'columns' | 'relations'>;
+  selection: Pick<CommonSelection, 'columns' | 'accessColumns' | 'relations'>;
   flatObjectMetadata: FlatObjectMetadata;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
 }): Record<string, boolean> => {
-  const fieldsToSelect: Record<string, boolean> = { ...selection.columns };
+  const fieldsToSelect: Record<string, boolean> = {
+    ...selection.columns,
+    ...selection.accessColumns,
+  };
 
   for (const columnName of getRequiredRelationColumns({
     relations: selection.relations,

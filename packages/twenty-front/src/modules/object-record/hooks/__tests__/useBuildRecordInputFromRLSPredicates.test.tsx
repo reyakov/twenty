@@ -93,6 +93,8 @@ const mockCreateRuleWith = (predicates: RowLevelPermissionPredicate[]) => {
     canDestroyAllRecords: true,
     unreadableFields: [],
     uneditableFields: [],
+    ownerRestrictedFields: [],
+    ownerAndSupporterRestrictedFields: [],
     rowLevelRecordsPermissions: [
       {
         ruleId: 'create-rule',

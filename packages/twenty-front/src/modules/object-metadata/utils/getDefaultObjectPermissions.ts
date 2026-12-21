@@ -9,4 +9,6 @@ export const getDefaultObjectPermissions = (): ObjectRecordsPermissions => ({
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
+  ownerAndSupporterRestrictedFields: [],
 });

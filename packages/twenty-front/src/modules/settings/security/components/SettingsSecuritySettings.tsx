@@ -2,7 +2,6 @@ import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { authProvidersState } from '@/client-config/states/authProvidersState';
 import { isClickHouseConfiguredState } from '@/client-config/states/isClickHouseConfiguredState';
 import { isMultiWorkspaceEnabledState } from '@/client-config/states/isMultiWorkspaceEnabledState';
-import { SettingsEnterpriseFeatureGateCard } from '@/settings/components/SettingsEnterpriseFeatureGateCard';
 import { SettingsOptionCardContentButton } from '@/settings/components/SettingsOptions/SettingsOptionCardContentButton';
 import { SettingsOptionCardContentCounter } from '@/settings/components/SettingsOptions/SettingsOptionCardContentCounter';
 import { SettingsRoleDefaultRole } from '@/settings/roles/components/SettingsRolesDefaultRole';
@@ -30,18 +29,13 @@ import { themeCssVariables } from 'twenty-ui/theme';
 import { useDebouncedCallback } from 'use-debounce';
 import { EVENT_LOG_RETENTION } from 'twenty-shared/constants';
 import { FeatureFlagKey } from 'twenty-shared/types';
-import {
-  BillingEntitlementKey,
-  UpdateWorkspaceDocument,
-} from '~/generated-metadata/graphql';
-import { OrganizationAdornment } from '@/settings/enterprise/components/OrganizationAdornment';
+import { UpdateWorkspaceDocument } from '~/generated-metadata/graphql';
 
 import { getToastOptionsFromError } from '@/error-handler/utils/getToastOptionsFromError';
 import { SettingsSectionAnchor } from '@/settings/components/SettingsSectionAnchor';
 import { SETTINGS_GENERAL_PAGE } from '@/settings/workspace/constants/SettingsGeneralPage';
 import { SETTINGS_GENERAL_SECTION_IDS } from '@/settings/workspace/constants/SettingsGeneralSectionIds';
 import { SETTINGS_GENERAL_TABS } from '@/settings/workspace/constants/SettingsGeneralTabs';
-import { checkIfBillingEntitlementIsEnabledOnWorkspace } from '@/workspace/utils/checkIfBillingEntitlementIsEnabledOnWorkspace';
 
 const StyledContainer = styled.div`
   width: 100%;
@@ -50,7 +44,7 @@ const StyledContainer = styled.div`
 const StyledMainContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${themeCssVariables.spacing[8]};
+  gap: ${themeCssVariables.spacing[10]};
   min-height: 200px;
 `;
 
@@ -157,18 +151,9 @@ export const SettingsSecuritySettings = () => {
     !hasDirectAuthEnabled &&
     hasBypassProviderAvailable;
 
-  const hasAuditLogsEntitlement = checkIfBillingEntitlementIsEnabledOnWorkspace(
-    BillingEntitlementKey.AUDIT_LOGS,
-    currentWorkspace,
-  );
-  const isEventLogsEnabled = hasAuditLogsEntitlement && isClickHouseConfigured;
+  const isEventLogsEnabled = isClickHouseConfigured;
   const minEventLogRetentionInDays = EVENT_LOG_RETENTION.minInDays;
   const maxEventLogRetentionInDays = EVENT_LOG_RETENTION.maxInDays;
-  const proPlanEventLogRetentionInHours = EVENT_LOG_RETENTION.proPlanInHours;
-  const hasSsoEntitlement = currentWorkspace?.billingEntitlements?.some(
-    (entitlement) =>
-      entitlement.key === BillingEntitlementKey.SSO && entitlement.value,
-  );
 
   return (
     <>
@@ -182,15 +167,8 @@ export const SettingsSecuritySettings = () => {
                   SECURITY_SECTIONS[SETTINGS_GENERAL_SECTION_IDS.SSO].label,
                 )}
                 description={t`Configure an SSO connection`}
-                actions={<OrganizationAdornment />}
               />
-              {hasSsoEntitlement ? (
-                <SettingsSsoIdentitiesProvidersListCard />
-              ) : (
-                <SettingsEnterpriseFeatureGateCard
-                  description={t`Upgrade to Organization to configure SSO.`}
-                />
-              )}
+              <SettingsSsoIdentitiesProvidersListCard />
             </Section.Root>
           </SettingsSectionAnchor>
         </StyledSectionContainer>
@@ -221,37 +199,30 @@ export const SettingsSecuritySettings = () => {
                   .label,
               )}
               description={t`Configure how long audit logs are retained`}
-              actions={<OrganizationAdornment />}
             />
-            {hasAuditLogsEntitlement ? (
-              <Card.Root>
-                {isEventLogsEnabled ? (
-                  <SettingsOptionCardContentCounter
-                    Icon={IconClockHour8}
-                    title={t`Log retention`}
-                    description={t`Number of days to retain logs (${minEventLogRetentionInDays}-${maxEventLogRetentionInDays} days)`}
-                    value={
-                      currentWorkspace?.eventLogRetentionDays ??
-                      EVENT_LOG_RETENTION.defaultInDays
-                    }
-                    onChange={handleEventLogRetentionDaysChange}
-                    minValue={minEventLogRetentionInDays}
-                    maxValue={maxEventLogRetentionInDays}
-                    showButtons={false}
-                  />
-                ) : (
-                  <SettingsOptionCardContentButton
-                    Icon={IconHistory}
-                    title={t`Audit Logs`}
-                    description={t`ClickHouse is required for audit logs. Contact your administrator.`}
-                  />
-                )}
-              </Card.Root>
-            ) : (
-              <SettingsEnterpriseFeatureGateCard
-                description={t`Logs are kept ${proPlanEventLogRetentionInHours} hours on your plan. Upgrade to customize retention.`}
-              />
-            )}
+            <Card.Root>
+              {isEventLogsEnabled ? (
+                <SettingsOptionCardContentCounter
+                  Icon={IconClockHour8}
+                  title={t`Log retention`}
+                  description={t`Number of days to retain logs (${minEventLogRetentionInDays}-${maxEventLogRetentionInDays} days)`}
+                  value={
+                    currentWorkspace?.eventLogRetentionDays ??
+                    EVENT_LOG_RETENTION.defaultInDays
+                  }
+                  onChange={handleEventLogRetentionDaysChange}
+                  minValue={minEventLogRetentionInDays}
+                  maxValue={maxEventLogRetentionInDays}
+                  showButtons={false}
+                />
+              ) : (
+                <SettingsOptionCardContentButton
+                  Icon={IconHistory}
+                  title={t`Audit Logs`}
+                  description={t`ClickHouse is required for audit logs. Contact your administrator.`}
+                />
+              )}
+            </Card.Root>
           </Section.Root>
         </SettingsSectionAnchor>
         <SettingsSectionAnchor
