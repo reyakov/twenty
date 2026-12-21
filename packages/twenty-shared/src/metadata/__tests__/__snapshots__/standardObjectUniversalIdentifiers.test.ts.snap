@@ -1469,6 +1469,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       "searchVector": {
         "universalIdentifier": "d043190d-3335-5463-b98d-eecbf7b41c65",
       },
+      "supporters": {
+        "universalIdentifier": "a5b0fda9-0506-5b70-a70d-a976024ca5cf",
+      },
       "taskTargets": {
         "universalIdentifier": "9d7b0087-7037-55dc-bb59-456064455694",
       },
@@ -3319,6 +3322,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       "searchVector": {
         "universalIdentifier": "0ad23e30-4fe2-5200-88e5-dd14a9e5438a",
       },
+      "supporters": {
+        "universalIdentifier": "56c0f3ed-fbda-53dc-80c1-0e0bc546a62a",
+      },
       "timelineActivities": {
         "universalIdentifier": "dd80c0fb-074a-5ca2-8596-dbb967f20155",
       },
@@ -3532,6 +3538,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       },
       "stage": {
         "universalIdentifier": "20202020-6f76-477d-8551-28cd65b2b4b9",
+      },
+      "supporters": {
+        "universalIdentifier": "e8ec66bf-0755-5359-9fce-31d220c526a2",
       },
       "taskTargets": {
         "universalIdentifier": "3e20f0e5-c0f5-5af4-8cac-02a65ecc4e86",
@@ -3761,6 +3770,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       },
       "searchVector": {
         "universalIdentifier": "efe6cbc6-1c6e-5a6e-91c9-17142d3bd947",
+      },
+      "supporters": {
+        "universalIdentifier": "7bcb151d-c3da-515a-b65f-9d2acded0e50",
       },
       "taskTargets": {
         "universalIdentifier": "ddea86e6-5766-5798-ac32-14fbab6089f6",
@@ -4017,6 +4029,63 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
     "universalIdentifier": "22c96608-d1b1-49a2-b328-3e738d61d82d",
     "views": {},
   },
+  "supporter": {
+    "fields": {
+      "createdAt": {
+        "universalIdentifier": "670e604c-3d7d-5bcb-bd6d-8c51fb4bef7e",
+      },
+      "createdBy": {
+        "universalIdentifier": "955f43d2-2783-5221-a0dc-db586d516524",
+      },
+      "deletedAt": {
+        "universalIdentifier": "844eae24-7d34-5d59-ae54-5fd948e0216d",
+      },
+      "id": {
+        "universalIdentifier": "01a3eaac-f97d-5e66-b386-cdbc1453aebf",
+      },
+      "position": {
+        "universalIdentifier": "b489e861-2170-5e41-8ccd-7e4d214c4827",
+      },
+      "searchVector": {
+        "universalIdentifier": "1fbd2a07-8fa8-56ae-bb45-d4464b302ad4",
+      },
+      "target": {
+        "universalIdentifier": "9a941b2e-0b55-4e2b-afcf-944e4a8a4248",
+      },
+      "targetCompany": {
+        "universalIdentifier": "de67656a-29a2-5af9-8ccd-a5193af2de1c",
+      },
+      "targetNote": {
+        "universalIdentifier": "5722042a-1b7b-5e79-922d-f37fe29d2cf1",
+      },
+      "targetOpportunity": {
+        "universalIdentifier": "4e0bad14-97da-5cf2-814d-78ce4f310295",
+      },
+      "targetPerson": {
+        "universalIdentifier": "77a50004-0f72-575f-a1aa-0264e5efa85b",
+      },
+      "targetTask": {
+        "universalIdentifier": "c161a7cb-4379-55d9-90d9-2ee049d43258",
+      },
+      "updatedAt": {
+        "universalIdentifier": "51598731-8ef1-5724-91ed-24e352128704",
+      },
+      "updatedBy": {
+        "universalIdentifier": "ea44f935-6126-561b-aede-92b211e471e8",
+      },
+      "workspaceMember": {
+        "universalIdentifier": "4c574cae-541b-5108-b770-0b80746566a3",
+      },
+    },
+    "indexes": {},
+    "morphIds": {
+      "targetMorphId": {
+        "morphId": "9a941b2e-0b55-4e2b-afcf-944e4a8a4248",
+      },
+    },
+    "universalIdentifier": "11ce40b0-6032-4880-b2d7-8c39e4a2bbfd",
+    "views": {},
+  },
   "task": {
     "fields": {
       "assignee": {
@@ -4051,6 +4120,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       },
       "status": {
         "universalIdentifier": "20202020-70bc-48f9-89c5-6aa730b151e0",
+      },
+      "supporters": {
+        "universalIdentifier": "78139bc2-59ae-5aa4-a124-dce613f30e3c",
       },
       "taskTargets": {
         "universalIdentifier": "20202020-de9c-4d0e-a452-713d4a3e5fc7",
@@ -4684,6 +4756,9 @@ exports[`STANDARD_OBJECTS universal identifiers should never change without an e
       },
       "searchVector": {
         "universalIdentifier": "48bb08bc-41e9-521d-8a84-b41e6a421c46",
+      },
+      "supportedRecords": {
+        "universalIdentifier": "59ecf92c-579a-5920-a83f-95929bd39b4e",
       },
       "timeFormat": {
         "universalIdentifier": "20202020-8acb-4cf8-a851-a6ed443c8d81",

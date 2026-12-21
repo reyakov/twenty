@@ -42,6 +42,7 @@ const buildWorkspaceMember = ({
   inboxMessageReactions: [],
   assignedInboxThreads: [],
   ownedOpportunities: [],
+  supportedRecords: [],
 });
 
 describe('buildFlatWorkspaceMemberMaps', () => {

@@ -132,6 +132,7 @@ const workspaceMember: FlatWorkspaceMember = {
   inboxMessageReactions: [],
   assignedInboxThreads: [],
   ownedOpportunities: [],
+  supportedRecords: [],
 };
 
 describe('buildWorkspaceAccessGroups', () => {

@@ -16,14 +16,10 @@ import { deleteOneRole } from 'test/integration/metadata/suites/role/utils/delet
 import { findRoles } from 'test/integration/metadata/suites/role/utils/find-roles.util';
 import { updateWorkspaceMemberRole } from 'test/integration/metadata/suites/role/utils/update-workspace-member-role.util';
 import { makeMetadataApiRequest } from 'test/integration/metadata/suites/utils/make-metadata-api-request.util';
-import { getCoreRepository } from 'test/integration/utils/get-core-repository.util';
 import { jestExpectToBeDefined } from 'test/utils/jest-expect-to-be-defined.util.test';
 
 import gql from 'graphql-tag';
-import { In } from 'typeorm';
 import { ErrorCode } from 'src/engine/core-modules/graphql/utils/graphql-errors.util';
-import { RecordSupporterEntity } from 'src/engine/core-modules/record-ownership/record-supporter.entity';
-import { SEED_APPLE_WORKSPACE_ID } from 'src/engine/workspace-manager/dev-seeder/core/constants/seeder-workspaces.constant';
 import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev-seeder/data/constants/workspace-member-data-seeds.constant';
 
 const { JONY, TIM } = WORKSPACE_MEMBER_DATA_SEED_IDS;
@@ -323,13 +319,12 @@ describe('owner-restricted field visibility', () => {
   });
 
   afterAll(async () => {
-    // The rows outlive their soft deleted records and would leak into other suites
-    await getCoreRepository(RecordSupporterEntity).delete({
-      workspaceId: SEED_APPLE_WORKSPACE_ID,
-      recordId: In(companyIds),
-    });
-
     for (const companyId of companyIds) {
+      await setRecordSupporters({
+        companyId,
+        workspaceMemberIds: [],
+      });
+
       await makeGraphqlApiRequest(
         deleteOneOperationFactory({
           objectMetadataSingularName: 'company',

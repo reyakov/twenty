@@ -1566,6 +1566,53 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       twentyStandardApplicationId,
       now,
     }),
+  supporter: ({
+    now,
+    workspaceId,
+    standardObjectMetadataRelatedEntityIds,
+    twentyStandardApplicationId,
+    dependencyFlatEntityMaps,
+  }: Omit<CreateStandardObjectArgs<'supporter'>, 'context' | 'objectName'>) =>
+    createStandardObjectFlatMetadata({
+      objectName: 'supporter',
+      dependencyFlatEntityMaps,
+      context: {
+        universalIdentifier: STANDARD_OBJECTS.supporter.universalIdentifier,
+        nameSingular: 'supporter',
+        namePlural: 'supporters',
+        labelSingular: i18nLabel(
+          msg({
+            message: `Supporter`,
+            context: 'objectMetadata.labelSingular',
+          }),
+        ),
+        labelPlural: i18nLabel(
+          msg({
+            message: `Supporters`,
+            context: 'objectMetadata.labelPlural',
+          }),
+        ),
+        description: i18nLabel(
+          msg({
+            message: `Links a workspace member as a supporter of a record`,
+            context: 'objectMetadata.description',
+          }),
+        ),
+        icon: 'IconUsers',
+        isSystem: true,
+        isSearchable: false,
+        isAuditLogged: true,
+        isUIEditable: false,
+        isUICreatable: false,
+        disabledObjectPermissionActions:
+          PLATFORM_WRITTEN_DISABLED_OBJECT_PERMISSION_ACTIONS,
+        labelIdentifierFieldMetadataName: 'id',
+      },
+      workspaceId,
+      standardObjectMetadataRelatedEntityIds,
+      twentyStandardApplicationId,
+      now,
+    }),
   shortLink: ({
     now,
     workspaceId,

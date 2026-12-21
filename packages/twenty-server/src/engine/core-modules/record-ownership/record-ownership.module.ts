@@ -17,7 +17,6 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
   providers: [
     RecordOwnerFieldMapsCacheService,
     RecordOwnershipService,
-    provideWorkspaceScopedRepository(RecordSupporterEntity),
     provideWorkspaceScopedRepository(RecordOwnerFieldEntity),
   ],
   exports: [RecordOwnershipService],

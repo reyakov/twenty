@@ -9,7 +9,9 @@ export type RecordSupportersPlacement = {
 };
 
 type PlacementGroup = Pick<FieldsWidgetGroup, 'id'> & {
-  fields: ReadonlyArray<{ fieldMetadataItem: Pick<FieldMetadataItem, 'id'> }>;
+  fields: ReadonlyArray<{
+    fieldMetadataItem: Pick<FieldMetadataItem, 'id' | 'name'>;
+  }>;
 };
 
 // The supporters row sits right under the owner row of the block that shows it
@@ -21,6 +23,17 @@ export const getRecordSupportersPlacement = ({
   ownerFieldMetadataId: string | undefined;
 }): RecordSupportersPlacement | undefined => {
   const groupsWithFields = groups.filter(({ fields }) => fields.length > 0);
+
+  if (
+    groupsWithFields.some(({ fields }) =>
+      fields.some(
+        ({ fieldMetadataItem }) => fieldMetadataItem.name === 'supporters',
+      ),
+    )
+  ) {
+    return undefined;
+  }
+
   const [firstGroup] = groupsWithFields;
 
   if (!isDefined(firstGroup)) {

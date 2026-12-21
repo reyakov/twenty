@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
 import { isNonEmptyString, isNull } from '@sniptt/guards';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   computeSupportedRecordKey,
   isDefined,
   isNonEmptyArray,
 } from 'twenty-shared/utils';
-import { In } from 'typeorm';
+import { type DataSource } from 'typeorm';
 
 import {
   type RecordOwnerFieldDTO,
@@ -16,7 +18,6 @@ import {
   RecordOwnershipException,
   RecordOwnershipExceptionCode,
 } from 'src/engine/core-modules/record-ownership/record-ownership.exception';
-import { RecordSupporterEntity } from 'src/engine/core-modules/record-ownership/record-supporter.entity';
 import {
   findRecordOwnerCandidateFieldMetadatas,
   resolveRecordOwnerFieldMetadata,
@@ -25,8 +26,11 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
+import { computeMorphOrRelationFieldJoinColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-morph-or-relation-field-join-column-name.util';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { type WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
+import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
+import { computeTableName } from 'src/engine/utils/compute-table-name.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 export type OwnerFieldResolutionContext = {
@@ -35,12 +39,15 @@ export type OwnerFieldResolutionContext = {
   ownerFieldMetadataIdByObjectMetadataId: Record<string, string>;
 };
 
-// Must not depend on the workspace ORM manager: the permission checks of every query read from here
+const quoteIdentifier = (identifier: string): string =>
+  `"${identifier.replace(/"/g, '""')}"`;
+
+// Supporter storage reads the standard supporter object table directly, so permission checks never recurse into the workspace ORM
 @Injectable()
 export class RecordOwnershipService {
   constructor(
-    @InjectWorkspaceScopedRepository(RecordSupporterEntity)
-    private readonly recordSupporterRepository: WorkspaceScopedRepository<RecordSupporterEntity>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
     @InjectWorkspaceScopedRepository(RecordOwnerFieldEntity)
     private readonly recordOwnerFieldRepository: WorkspaceScopedRepository<RecordOwnerFieldEntity>,
     private readonly workspaceCacheService: WorkspaceCacheService,
@@ -66,18 +73,41 @@ export class RecordOwnershipService {
     workspaceId: string;
     workspaceMemberId: string;
   }): Promise<SupportedRecordsDTO[]> {
-    const supporters = await this.recordSupporterRepository.find(workspaceId, {
-      where: { workspaceMemberId },
-      select: { objectMetadataId: true, recordId: true },
-    });
-    const recordIdsByObjectMetadataId: Record<string, string[]> = {};
+    const storage = await this.getSupporterStorageContext(workspaceId);
 
-    for (const { objectMetadataId, recordId } of supporters) {
-      (recordIdsByObjectMetadataId[objectMetadataId] ??= []).push(recordId);
+    if (!isDefined(storage) || storage.targetFields.length === 0) {
+      return [];
     }
 
-    return Object.entries(recordIdsByObjectMetadataId).map(
-      ([objectMetadataId, recordIds]) => ({ objectMetadataId, recordIds }),
+    const selectColumns = storage.targetFields.map(
+      ({ columnName }, index) =>
+        `${quoteIdentifier(columnName)} AS "t${index}"`,
+    );
+    const rows: Record<string, string | null>[] = await this.dataSource.query(
+      `SELECT ${selectColumns.join(', ')} FROM ${storage.qualifiedTableName} WHERE ${quoteIdentifier(storage.workspaceMemberColumnName)} = $1 AND "deletedAt" IS NULL`,
+      [workspaceMemberId],
+    );
+    const recordIdsByObjectMetadataId = new Map<string, Set<string>>();
+
+    for (const row of rows) {
+      storage.targetFields.forEach(({ objectMetadataId }, index) => {
+        const recordId = row[`t${index}`];
+
+        if (isNonEmptyString(recordId)) {
+          const recordIds =
+            recordIdsByObjectMetadataId.get(objectMetadataId) ?? new Set();
+
+          recordIds.add(recordId);
+          recordIdsByObjectMetadataId.set(objectMetadataId, recordIds);
+        }
+      });
+    }
+
+    return [...recordIdsByObjectMetadataId.entries()].map(
+      ([objectMetadataId, recordIds]) => ({
+        objectMetadataId,
+        recordIds: [...recordIds],
+      }),
     );
   }
 
@@ -94,34 +124,39 @@ export class RecordOwnershipService {
       recordIds: string[];
     }[];
   }): Promise<Set<string>> {
-    const where = isNonEmptyString(workspaceMemberId)
-      ? recordReferences.flatMap(({ objectMetadataId, recordIds }) =>
-          recordIds.length === 0
-            ? []
-            : [
-                {
-                  objectMetadataId,
-                  recordId: In(recordIds),
-                  workspaceMemberId,
-                },
-              ],
-        )
-      : [];
-
-    if (where.length === 0) {
+    if (!isNonEmptyString(workspaceMemberId)) {
       return new Set();
     }
 
-    const supporters = await this.recordSupporterRepository.find(workspaceId, {
-      where,
-      select: { objectMetadataId: true, recordId: true },
-    });
+    const storage = await this.getSupporterStorageContext(workspaceId);
 
-    return new Set(
-      supporters.map(({ objectMetadataId, recordId }) =>
-        computeSupportedRecordKey({ objectMetadataId, recordId }),
-      ),
-    );
+    if (!isDefined(storage)) {
+      return new Set();
+    }
+
+    const supportedRecordKeys = new Set<string>();
+
+    for (const { objectMetadataId, recordIds } of recordReferences) {
+      const targetField =
+        storage.targetFieldByObjectMetadataId.get(objectMetadataId);
+
+      if (!isDefined(targetField) || recordIds.length === 0) {
+        continue;
+      }
+
+      const rows: { recordId: string }[] = await this.dataSource.query(
+        `SELECT ${quoteIdentifier(targetField.columnName)} AS "recordId" FROM ${storage.qualifiedTableName} WHERE ${quoteIdentifier(storage.workspaceMemberColumnName)} = $1 AND ${quoteIdentifier(targetField.columnName)} = ANY($2::uuid[]) AND "deletedAt" IS NULL`,
+        [workspaceMemberId, recordIds],
+      );
+
+      for (const { recordId } of rows) {
+        supportedRecordKeys.add(
+          computeSupportedRecordKey({ objectMetadataId, recordId }),
+        );
+      }
+    }
+
+    return supportedRecordKeys;
   }
 
   async findRecordSupporterWorkspaceMemberIds({
@@ -133,12 +168,20 @@ export class RecordOwnershipService {
     objectMetadataId: string;
     recordId: string;
   }): Promise<string[]> {
-    const supporters = await this.recordSupporterRepository.find(workspaceId, {
-      where: { objectMetadataId, recordId },
-      select: { workspaceMemberId: true },
-    });
+    const storage = await this.getSupporterStorageContext(workspaceId);
+    const targetField =
+      storage?.targetFieldByObjectMetadataId.get(objectMetadataId);
 
-    return supporters.map(({ workspaceMemberId }) => workspaceMemberId);
+    if (!isDefined(storage) || !isDefined(targetField)) {
+      return [];
+    }
+
+    const rows: { workspaceMemberId: string }[] = await this.dataSource.query(
+      `SELECT ${quoteIdentifier(storage.workspaceMemberColumnName)} AS "workspaceMemberId" FROM ${storage.qualifiedTableName} WHERE ${quoteIdentifier(targetField.columnName)} = $1 AND "deletedAt" IS NULL`,
+      [recordId],
+    );
+
+    return rows.map(({ workspaceMemberId }) => workspaceMemberId);
   }
 
   async replaceRecordSupporters({
@@ -152,6 +195,18 @@ export class RecordOwnershipService {
     recordId: string;
     workspaceMemberIds: string[];
   }): Promise<string[]> {
+    const storage = await this.getSupporterStorageContext(workspaceId);
+    const targetField =
+      storage?.targetFieldByObjectMetadataId.get(objectMetadataId);
+
+    if (!isDefined(storage) || !isDefined(targetField)) {
+      throw new RecordOwnershipException(
+        'Object not found',
+        RecordOwnershipExceptionCode.OBJECT_NOT_FOUND,
+      );
+    }
+
+    const nextWorkspaceMemberIds = [...new Set(workspaceMemberIds)];
     const currentWorkspaceMemberIds =
       await this.findRecordSupporterWorkspaceMemberIds({
         workspaceId,
@@ -159,32 +214,27 @@ export class RecordOwnershipService {
         recordId,
       });
     const currentWorkspaceMemberIdSet = new Set(currentWorkspaceMemberIds);
-    const nextWorkspaceMemberIdSet = new Set(workspaceMemberIds);
+    const nextWorkspaceMemberIdSet = new Set(nextWorkspaceMemberIds);
     const removedWorkspaceMemberIds = currentWorkspaceMemberIds.filter(
       (workspaceMemberId) => !nextWorkspaceMemberIdSet.has(workspaceMemberId),
     );
 
     if (isNonEmptyArray(removedWorkspaceMemberIds)) {
-      await this.recordSupporterRepository.delete(workspaceId, {
-        objectMetadataId,
-        recordId,
-        workspaceMemberId: In(removedWorkspaceMemberIds),
-      });
+      await this.dataSource.query(
+        `DELETE FROM ${storage.qualifiedTableName} WHERE ${quoteIdentifier(targetField.columnName)} = $1 AND ${quoteIdentifier(storage.workspaceMemberColumnName)} = ANY($2::uuid[])`,
+        [recordId, removedWorkspaceMemberIds],
+      );
     }
 
-    const addedWorkspaceMemberIds = workspaceMemberIds.filter(
+    const addedWorkspaceMemberIds = nextWorkspaceMemberIds.filter(
       (workspaceMemberId) =>
         !currentWorkspaceMemberIdSet.has(workspaceMemberId),
     );
 
     if (isNonEmptyArray(addedWorkspaceMemberIds)) {
-      await this.recordSupporterRepository.insert(
-        workspaceId,
-        addedWorkspaceMemberIds.map((workspaceMemberId) => ({
-          objectMetadataId,
-          recordId,
-          workspaceMemberId,
-        })),
+      await this.dataSource.query(
+        `INSERT INTO ${storage.qualifiedTableName} (${quoteIdentifier(storage.workspaceMemberColumnName)}, ${quoteIdentifier(targetField.columnName)}) SELECT unnest($1::uuid[]), $2`,
+        [addedWorkspaceMemberIds, recordId],
       );
     }
 
@@ -310,6 +360,75 @@ export class RecordOwnershipService {
       flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
       ownerFieldMetadataIdByObjectMetadataId:
         recordOwnerFieldMaps.ownerFieldMetadataIdByObjectMetadataId,
+    };
+  }
+
+  private async getSupporterStorageContext(workspaceId: string): Promise<{
+    qualifiedTableName: string;
+    workspaceMemberColumnName: string;
+    targetFields: {
+      objectMetadataId: string;
+      columnName: string;
+    }[];
+    targetFieldByObjectMetadataId: Map<
+      string,
+      { objectMetadataId: string; columnName: string }
+    >;
+  } | null> {
+    const { flatObjectMetadataMaps, flatFieldMetadataMapsOrm } =
+      await this.workspaceCacheService.getOrRecompute(workspaceId, [
+        'flatObjectMetadataMaps',
+        'flatFieldMetadataMapsOrm',
+      ]);
+    const supporterObjectMetadata =
+      flatObjectMetadataMaps.byUniversalIdentifier[
+        STANDARD_OBJECTS.supporter.universalIdentifier
+      ];
+
+    if (!isDefined(supporterObjectMetadata)) {
+      return null;
+    }
+
+    const supporterMorphId =
+      STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId;
+    const targetFields = Object.values(
+      flatFieldMetadataMapsOrm.byUniversalIdentifier,
+    ).flatMap((fieldMetadata) => {
+      if (
+        !isDefined(fieldMetadata) ||
+        fieldMetadata.objectMetadataId !== supporterObjectMetadata.id ||
+        fieldMetadata.morphId !== supporterMorphId ||
+        !isNonEmptyString(fieldMetadata.relationTargetObjectMetadataId)
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          objectMetadataId: fieldMetadata.relationTargetObjectMetadataId,
+          columnName: computeMorphOrRelationFieldJoinColumnName({
+            name: fieldMetadata.name,
+          }),
+        },
+      ];
+    });
+    const tableName = computeTableName(
+      supporterObjectMetadata.nameSingular,
+      false,
+    );
+
+    return {
+      qualifiedTableName: `${quoteIdentifier(getWorkspaceSchemaName(workspaceId))}.${quoteIdentifier(tableName)}`,
+      workspaceMemberColumnName: computeMorphOrRelationFieldJoinColumnName({
+        name: 'workspaceMember',
+      }),
+      targetFields,
+      targetFieldByObjectMetadataId: new Map(
+        targetFields.map((targetField) => [
+          targetField.objectMetadataId,
+          targetField,
+        ]),
+      ),
     };
   }
 

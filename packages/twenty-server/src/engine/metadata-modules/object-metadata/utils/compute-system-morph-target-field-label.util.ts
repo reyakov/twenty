@@ -12,6 +12,9 @@ const SHARED_LABEL_BY_MORPH_ID: Record<string, string> = {
   [STANDARD_OBJECTS.noteTarget.morphIds.targetMorphId.morphId]: i18nLabel(
     msg({ message: `Linked to`, context: 'fieldMetadata.label' }),
   ),
+  [STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId]: i18nLabel(
+    msg({ message: `Supporting`, context: 'fieldMetadata.label' }),
+  ),
   [STANDARD_OBJECTS.taskTarget.morphIds.targetMorphId.morphId]: i18nLabel(
     msg({ message: `Linked to`, context: 'fieldMetadata.label' }),
   ),

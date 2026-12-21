@@ -29,6 +29,10 @@ export const STANDARD_RELATION_FIELD_PROPERTIES_BY_RELATION_OBJECT = {
     label: msg({ message: `Chats`, context: 'fieldMetadata.label' }),
     icon: 'IconMessage',
   },
+  supporter: {
+    label: msg({ message: `Supporters`, context: 'fieldMetadata.label' }),
+    icon: 'IconUsers',
+  },
 } satisfies Record<
   | (typeof DEFAULT_RELATIONS_OBJECTS_STANDARD_IDS)[number]
   | (typeof OPTIONAL_DEFAULT_RELATIONS_OBJECTS_STANDARD_IDS)[number],

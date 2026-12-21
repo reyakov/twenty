@@ -7,10 +7,17 @@ const OWNER_FIELD_METADATA_ID = 'owner-field';
 const NAME_FIELD_METADATA_ID = 'name-field';
 const DOMAIN_FIELD_METADATA_ID = 'domain-field';
 
-const toGroup = (groupId: string, fieldMetadataIds: string[]) => ({
+const toGroup = (
+  groupId: string,
+  fieldMetadataIds: string[],
+  fieldMetadataNames: Record<string, string> = {},
+) => ({
   id: groupId,
   fields: fieldMetadataIds.map((fieldMetadataId) => ({
-    fieldMetadataItem: { id: fieldMetadataId },
+    fieldMetadataItem: {
+      id: fieldMetadataId,
+      name: fieldMetadataNames[fieldMetadataId] ?? fieldMetadataId,
+    },
   })),
 });
 
@@ -58,6 +65,19 @@ describe('getRecordSupportersPlacement', () => {
         ownerFieldMetadataId: undefined,
       }),
     ).toEqual<RecordSupportersPlacement | undefined>({ groupId: 'general' });
+  });
+
+  it('places nothing when the real supporters field is already displayed', () => {
+    expect(
+      getRecordSupportersPlacement({
+        groups: [
+          toGroup('general', [NAME_FIELD_METADATA_ID, 'supporters-field'], {
+            'supporters-field': 'supporters',
+          }),
+        ],
+        ownerFieldMetadataId: undefined,
+      }),
+    ).toBeUndefined();
   });
 
   it('places nothing when no block shows a field', () => {

@@ -1201,6 +1201,17 @@ export const STANDARD_OBJECTS = {
     },
     views: {},
   },
+  supporter: {
+    universalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+    fields: STANDARD_OBJECT_FIELDS.supporter,
+    morphIds: {
+      targetMorphId: {
+        morphId: STANDARD_OBJECT_FIELDS.supporter.target.universalIdentifier,
+      },
+    },
+    indexes: {},
+    views: {},
+  },
   shortLink: {
     universalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.shortLink,
     fields: STANDARD_OBJECT_FIELDS.shortLink,

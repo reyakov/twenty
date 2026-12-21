@@ -27,47 +27,47 @@ type RoleDefinitionForRecordsPermissions = Pick<
   | 'canDestroyAllObjectRecords'
   | 'canCreateAllObjectRecords'
 > & {
-    isPermissionFlagGranted: (permissionFlag: PermissionFlagType) => boolean;
-    // an AI run scope leaves system objects readable unless it says otherwise
-    areSystemObjectsReadableByDefault?: boolean;
-    isPrincipalBaseAccessRole: boolean;
-    objectPermissions: Pick<
-      ObjectPermissionEntity,
-      | 'objectMetadataId'
-      | 'canCreateObjectRecords'
-      | 'canReadObjectRecords'
-      | 'canUpdateObjectRecords'
-      | 'canSoftDeleteObjectRecords'
-      | 'canDestroyObjectRecords'
-    >[];
-    fieldPermissions: Pick<
-      FieldPermissionEntity,
-      | 'objectMetadataId'
-      | 'fieldMetadataId'
-      | 'rowLevelPermissionRuleId'
-      | 'sourceFieldMetadataId'
-      | 'canReadFieldValue'
-      | 'canUpdateFieldValue'
-      | 'restrictFieldValueToOwner'
-      | 'restrictFieldValueToOwnerAndSupporter'
-    >[];
-    rowLevelPermissionRules: Pick<
-      RowLevelPermissionRuleEntity,
-      | 'id'
-      | 'objectMetadataId'
-      | 'canCreateRecords'
-      | 'canReadRecords'
-      | 'canUpdateRecords'
-      | 'canSoftDeleteRecords'
-      | 'canDestroyRecords'
-    >[];
-    rowLevelPermissionPredicates: (RowLevelPermissionPredicate & {
-      rowLevelPermissionRuleId: string | null;
-    })[];
-    rowLevelPermissionPredicateGroups: (RowLevelPermissionPredicateGroup & {
-      rowLevelPermissionRuleId: string | null;
-    })[];
-  };
+  isPermissionFlagGranted: (permissionFlag: PermissionFlagType) => boolean;
+  // an AI run scope leaves system objects readable unless it says otherwise
+  areSystemObjectsReadableByDefault?: boolean;
+  isPrincipalBaseAccessRole: boolean;
+  objectPermissions: Pick<
+    ObjectPermissionEntity,
+    | 'objectMetadataId'
+    | 'canCreateObjectRecords'
+    | 'canReadObjectRecords'
+    | 'canUpdateObjectRecords'
+    | 'canSoftDeleteObjectRecords'
+    | 'canDestroyObjectRecords'
+  >[];
+  fieldPermissions: Pick<
+    FieldPermissionEntity,
+    | 'objectMetadataId'
+    | 'fieldMetadataId'
+    | 'rowLevelPermissionRuleId'
+    | 'sourceFieldMetadataId'
+    | 'canReadFieldValue'
+    | 'canUpdateFieldValue'
+    | 'restrictFieldValueToOwner'
+    | 'restrictFieldValueToOwnerAndSupporter'
+  >[];
+  rowLevelPermissionRules: Pick<
+    RowLevelPermissionRuleEntity,
+    | 'id'
+    | 'objectMetadataId'
+    | 'canCreateRecords'
+    | 'canReadRecords'
+    | 'canUpdateRecords'
+    | 'canSoftDeleteRecords'
+    | 'canDestroyRecords'
+  >[];
+  rowLevelPermissionPredicates: (RowLevelPermissionPredicate & {
+    rowLevelPermissionRuleId: string | null;
+  })[];
+  rowLevelPermissionPredicateGroups: (RowLevelPermissionPredicateGroup & {
+    rowLevelPermissionRuleId: string | null;
+  })[];
+};
 
 type ObjectRecordsAccess = {
   canCreate: boolean;
@@ -111,6 +111,15 @@ const resolveObjectRecordsAccess = ({
     );
   }
 
+  if (universalIdentifier === STANDARD_OBJECTS.supporter.universalIdentifier) {
+    return {
+      canCreate: false,
+      canRead: true,
+      canUpdate: false,
+      canSoftDelete: false,
+      canDestroy: false,
+    };
+  }
   if (
     universalIdentifier === STANDARD_OBJECTS.workspaceMember.universalIdentifier
   ) {

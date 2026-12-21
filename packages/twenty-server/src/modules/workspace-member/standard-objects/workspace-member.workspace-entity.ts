@@ -17,6 +17,7 @@ import { type CompanyWorkspaceEntity } from 'src/modules/company/standard-object
 import { type MessageChannelMessageAssociationWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-channel-message-association.workspace-entity';
 import { type MessageParticipantWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-participant.workspace-entity';
 import { type OpportunityWorkspaceEntity } from 'src/modules/opportunity/standard-objects/opportunity.workspace-entity';
+import { type SupporterWorkspaceEntity } from 'src/modules/supporter/standard-objects/supporter.workspace-entity';
 import { type TaskWorkspaceEntity } from 'src/modules/task/standard-objects/task.workspace-entity';
 import { type TimelineActivityWorkspaceEntity } from 'src/modules/timeline/standard-objects/timeline-activity.workspace-entity';
 
@@ -94,6 +95,7 @@ export class WorkspaceMemberWorkspaceEntity extends BaseWorkspaceEntity {
   inboxThreadParticipants: Relation<InboxThreadParticipantWorkspaceEntity[]>;
   inboxMessageReactions: Relation<InboxMessageReactionWorkspaceEntity[]>;
   ownedOpportunities: Relation<OpportunityWorkspaceEntity[]>;
+  supportedRecords: Relation<SupporterWorkspaceEntity[]>;
   searchVector: string;
   numberFormat: string;
 }

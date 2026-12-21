@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/workspace-iterator.module';
 import { AddMessageIsEditedCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797455735148-add-message-is-edited.command';
+import { AddSupporterRelationCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797813759169-add-supporter-relation.command';
 import { AddInboxUnassignedViewCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797502389917-add-inbox-unassigned-view.command';
 import { CompleteInboxChannelViewsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797502810955-complete-inbox-channel-views.command';
 import { RemoveFavoriteChatsSectionsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797520425836-remove-favorite-chats-sections.command';
@@ -23,6 +24,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     CompleteInboxChannelViewsCommand,
     RemoveFavoriteChatsSectionsCommand,
     RequireCallDirectionAndParticipantRoleCommand,
+    AddSupporterRelationCommand,
   ],
 })
 export class V2_74_UpgradeVersionCommandModule {}
