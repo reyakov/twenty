@@ -379,7 +379,6 @@ export const buildNoteStandardFlatFieldMetadatas = ({
       type: FieldMetadataType.RELATION,
       morphId: null,
       fieldName: 'supporters',
-      isSystemSideEffect: true,
       label: i18nLabel(
         msg({ message: `Supporters`, context: 'fieldMetadata.label' }),
       ),

@@ -141,8 +141,15 @@ export const buildSystemRelationFlatFieldMetadatasForObject = ({
         },
       });
 
-    const [forwardFlatFieldMetadata, reverseFlatFieldMetadata] =
+    const [generatedForwardFlatFieldMetadata, reverseFlatFieldMetadata] =
       flatFieldMetadatas;
+    const forwardFlatFieldMetadata =
+      standardObjectNameSingular === 'supporter'
+        ? {
+            ...generatedForwardFlatFieldMetadata,
+            isSystemSideEffect: false,
+          }
+        : generatedForwardFlatFieldMetadata;
 
     return [
       {

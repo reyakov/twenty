@@ -10,7 +10,7 @@ Usage:
   upgrade-custom-image.sh --image IMAGE [options]
 
 Required:
-  --image IMAGE Prebuilt image to deploy, e.g. ghcr.io/reyakov/twenty:2.74.0-supporter-relation.2
+  --image IMAGE Prebuilt image to deploy, e.g. ghcr.io/reyakov/twenty:2.74.0-supporter-relation.3
 
 Options:
   --tag TAG                 Local Compose tag (default: local-YYYYmmdd-HHMMSS)
