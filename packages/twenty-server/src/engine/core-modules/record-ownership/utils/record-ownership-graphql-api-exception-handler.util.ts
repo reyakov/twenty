@@ -21,6 +21,7 @@ export const recordOwnershipGraphqlApiExceptionHandler = (
       throw new ForbiddenError(error);
     case RecordOwnershipExceptionCode.WORKSPACE_MEMBER_NOT_FOUND:
     case RecordOwnershipExceptionCode.OWNER_FIELD_NOT_USABLE:
+    case RecordOwnershipExceptionCode.SUPPORTER_INHERITANCE_FIELD_NOT_USABLE:
       throw new UserInputError(error);
     default: {
       return assertUnreachable(error.code);

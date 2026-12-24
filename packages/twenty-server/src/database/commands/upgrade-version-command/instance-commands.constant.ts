@@ -403,6 +403,7 @@ import { AddNumberPageLayoutFilterTypeFastInstanceCommand } from 'src/database/c
 import { AddTextPageLayoutFilterTypeFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-73/2-73-instance-command-fast-1797354464685-add-text-page-layout-filter-type';
 import { AddBooleanPageLayoutFilterTypeFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-73/2-73-instance-command-fast-1797356699456-add-boolean-page-layout-filter-type';
 import { RemoveWorkspaceMemberGroupsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-73/2-73-instance-command-fast-1797580627716-remove-workspace-member-groups';
+import { AddRecordSupporterInheritanceFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-instance-command-fast-1798099069701-add-record-supporter-inheritance';
 
 export const INSTANCE_COMMANDS = [
   AddViewFieldGroupIdIndexOnViewFieldFastInstanceCommand,
@@ -808,4 +809,5 @@ export const INSTANCE_COMMANDS = [
   AddTextPageLayoutFilterTypeFastInstanceCommand,
   AddBooleanPageLayoutFilterTypeFastInstanceCommand,
   RemoveWorkspaceMemberGroupsFastInstanceCommand,
+  AddRecordSupporterInheritanceFastInstanceCommand,
 ];

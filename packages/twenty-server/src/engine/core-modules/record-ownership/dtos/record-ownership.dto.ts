@@ -1,5 +1,5 @@
 import { Field, InputType, ObjectType } from '@nestjs/graphql';
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsArray, IsOptional, IsUUID } from 'class-validator';
 
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 
@@ -58,4 +58,27 @@ export class SetRecordOwnerFieldInput {
   @IsUUID()
   @Field(() => UUIDScalarType, { nullable: true })
   ownerFieldMetadataId: string | null;
+}
+
+@ObjectType('RecordSupporterInheritancePath')
+export class RecordSupporterInheritancePathDTO {
+  @Field(() => UUIDScalarType)
+  id: string;
+
+  @Field(() => UUIDScalarType)
+  targetObjectMetadataId: string;
+
+  @Field(() => UUIDScalarType)
+  relationFieldMetadataId: string;
+}
+
+@InputType('SetRecordSupporterInheritancePathsInput')
+export class SetRecordSupporterInheritancePathsInput {
+  @IsUUID()
+  @Field(() => UUIDScalarType)
+  targetObjectMetadataId: string;
+
+  @IsArray()
+  @Field(() => [UUIDScalarType])
+  relationFieldMetadataIds: string[];
 }

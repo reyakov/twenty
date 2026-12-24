@@ -9,6 +9,7 @@ export enum RecordOwnershipExceptionCode {
   RECORD_NOT_FOUND = 'RECORD_NOT_FOUND',
   WORKSPACE_MEMBER_NOT_FOUND = 'WORKSPACE_MEMBER_NOT_FOUND',
   OWNER_FIELD_NOT_USABLE = 'OWNER_FIELD_NOT_USABLE',
+  SUPPORTER_INHERITANCE_FIELD_NOT_USABLE = 'SUPPORTER_INHERITANCE_FIELD_NOT_USABLE',
   NOT_ALLOWED = 'NOT_ALLOWED',
 }
 
@@ -24,6 +25,8 @@ const getRecordOwnershipExceptionUserFriendlyMessage = (
       return msg`One of the members could not be found.`;
     case RecordOwnershipExceptionCode.OWNER_FIELD_NOT_USABLE:
       return msg`The owner field must be a relation to a single workspace member.`;
+    case RecordOwnershipExceptionCode.SUPPORTER_INHERITANCE_FIELD_NOT_USABLE:
+      return msg`Supporter inheritance must use a relation to a single other business object.`;
     case RecordOwnershipExceptionCode.NOT_ALLOWED:
       return msg`Only the owner of the record and workspace admins can change its supporters.`;
     default:

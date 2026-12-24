@@ -4270,6 +4270,7 @@ export type Mutation = {
   setRecordOwnerField: RecordOwnerField;
   setRecordPrivate: RecordSharingDto;
   setRecordShare: RecordSharingDto;
+  setRecordSupporterInheritancePaths: Array<RecordSupporterInheritancePath>;
   setRecordSupporters: RecordSupporters;
   setResourceCreditSubscriptionPrice: BillingUpdate;
   signIn: AvailableWorkspacesAndAccessTokens;
@@ -5456,6 +5457,10 @@ export type MutationSetMetadataShareArgs = {
 
 export type MutationSetRecordOwnerFieldArgs = {
   input: SetRecordOwnerFieldInput;
+};
+
+export type MutationSetRecordSupporterInheritancePathsArgs = {
+  input: SetRecordSupporterInheritancePathsInput;
 };
 
 
@@ -6858,6 +6863,7 @@ export type Query = {
   recordOwnerFieldChoices: Array<RecordOwnerFieldChoice>;
   recordPermissions: Array<RecordPermissionsResult>;
   recordSharing: RecordSharingDto;
+  recordSupporterInheritancePaths: Array<RecordSupporterInheritancePath>;
   recordSupporters: RecordSupporters;
   relatedRecordPaths: Array<RelatedRecordPath>;
   rolesBypassingChannelVisibility: RolesBypassingChannelVisibility;
@@ -7438,6 +7444,10 @@ export type QueryRecordSharingArgs = {
   target: RecordTargetInput;
 };
 
+export type QueryRecordSupporterInheritancePathsArgs = {
+  objectMetadataId: Scalars['UUID']['input'];
+};
+
 
 export type QueryRecordSupportersArgs = {
   objectMetadataId: Scalars['UUID']['input'];
@@ -7587,6 +7597,13 @@ export type RecordSharingRoleDto = {
   canUpdate?: Maybe<Scalars['Boolean']['output']>;
   id: Scalars['UUID']['output'];
   label: Scalars['String']['output'];
+};
+
+export type RecordSupporterInheritancePath = {
+  __typename?: 'RecordSupporterInheritancePath';
+  id: Scalars['UUID']['output'];
+  relationFieldMetadataId: Scalars['UUID']['output'];
+  targetObjectMetadataId: Scalars['UUID']['output'];
 };
 
 export type RecordSupporters = {
@@ -8066,6 +8083,11 @@ export type SetInboxAttentionPreferencesInput = {
 export type SetRecordOwnerFieldInput = {
   objectMetadataId: Scalars['UUID']['input'];
   ownerFieldMetadataId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+export type SetRecordSupporterInheritancePathsInput = {
+  relationFieldMetadataIds: Array<Scalars['UUID']['input']>;
+  targetObjectMetadataId: Scalars['UUID']['input'];
 };
 
 export enum SettingsFormAiFormType {

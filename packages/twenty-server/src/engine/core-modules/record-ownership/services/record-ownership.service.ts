@@ -11,9 +11,11 @@ import { type DataSource } from 'typeorm';
 
 import {
   type RecordOwnerFieldDTO,
+  type RecordSupporterInheritancePathDTO,
   type SupportedRecordsDTO,
 } from 'src/engine/core-modules/record-ownership/dtos/record-ownership.dto';
 import { RecordOwnerFieldEntity } from 'src/engine/core-modules/record-ownership/record-owner-field.entity';
+import { RecordSupporterInheritanceEntity } from 'src/engine/core-modules/record-ownership/record-supporter-inheritance.entity';
 import {
   RecordOwnershipException,
   RecordOwnershipExceptionCode,
@@ -22,13 +24,23 @@ import {
   findRecordOwnerCandidateFieldMetadatas,
   resolveRecordOwnerFieldMetadata,
 } from 'src/engine/core-modules/record-ownership/utils/resolve-record-owner-field-metadata.util';
+import {
+  findInheritedSupportedRecordIds,
+  getRelationJoinColumnName,
+  isUsableSupporterInheritanceRelationField,
+  type SupporterInheritanceTargetRow,
+} from 'src/engine/core-modules/record-ownership/utils/supporter-inheritance.util';
+import { type RecordSupporterInheritanceMaps } from 'src/engine/core-modules/record-ownership/types/record-supporter-inheritance-maps.type';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
+import { getFlatFieldsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/utils/get-flat-fields-for-flat-object-metadata.util';
+import { isBusinessRecordObject } from 'src/engine/metadata-modules/flat-object-metadata/utils/is-business-record-object.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { computeMorphOrRelationFieldJoinColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-morph-or-relation-field-join-column-name.util';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { type WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
+import { computeObjectTargetTable } from 'src/engine/utils/compute-object-target-table.util';
 import { getWorkspaceSchemaName } from 'src/engine/workspace-datasource/utils/get-workspace-schema-name.util';
 import { computeTableName } from 'src/engine/utils/compute-table-name.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -37,6 +49,23 @@ export type OwnerFieldResolutionContext = {
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   ownerFieldMetadataIdByObjectMetadataId: Record<string, string>;
+};
+
+type SupporterStorageContext = {
+  qualifiedTableName: string;
+  workspaceMemberColumnName: string;
+  targetFields: {
+    objectMetadataId: string;
+    columnName: string;
+  }[];
+  targetFieldByObjectMetadataId: Map<
+    string,
+    { objectMetadataId: string; columnName: string }
+  >;
+  flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
+  flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+  ownerFieldMetadataIdByObjectMetadataId: Record<string, string>;
+  inheritanceMaps: RecordSupporterInheritanceMaps;
 };
 
 const quoteIdentifier = (identifier: string): string =>
@@ -50,6 +79,8 @@ export class RecordOwnershipService {
     private readonly dataSource: DataSource,
     @InjectWorkspaceScopedRepository(RecordOwnerFieldEntity)
     private readonly recordOwnerFieldRepository: WorkspaceScopedRepository<RecordOwnerFieldEntity>,
+    @InjectWorkspaceScopedRepository(RecordSupporterInheritanceEntity)
+    private readonly recordSupporterInheritanceRepository: WorkspaceScopedRepository<RecordSupporterInheritanceEntity>,
     private readonly workspaceCacheService: WorkspaceCacheService,
   ) {}
 
@@ -103,6 +134,39 @@ export class RecordOwnershipService {
       });
     }
 
+    const directlySupportedRecordIdsByObjectMetadataId = new Map(
+      [...recordIdsByObjectMetadataId.entries()].map(
+        ([objectMetadataId, recordIds]) => [
+          objectMetadataId,
+          new Set(recordIds),
+        ],
+      ),
+    );
+    const inheritedRecordIdsByObjectMetadataId =
+      await this.findAllInheritedSupportedRecordIdsByTargetObject({
+        workspaceId,
+        context: storage,
+        directlySupportedRecordIdsByObjectMetadataId,
+      });
+
+    for (const [
+      objectMetadataId,
+      inheritedRecordIds,
+    ] of inheritedRecordIdsByObjectMetadataId) {
+      const recordIds = recordIdsByObjectMetadataId.get(objectMetadataId);
+
+      if (isDefined(recordIds)) {
+        for (const recordId of inheritedRecordIds) {
+          recordIds.add(recordId);
+        }
+      } else {
+        recordIdsByObjectMetadataId.set(
+          objectMetadataId,
+          new Set(inheritedRecordIds),
+        );
+      }
+    }
+
     return [...recordIdsByObjectMetadataId.entries()].map(
       ([objectMetadataId, recordIds]) => ({
         objectMetadataId,
@@ -137,23 +201,35 @@ export class RecordOwnershipService {
     const supportedRecordKeys = new Set<string>();
 
     for (const { objectMetadataId, recordIds } of recordReferences) {
-      const targetField =
-        storage.targetFieldByObjectMetadataId.get(objectMetadataId);
-
-      if (!isDefined(targetField) || recordIds.length === 0) {
+      if (recordIds.length === 0) {
         continue;
       }
 
-      const rows: { recordId: string }[] = await this.dataSource.query(
-        `SELECT ${quoteIdentifier(targetField.columnName)} AS "recordId" FROM ${storage.qualifiedTableName} WHERE ${quoteIdentifier(storage.workspaceMemberColumnName)} = $1 AND ${quoteIdentifier(targetField.columnName)} = ANY($2::uuid[]) AND "deletedAt" IS NULL`,
-        [workspaceMemberId, recordIds],
-      );
+      const directlySupportedRecordIds =
+        await this.findDirectSupportedRecordIds({
+          context: storage,
+          objectMetadataId,
+          recordIds,
+          workspaceMemberId,
+        });
 
-      for (const { recordId } of rows) {
+      for (const recordId of directlySupportedRecordIds) {
         supportedRecordKeys.add(
           computeSupportedRecordKey({ objectMetadataId, recordId }),
         );
       }
+    }
+
+    const inheritedSupportedRecordKeys =
+      await this.findInheritedSupportedRecordKeysForReferences({
+        workspaceId,
+        workspaceMemberId,
+        recordReferences,
+        context: storage,
+      });
+
+    for (const supportedRecordKey of inheritedSupportedRecordKeys) {
+      supportedRecordKeys.add(supportedRecordKey);
     }
 
     return supportedRecordKeys;
@@ -242,6 +318,158 @@ export class RecordOwnershipService {
       workspaceId,
       objectMetadataId,
       recordId,
+    });
+  }
+
+  async findSupporterInheritancePaths({
+    workspaceId,
+    objectMetadataId,
+  }: {
+    workspaceId: string;
+    objectMetadataId: string;
+  }): Promise<RecordSupporterInheritancePathDTO[]> {
+    const resolutionContext =
+      await this.findOwnerFieldResolutionContext(workspaceId);
+    const targetObjectMetadata = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: objectMetadataId,
+      flatEntityMaps: resolutionContext.flatObjectMetadataMaps,
+    });
+
+    if (!isDefined(targetObjectMetadata)) {
+      throw new RecordOwnershipException(
+        'Object not found',
+        RecordOwnershipExceptionCode.OBJECT_NOT_FOUND,
+      );
+    }
+
+    const paths = await this.recordSupporterInheritanceRepository.find(
+      workspaceId,
+      {
+        where: { targetObjectMetadataId: objectMetadataId },
+        order: { createdAt: 'ASC' },
+      },
+    );
+
+    return paths.map(
+      ({ id, targetObjectMetadataId, relationFieldMetadataId }) => ({
+        id,
+        targetObjectMetadataId,
+        relationFieldMetadataId,
+      }),
+    );
+  }
+
+  async setSupporterInheritancePaths({
+    workspaceId,
+    targetObjectMetadataId,
+    relationFieldMetadataIds,
+  }: {
+    workspaceId: string;
+    targetObjectMetadataId: string;
+    relationFieldMetadataIds: string[];
+  }): Promise<RecordSupporterInheritancePathDTO[]> {
+    const resolutionContext =
+      await this.findOwnerFieldResolutionContext(workspaceId);
+    const targetObjectMetadata = findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: targetObjectMetadataId,
+      flatEntityMaps: resolutionContext.flatObjectMetadataMaps,
+    });
+
+    if (!isDefined(targetObjectMetadata)) {
+      throw new RecordOwnershipException(
+        'Object not found',
+        RecordOwnershipExceptionCode.OBJECT_NOT_FOUND,
+      );
+    }
+
+    if (!isBusinessRecordObject({ flatObjectMetadata: targetObjectMetadata })) {
+      throw new RecordOwnershipException(
+        'Supporter inheritance is only available for business objects',
+        RecordOwnershipExceptionCode.SUPPORTER_INHERITANCE_FIELD_NOT_USABLE,
+      );
+    }
+
+    const supporterStorage = await this.getSupporterStorageContext(workspaceId);
+
+    if (
+      !isDefined(supporterStorage) ||
+      !supporterStorage.targetFieldByObjectMetadataId.has(
+        targetObjectMetadata.id,
+      )
+    ) {
+      throw new RecordOwnershipException(
+        'Supporter storage is not available for this object',
+        RecordOwnershipExceptionCode.SUPPORTER_INHERITANCE_FIELD_NOT_USABLE,
+      );
+    }
+
+    const uniqueRelationFieldMetadataIds = [
+      ...new Set(relationFieldMetadataIds),
+    ];
+    const targetFields = getFlatFieldsFromFlatObjectMetadata(
+      targetObjectMetadata,
+      resolutionContext.flatFieldMetadataMaps,
+    );
+
+    for (const relationFieldMetadataId of uniqueRelationFieldMetadataIds) {
+      const relationFieldMetadata = targetFields.find(
+        ({ id }) => id === relationFieldMetadataId,
+      );
+      if (
+        !isDefined(relationFieldMetadata) ||
+        !isUsableSupporterInheritanceRelationField({
+          fieldMetadata: relationFieldMetadata,
+          targetObjectMetadataId: targetObjectMetadata.id,
+        }) ||
+        !isNonEmptyString(relationFieldMetadata.relationTargetObjectMetadataId)
+      ) {
+        throw new RecordOwnershipException(
+          'Supporter inheritance must use a relation to a single other business object',
+          RecordOwnershipExceptionCode.SUPPORTER_INHERITANCE_FIELD_NOT_USABLE,
+        );
+      }
+
+      const sourceObjectMetadata = findFlatEntityByIdInFlatEntityMaps({
+        flatEntityId: relationFieldMetadata.relationTargetObjectMetadataId,
+        flatEntityMaps: resolutionContext.flatObjectMetadataMaps,
+      });
+
+      if (
+        !isDefined(sourceObjectMetadata) ||
+        sourceObjectMetadata.id === targetObjectMetadata.id ||
+        !isBusinessRecordObject({ flatObjectMetadata: sourceObjectMetadata }) ||
+        !supporterStorage.targetFieldByObjectMetadataId.has(
+          sourceObjectMetadata.id,
+        )
+      ) {
+        throw new RecordOwnershipException(
+          'Supporter inheritance must use a relation to a single other business object',
+          RecordOwnershipExceptionCode.SUPPORTER_INHERITANCE_FIELD_NOT_USABLE,
+        );
+      }
+    }
+
+    await this.recordSupporterInheritanceRepository.delete(workspaceId, {
+      targetObjectMetadataId: targetObjectMetadata.id,
+    });
+
+    if (uniqueRelationFieldMetadataIds.length > 0) {
+      await this.recordSupporterInheritanceRepository.insert(
+        workspaceId,
+        uniqueRelationFieldMetadataIds.map((relationFieldMetadataId) => ({
+          targetObjectMetadataId: targetObjectMetadata.id,
+          relationFieldMetadataId,
+        })),
+      );
+    }
+
+    await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
+      'recordSupporterInheritanceMaps',
+    ]);
+
+    return this.findSupporterInheritancePaths({
+      workspaceId,
+      objectMetadataId: targetObjectMetadata.id,
     });
   }
 
@@ -363,23 +591,20 @@ export class RecordOwnershipService {
     };
   }
 
-  private async getSupporterStorageContext(workspaceId: string): Promise<{
-    qualifiedTableName: string;
-    workspaceMemberColumnName: string;
-    targetFields: {
-      objectMetadataId: string;
-      columnName: string;
-    }[];
-    targetFieldByObjectMetadataId: Map<
-      string,
-      { objectMetadataId: string; columnName: string }
-    >;
-  } | null> {
-    const { flatObjectMetadataMaps, flatFieldMetadataMapsOrm } =
-      await this.workspaceCacheService.getOrRecompute(workspaceId, [
-        'flatObjectMetadataMaps',
-        'flatFieldMetadataMapsOrm',
-      ]);
+  private async getSupporterStorageContext(
+    workspaceId: string,
+  ): Promise<SupporterStorageContext | null> {
+    const {
+      flatObjectMetadataMaps,
+      flatFieldMetadataMapsOrm,
+      recordOwnerFieldMaps,
+      recordSupporterInheritanceMaps,
+    } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
+      'flatObjectMetadataMaps',
+      'flatFieldMetadataMapsOrm',
+      'recordOwnerFieldMaps',
+      'recordSupporterInheritanceMaps',
+    ]);
     const supporterObjectMetadata =
       flatObjectMetadataMaps.byUniversalIdentifier[
         STANDARD_OBJECTS.supporter.universalIdentifier
@@ -429,7 +654,394 @@ export class RecordOwnershipService {
           targetField,
         ]),
       ),
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
+      ownerFieldMetadataIdByObjectMetadataId:
+        recordOwnerFieldMaps.ownerFieldMetadataIdByObjectMetadataId,
+      inheritanceMaps: recordSupporterInheritanceMaps,
     };
+  }
+
+  private findFlatObjectMetadataById({
+    context,
+    objectMetadataId,
+  }: {
+    context: SupporterStorageContext;
+    objectMetadataId: string;
+  }): FlatObjectMetadata | undefined {
+    return findFlatEntityByIdInFlatEntityMaps({
+      flatEntityId: objectMetadataId,
+      flatEntityMaps: context.flatObjectMetadataMaps,
+    });
+  }
+
+  private getQualifiedObjectTableName({
+    workspaceId,
+    flatObjectMetadata,
+  }: {
+    workspaceId: string;
+    flatObjectMetadata: FlatObjectMetadata;
+  }): string {
+    return `${quoteIdentifier(getWorkspaceSchemaName(workspaceId))}.${quoteIdentifier(computeObjectTargetTable(flatObjectMetadata))}`;
+  }
+
+  private findSupporterInheritanceRelation({
+    context,
+    targetObjectMetadata,
+    relationFieldMetadataId,
+  }: {
+    context: SupporterStorageContext;
+    targetObjectMetadata: FlatObjectMetadata;
+    relationFieldMetadataId: string;
+  }): {
+    sourceObjectMetadata: FlatObjectMetadata;
+    relationFieldMetadata: OrmFlatFieldMetadata;
+  } | null {
+    const relationFieldMetadata = getFlatFieldsFromFlatObjectMetadata(
+      targetObjectMetadata,
+      context.flatFieldMetadataMaps,
+    ).find(({ id }) => id === relationFieldMetadataId);
+
+    if (
+      !isDefined(relationFieldMetadata) ||
+      !isUsableSupporterInheritanceRelationField({
+        fieldMetadata: relationFieldMetadata,
+        targetObjectMetadataId: targetObjectMetadata.id,
+      }) ||
+      !isNonEmptyString(relationFieldMetadata.relationTargetObjectMetadataId)
+    ) {
+      return null;
+    }
+
+    const sourceObjectMetadata = this.findFlatObjectMetadataById({
+      context,
+      objectMetadataId: relationFieldMetadata.relationTargetObjectMetadataId,
+    });
+
+    if (
+      !isDefined(sourceObjectMetadata) ||
+      sourceObjectMetadata.id === targetObjectMetadata.id ||
+      !isBusinessRecordObject({ flatObjectMetadata: sourceObjectMetadata })
+    ) {
+      return null;
+    }
+
+    return { sourceObjectMetadata, relationFieldMetadata };
+  }
+
+  private buildOwnerMemberIdExpression({
+    flatObjectMetadata,
+    context,
+  }: {
+    flatObjectMetadata: FlatObjectMetadata;
+    context: SupporterStorageContext;
+  }): string {
+    const ownerFieldMetadata = resolveRecordOwnerFieldMetadata({
+      flatObjectMetadata,
+      flatObjectMetadataMaps: context.flatObjectMetadataMaps,
+      flatFieldMetadataMaps: context.flatFieldMetadataMaps,
+      ownerFieldMetadataIdByObjectMetadataId:
+        context.ownerFieldMetadataIdByObjectMetadataId,
+    });
+    const creatorColumnExpression = `${quoteIdentifier('createdByWorkspaceMemberId')}::text`;
+
+    if (!isDefined(ownerFieldMetadata)) {
+      return creatorColumnExpression;
+    }
+
+    return `COALESCE(${quoteIdentifier(getRelationJoinColumnName(ownerFieldMetadata))}::text, ${creatorColumnExpression})`;
+  }
+
+  private async findDirectSupportedRecordIds({
+    context,
+    objectMetadataId,
+    recordIds,
+    workspaceMemberId,
+  }: {
+    context: SupporterStorageContext;
+    objectMetadataId: string;
+    recordIds: string[];
+    workspaceMemberId: string;
+  }): Promise<Set<string>> {
+    const targetField =
+      context.targetFieldByObjectMetadataId.get(objectMetadataId);
+
+    if (!isDefined(targetField) || recordIds.length === 0) {
+      return new Set();
+    }
+
+    const rows: { recordId: string }[] = await this.dataSource.query(
+      `SELECT ${quoteIdentifier(targetField.columnName)} AS "recordId" FROM ${context.qualifiedTableName} WHERE ${quoteIdentifier(context.workspaceMemberColumnName)} = $1 AND ${quoteIdentifier(targetField.columnName)} = ANY($2::uuid[]) AND "deletedAt" IS NULL`,
+      [workspaceMemberId, recordIds],
+    );
+
+    return new Set(rows.map(({ recordId }) => recordId));
+  }
+
+  private async findInheritedSupportedRecordKeysForReferences({
+    workspaceId,
+    workspaceMemberId,
+    recordReferences,
+    context,
+  }: {
+    workspaceId: string;
+    workspaceMemberId: string;
+    recordReferences: {
+      objectMetadataId: string;
+      recordIds: string[];
+    }[];
+    context: SupporterStorageContext;
+  }): Promise<Set<string>> {
+    const inheritedSupportedRecordKeys = new Set<string>();
+
+    for (const { objectMetadataId, recordIds } of recordReferences) {
+      if (recordIds.length === 0) {
+        continue;
+      }
+
+      const targetObjectMetadata = this.findFlatObjectMetadataById({
+        context,
+        objectMetadataId,
+      });
+
+      if (
+        !isDefined(targetObjectMetadata) ||
+        !isBusinessRecordObject({ flatObjectMetadata: targetObjectMetadata })
+      ) {
+        continue;
+      }
+
+      const relationFieldMetadataIds =
+        context.inheritanceMaps
+          .relationFieldMetadataIdsByTargetObjectMetadataId[objectMetadataId];
+
+      if (!isNonEmptyArray(relationFieldMetadataIds)) {
+        continue;
+      }
+
+      const qualifiedTargetTableName = this.getQualifiedObjectTableName({
+        workspaceId,
+        flatObjectMetadata: targetObjectMetadata,
+      });
+      const targetOwnerMemberIdExpression = this.buildOwnerMemberIdExpression({
+        flatObjectMetadata: targetObjectMetadata,
+        context,
+      });
+
+      for (const relationFieldMetadataId of relationFieldMetadataIds) {
+        const resolvedRelation = this.findSupporterInheritanceRelation({
+          context,
+          targetObjectMetadata,
+          relationFieldMetadataId,
+        });
+
+        if (!isDefined(resolvedRelation)) {
+          continue;
+        }
+
+        const { sourceObjectMetadata, relationFieldMetadata } =
+          resolvedRelation;
+
+        if (
+          !context.targetFieldByObjectMetadataId.has(sourceObjectMetadata.id)
+        ) {
+          continue;
+        }
+
+        const relationColumnName = getRelationJoinColumnName(
+          relationFieldMetadata,
+        );
+        const targetRows: SupporterInheritanceTargetRow[] =
+          await this.dataSource.query(
+            `SELECT "id" AS "recordId", ${quoteIdentifier(relationColumnName)}::text AS "sourceRecordId", ${targetOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedTargetTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+            [recordIds],
+          );
+        const sourceRecordIds = [
+          ...new Set(
+            targetRows
+              .map(({ sourceRecordId }) => sourceRecordId)
+              .filter(isNonEmptyString),
+          ),
+        ];
+
+        if (sourceRecordIds.length === 0) {
+          continue;
+        }
+
+        const qualifiedSourceTableName = this.getQualifiedObjectTableName({
+          workspaceId,
+          flatObjectMetadata: sourceObjectMetadata,
+        });
+        const sourceOwnerMemberIdExpression = this.buildOwnerMemberIdExpression(
+          {
+            flatObjectMetadata: sourceObjectMetadata,
+            context,
+          },
+        );
+        const sourceRows: { recordId: string; ownerId: string | null }[] =
+          await this.dataSource.query(
+            `SELECT "id" AS "recordId", ${sourceOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedSourceTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+            [sourceRecordIds],
+          );
+        const sourceOwnerIdByRecordId = new Map(
+          sourceRows.map(({ recordId, ownerId }) => [recordId, ownerId]),
+        );
+        const directlySupportedSourceRecordIds =
+          await this.findDirectSupportedRecordIds({
+            context,
+            objectMetadataId: sourceObjectMetadata.id,
+            recordIds: sourceRecordIds,
+            workspaceMemberId,
+          });
+        const inheritedRecordIds = findInheritedSupportedRecordIds({
+          targetRows,
+          sourceOwnerIdByRecordId,
+          directlySupportedSourceRecordIds,
+        });
+
+        for (const recordId of inheritedRecordIds) {
+          inheritedSupportedRecordKeys.add(
+            computeSupportedRecordKey({ objectMetadataId, recordId }),
+          );
+        }
+      }
+    }
+
+    return inheritedSupportedRecordKeys;
+  }
+
+  private async findAllInheritedSupportedRecordIdsByTargetObject({
+    workspaceId,
+    context,
+    directlySupportedRecordIdsByObjectMetadataId,
+  }: {
+    workspaceId: string;
+    context: SupporterStorageContext;
+    directlySupportedRecordIdsByObjectMetadataId: Map<string, Set<string>>;
+  }): Promise<Map<string, Set<string>>> {
+    const inheritedRecordIdsByTargetObjectMetadataId = new Map<
+      string,
+      Set<string>
+    >();
+
+    for (const [
+      targetObjectMetadataId,
+      relationFieldMetadataIds,
+    ] of Object.entries(
+      context.inheritanceMaps.relationFieldMetadataIdsByTargetObjectMetadataId,
+    )) {
+      const targetObjectMetadata = this.findFlatObjectMetadataById({
+        context,
+        objectMetadataId: targetObjectMetadataId,
+      });
+
+      if (
+        !isDefined(targetObjectMetadata) ||
+        !isBusinessRecordObject({ flatObjectMetadata: targetObjectMetadata })
+      ) {
+        continue;
+      }
+
+      const qualifiedTargetTableName = this.getQualifiedObjectTableName({
+        workspaceId,
+        flatObjectMetadata: targetObjectMetadata,
+      });
+      const targetOwnerMemberIdExpression = this.buildOwnerMemberIdExpression({
+        flatObjectMetadata: targetObjectMetadata,
+        context,
+      });
+
+      for (const relationFieldMetadataId of relationFieldMetadataIds) {
+        const resolvedRelation = this.findSupporterInheritanceRelation({
+          context,
+          targetObjectMetadata,
+          relationFieldMetadataId,
+        });
+
+        if (!isDefined(resolvedRelation)) {
+          continue;
+        }
+
+        const { sourceObjectMetadata, relationFieldMetadata } =
+          resolvedRelation;
+
+        if (
+          !context.targetFieldByObjectMetadataId.has(sourceObjectMetadata.id)
+        ) {
+          continue;
+        }
+
+        const directlySupportedSourceRecordIds =
+          directlySupportedRecordIdsByObjectMetadataId.get(
+            sourceObjectMetadata.id,
+          );
+
+        if (
+          !isDefined(directlySupportedSourceRecordIds) ||
+          directlySupportedSourceRecordIds.size === 0
+        ) {
+          continue;
+        }
+
+        const sourceRecordIds = [...directlySupportedSourceRecordIds];
+        const relationColumnName = getRelationJoinColumnName(
+          relationFieldMetadata,
+        );
+        const targetRows: SupporterInheritanceTargetRow[] =
+          await this.dataSource.query(
+            `SELECT "id" AS "recordId", ${quoteIdentifier(relationColumnName)}::text AS "sourceRecordId", ${targetOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedTargetTableName} WHERE ${quoteIdentifier(relationColumnName)} = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+            [sourceRecordIds],
+          );
+
+        if (targetRows.length === 0) {
+          continue;
+        }
+
+        const qualifiedSourceTableName = this.getQualifiedObjectTableName({
+          workspaceId,
+          flatObjectMetadata: sourceObjectMetadata,
+        });
+        const sourceOwnerMemberIdExpression = this.buildOwnerMemberIdExpression(
+          {
+            flatObjectMetadata: sourceObjectMetadata,
+            context,
+          },
+        );
+        const sourceRows: { recordId: string; ownerId: string | null }[] =
+          await this.dataSource.query(
+            `SELECT "id" AS "recordId", ${sourceOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedSourceTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+            [sourceRecordIds],
+          );
+        const sourceOwnerIdByRecordId = new Map(
+          sourceRows.map(({ recordId, ownerId }) => [recordId, ownerId]),
+        );
+        const inheritedRecordIds = findInheritedSupportedRecordIds({
+          targetRows,
+          sourceOwnerIdByRecordId,
+          directlySupportedSourceRecordIds,
+        });
+
+        if (inheritedRecordIds.length === 0) {
+          continue;
+        }
+
+        const existingInheritedRecordIds =
+          inheritedRecordIdsByTargetObjectMetadataId.get(
+            targetObjectMetadataId,
+          ) ?? new Set<string>();
+
+        for (const recordId of inheritedRecordIds) {
+          existingInheritedRecordIds.add(recordId);
+        }
+
+        inheritedRecordIdsByTargetObjectMetadataId.set(
+          targetObjectMetadataId,
+          existingInheritedRecordIds,
+        );
+      }
+    }
+
+    return inheritedRecordIdsByTargetObjectMetadataId;
   }
 
   // A deactivated member may stay a supporter, so rejecting their id would block every edit of the list

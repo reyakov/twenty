@@ -1829,6 +1829,24 @@ export type SupportedRecordIdsQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type SupportedRecordIdsQuery = { supportedRecordIds: Array<{ __typename: 'SupportedRecords', objectMetadataId: string, recordIds: Array<string> }> };
 
+export type SetRecordSupporterInheritancePathsMutationVariables = Exact<{
+  input: Types.SetRecordSupporterInheritancePathsInput;
+}>;
+
+
+export type SetRecordSupporterInheritancePathsMutation = { setRecordSupporterInheritancePaths: Array<{ __typename: 'RecordSupporterInheritancePath', id: string, targetObjectMetadataId: string, relationFieldMetadataId: string }> };
+
+export type RecordSupporterInheritancePathsQueryVariables = Exact<{
+  objectMetadataId: string;
+}>;
+
+
+export type RecordSupporterInheritancePathsQuery = { recordSupporterInheritancePaths: Array<{ __typename: 'RecordSupporterInheritancePath', id: string, targetObjectMetadataId: string, relationFieldMetadataId: string }> };
+
+export const SetRecordSupporterInheritancePathsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SetRecordSupporterInheritancePaths"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"SetRecordSupporterInheritancePathsInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"setRecordSupporterInheritancePaths"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"targetObjectMetadataId"}},{"kind":"Field","name":{"kind":"Name","value":"relationFieldMetadataId"}}]}}]}}]} as unknown as DocumentNode<SetRecordSupporterInheritancePathsMutation, SetRecordSupporterInheritancePathsMutationVariables>;
+
+export const RecordSupporterInheritancePathsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"RecordSupporterInheritancePaths"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"objectMetadataId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"recordSupporterInheritancePaths"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"objectMetadataId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"objectMetadataId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"targetObjectMetadataId"}},{"kind":"Field","name":{"kind":"Name","value":"relationFieldMetadataId"}}]}}]}}]} as unknown as DocumentNode<RecordSupporterInheritancePathsQuery, RecordSupporterInheritancePathsQueryVariables>;
+
 export type RelatedRecordPathFragmentFragment = { __typename: 'RelatedRecordPath', id: string, objectMetadataId: string, firstFieldMetadataId: string, secondFieldMetadataId: string | null, thirdFieldMetadataId: string | null, isInherent: boolean, isActive: boolean };
 
 export type CreateRelatedRecordPathMutationVariables = Exact<{

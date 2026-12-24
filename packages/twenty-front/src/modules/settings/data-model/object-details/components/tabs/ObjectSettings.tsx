@@ -6,7 +6,9 @@ import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/Enriche
 import { getObjectColorWithFallback } from '@/object-metadata/utils/getObjectColorWithFallback';
 import { isObjectMetadataReadOnly } from '@/object-record/read-only/utils/isObjectMetadataReadOnly';
 import { SettingsObjectOwnerFieldSection } from '@/record-ownership/components/settings/SettingsObjectOwnerFieldSection';
+import { SettingsObjectSupporterInheritanceSection } from '@/record-ownership/components/settings/SettingsObjectSupporterInheritanceSection';
 import { useRecordOwnerFieldCandidates } from '@/record-ownership/hooks/useRecordOwnerFieldCandidates';
+import { useSupporterInheritanceCandidateFields } from '@/record-ownership/hooks/useSupporterInheritanceCandidateFields';
 import { SettingsObjectRelatedRecordPathsSection } from '@/related-record-paths/components/SettingsObjectRelatedRecordPathsSection';
 import { SettingsAdvancedSections } from '@/settings/advanced-sections/components/SettingsAdvancedSections';
 import { SettingsCard } from '@/settings/components/SettingsCard';
@@ -92,6 +94,8 @@ export const ObjectSettings = ({
   const isDDLLocked = useAtomStateValue(isDDLLockedState);
   const ownerFieldCandidates =
     useRecordOwnerFieldCandidates(objectMetadataItem);
+  const supporterInheritanceCandidateFields =
+    useSupporterInheritanceCandidateFields(objectMetadataItem);
 
   const aboutFormConfig = useForm<SettingsDataModelObjectAboutFormValues>({
     mode: 'onTouched',
@@ -240,6 +244,21 @@ export const ObjectSettings = ({
             />
             <SettingsObjectOwnerFieldSection
               objectMetadataItem={objectMetadataItem}
+              isReadOnly={isReadOnly}
+            />
+          </Section.Root>
+        )}
+      {!objectMetadataItem.isRemote &&
+        !objectMetadataItem.isSystem &&
+        supporterInheritanceCandidateFields.length > 0 && (
+          <Section.Root>
+            <Section.Header
+              title={t`Supporter inheritance`}
+              description={t`Inherit Supporters from a related record through one relation. Supporter visibility applies only when both records have the same owner.`}
+            />
+            <SettingsObjectSupporterInheritanceSection
+              objectMetadataItem={objectMetadataItem}
+              candidateFields={supporterInheritanceCandidateFields}
               isReadOnly={isReadOnly}
             />
           </Section.Root>
