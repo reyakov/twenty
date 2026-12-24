@@ -4,7 +4,8 @@ import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/w
 import { AddMessageIsEditedCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797455735148-add-message-is-edited.command';
 import { AddSupporterRelationCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797813759169-add-supporter-relation.command';
 import { MakeSupporterFieldsEditableCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797816144516-make-supporter-fields-editable.command';
-import { FixSupporterFieldsEditabilityCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797816782982-fix-supporter-fields-editability.command';
+ import { FixSupporterFieldsEditabilityCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797816782982-fix-supporter-fields-editability.command';
+import { CreateRecordSupporterInheritanceTableCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1798099069702-create-record-supporter-inheritance-table.command';
 import { AddInboxUnassignedViewCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797502389917-add-inbox-unassigned-view.command';
 import { CompleteInboxChannelViewsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797502810955-complete-inbox-channel-views.command';
 import { RemoveFavoriteChatsSectionsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797520425836-remove-favorite-chats-sections.command';
@@ -28,7 +29,8 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     RequireCallDirectionAndParticipantRoleCommand,
     AddSupporterRelationCommand,
     MakeSupporterFieldsEditableCommand,
-    FixSupporterFieldsEditabilityCommand,
-  ],
+     FixSupporterFieldsEditabilityCommand,
+     CreateRecordSupporterInheritanceTableCommand,
+   ],
 })
 export class V2_74_UpgradeVersionCommandModule {}
