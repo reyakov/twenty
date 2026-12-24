@@ -57,12 +57,12 @@ export class CreateRecordSupporterInheritanceTableCommand extends ProvisionedWor
     await dataSource.query(
       `INSERT INTO "core"."upgradeMigration"
         ("id", "name", "status", "attempt", "executedByVersion", "workspaceId", "isInitial", "createdAt")
-       SELECT uuid_generate_v4(), $1, 'completed',
-         COALESCE((SELECT MAX("attempt") FROM "core"."upgradeMigration" WHERE "name" = $1 AND "workspaceId" IS NULL), 0) + 1,
+       SELECT uuid_generate_v4(), $1::text, 'completed',
+         COALESCE((SELECT MAX("attempt") FROM "core"."upgradeMigration" WHERE "name" = $1::text AND "workspaceId" IS NULL), 0) + 1,
          '2.74.0', NULL, false, now() - interval '1 second'
        WHERE NOT EXISTS (
          SELECT 1 FROM "core"."upgradeMigration"
-         WHERE "name" = $1 AND "workspaceId" IS NULL AND "status" = 'completed'
+         WHERE "name" = $1::text AND "workspaceId" IS NULL AND "status" = 'completed'
        )`,
       [ADD_RECORD_SUPPORTER_INHERITANCE_UPGRADE_COMMAND_NAME],
     );

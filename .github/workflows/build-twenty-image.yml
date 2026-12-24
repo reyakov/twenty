@@ -6,7 +6,7 @@ on:
       tag:
         description: Image tag
         required: true
-        default: 2.74.0-supporter-inheritance.2
+        default: 2.74.0-supporter-inheritance.3
       platform:
         description: Target platform
         required: true
@@ -50,6 +50,6 @@ jobs:
           build-args: |
             APP_VERSION=v2.74.0
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/twenty:${{ inputs.tag || '2.74.0-supporter-inheritance.2' }}
+          tags: ghcr.io/${{ github.repository_owner }}/twenty:${{ inputs.tag || '2.74.0-supporter-inheritance.3' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
