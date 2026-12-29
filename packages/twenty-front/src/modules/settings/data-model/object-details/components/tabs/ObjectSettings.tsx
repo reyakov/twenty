@@ -254,7 +254,7 @@ export const ObjectSettings = ({
           <Section.Root>
             <Section.Header
               title={t`Supporter inheritance`}
-              description={t`Inherit Supporters from a related record through one relation. Supporter visibility applies only when both records have the same owner.`}
+              description={t`Inherit Supporters from a related record through one relation. Linked records inherit supporter visibility even when their owner differs.`}
             />
             <SettingsObjectSupporterInheritanceSection
               objectMetadataItem={objectMetadataItem}

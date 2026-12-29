@@ -58,27 +58,22 @@ export const isUsableSupporterInheritanceRelationField = ({
 export type SupporterInheritanceTargetRow = {
   recordId: string;
   sourceRecordId: string | null;
-  ownerId: string | null;
 };
 
-// Owner match keeps inheritance from exposing another owner's record that merely links to the same parent
+// Inheritance follows the configured relation for one hop and ignores owner differences
 export const findInheritedSupportedRecordIds = ({
   targetRows,
-  sourceOwnerIdByRecordId,
   directlySupportedSourceRecordIds,
 }: {
   targetRows: SupporterInheritanceTargetRow[];
-  sourceOwnerIdByRecordId: ReadonlyMap<string, string | null>;
   directlySupportedSourceRecordIds: ReadonlySet<string>;
 }): string[] => {
   const inheritedRecordIds: string[] = [];
 
-  for (const { recordId, sourceRecordId, ownerId } of targetRows) {
+  for (const { recordId, sourceRecordId } of targetRows) {
     if (
       !isNonEmptyString(recordId) ||
       !isNonEmptyString(sourceRecordId) ||
-      !isNonEmptyString(ownerId) ||
-      ownerId !== sourceOwnerIdByRecordId.get(sourceRecordId) ||
       !directlySupportedSourceRecordIds.has(sourceRecordId)
     ) {
       continue;

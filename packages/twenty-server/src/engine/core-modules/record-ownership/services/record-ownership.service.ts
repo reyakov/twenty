@@ -64,7 +64,6 @@ type SupporterStorageContext = {
   >;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
-  ownerFieldMetadataIdByObjectMetadataId: Record<string, string>;
   inheritanceMaps: RecordSupporterInheritanceMaps;
 };
 
@@ -597,12 +596,10 @@ export class RecordOwnershipService {
     const {
       flatObjectMetadataMaps,
       flatFieldMetadataMapsOrm,
-      recordOwnerFieldMaps,
       recordSupporterInheritanceMaps,
     } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
       'flatObjectMetadataMaps',
       'flatFieldMetadataMapsOrm',
-      'recordOwnerFieldMaps',
       'recordSupporterInheritanceMaps',
     ]);
     const supporterObjectMetadata =
@@ -656,8 +653,6 @@ export class RecordOwnershipService {
       ),
       flatObjectMetadataMaps,
       flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
-      ownerFieldMetadataIdByObjectMetadataId:
-        recordOwnerFieldMaps.ownerFieldMetadataIdByObjectMetadataId,
       inheritanceMaps: recordSupporterInheritanceMaps,
     };
   }
@@ -727,29 +722,6 @@ export class RecordOwnershipService {
     }
 
     return { sourceObjectMetadata, relationFieldMetadata };
-  }
-
-  private buildOwnerMemberIdExpression({
-    flatObjectMetadata,
-    context,
-  }: {
-    flatObjectMetadata: FlatObjectMetadata;
-    context: SupporterStorageContext;
-  }): string {
-    const ownerFieldMetadata = resolveRecordOwnerFieldMetadata({
-      flatObjectMetadata,
-      flatObjectMetadataMaps: context.flatObjectMetadataMaps,
-      flatFieldMetadataMaps: context.flatFieldMetadataMaps,
-      ownerFieldMetadataIdByObjectMetadataId:
-        context.ownerFieldMetadataIdByObjectMetadataId,
-    });
-    const creatorColumnExpression = `${quoteIdentifier('createdByWorkspaceMemberId')}::text`;
-
-    if (!isDefined(ownerFieldMetadata)) {
-      return creatorColumnExpression;
-    }
-
-    return `COALESCE(${quoteIdentifier(getRelationJoinColumnName(ownerFieldMetadata))}::text, ${creatorColumnExpression})`;
   }
 
   private async findDirectSupportedRecordIds({
@@ -823,10 +795,6 @@ export class RecordOwnershipService {
         workspaceId,
         flatObjectMetadata: targetObjectMetadata,
       });
-      const targetOwnerMemberIdExpression = this.buildOwnerMemberIdExpression({
-        flatObjectMetadata: targetObjectMetadata,
-        context,
-      });
 
       for (const relationFieldMetadataId of relationFieldMetadataIds) {
         const resolvedRelation = this.findSupporterInheritanceRelation({
@@ -853,7 +821,7 @@ export class RecordOwnershipService {
         );
         const targetRows: SupporterInheritanceTargetRow[] =
           await this.dataSource.query(
-            `SELECT "id" AS "recordId", ${quoteIdentifier(relationColumnName)}::text AS "sourceRecordId", ${targetOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedTargetTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+            `SELECT "id" AS "recordId", ${quoteIdentifier(relationColumnName)}::text AS "sourceRecordId" FROM ${qualifiedTargetTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
             [recordIds],
           );
         const sourceRecordIds = [
@@ -872,30 +840,27 @@ export class RecordOwnershipService {
           workspaceId,
           flatObjectMetadata: sourceObjectMetadata,
         });
-        const sourceOwnerMemberIdExpression = this.buildOwnerMemberIdExpression(
-          {
-            flatObjectMetadata: sourceObjectMetadata,
-            context,
-          },
+        const sourceRows: { recordId: string }[] = await this.dataSource.query(
+          `SELECT "id" AS "recordId" FROM ${qualifiedSourceTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+          [sourceRecordIds],
         );
-        const sourceRows: { recordId: string; ownerId: string | null }[] =
-          await this.dataSource.query(
-            `SELECT "id" AS "recordId", ${sourceOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedSourceTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
-            [sourceRecordIds],
-          );
-        const sourceOwnerIdByRecordId = new Map(
-          sourceRows.map(({ recordId, ownerId }) => [recordId, ownerId]),
+        const activeSourceRecordIds = sourceRows.map(
+          ({ recordId }) => recordId,
         );
+
+        if (activeSourceRecordIds.length === 0) {
+          continue;
+        }
+
         const directlySupportedSourceRecordIds =
           await this.findDirectSupportedRecordIds({
             context,
             objectMetadataId: sourceObjectMetadata.id,
-            recordIds: sourceRecordIds,
+            recordIds: activeSourceRecordIds,
             workspaceMemberId,
           });
         const inheritedRecordIds = findInheritedSupportedRecordIds({
           targetRows,
-          sourceOwnerIdByRecordId,
           directlySupportedSourceRecordIds,
         });
 
@@ -946,10 +911,6 @@ export class RecordOwnershipService {
         workspaceId,
         flatObjectMetadata: targetObjectMetadata,
       });
-      const targetOwnerMemberIdExpression = this.buildOwnerMemberIdExpression({
-        flatObjectMetadata: targetObjectMetadata,
-        context,
-      });
 
       for (const relationFieldMetadataId of relationFieldMetadataIds) {
         const resolvedRelation = this.findSupporterInheritanceRelation({
@@ -989,7 +950,7 @@ export class RecordOwnershipService {
         );
         const targetRows: SupporterInheritanceTargetRow[] =
           await this.dataSource.query(
-            `SELECT "id" AS "recordId", ${quoteIdentifier(relationColumnName)}::text AS "sourceRecordId", ${targetOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedTargetTableName} WHERE ${quoteIdentifier(relationColumnName)} = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+            `SELECT "id" AS "recordId", ${quoteIdentifier(relationColumnName)}::text AS "sourceRecordId" FROM ${qualifiedTargetTableName} WHERE ${quoteIdentifier(relationColumnName)} = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
             [sourceRecordIds],
           );
 
@@ -1001,24 +962,20 @@ export class RecordOwnershipService {
           workspaceId,
           flatObjectMetadata: sourceObjectMetadata,
         });
-        const sourceOwnerMemberIdExpression = this.buildOwnerMemberIdExpression(
-          {
-            flatObjectMetadata: sourceObjectMetadata,
-            context,
-          },
+        const sourceRows: { recordId: string }[] = await this.dataSource.query(
+          `SELECT "id" AS "recordId" FROM ${qualifiedSourceTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
+          [sourceRecordIds],
         );
-        const sourceRows: { recordId: string; ownerId: string | null }[] =
-          await this.dataSource.query(
-            `SELECT "id" AS "recordId", ${sourceOwnerMemberIdExpression} AS "ownerId" FROM ${qualifiedSourceTableName} WHERE "id" = ANY($1::uuid[]) AND "deletedAt" IS NULL`,
-            [sourceRecordIds],
-          );
-        const sourceOwnerIdByRecordId = new Map(
-          sourceRows.map(({ recordId, ownerId }) => [recordId, ownerId]),
+        const activeSourceRecordIds = new Set(
+          sourceRows.map(({ recordId }) => recordId),
         );
         const inheritedRecordIds = findInheritedSupportedRecordIds({
           targetRows,
-          sourceOwnerIdByRecordId,
-          directlySupportedSourceRecordIds,
+          directlySupportedSourceRecordIds: new Set(
+            sourceRecordIds.filter((sourceRecordId) =>
+              activeSourceRecordIds.has(sourceRecordId),
+            ),
+          ),
         });
 
         if (inheritedRecordIds.length === 0) {

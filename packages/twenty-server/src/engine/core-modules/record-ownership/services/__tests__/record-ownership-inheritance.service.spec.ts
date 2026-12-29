@@ -17,13 +17,9 @@ import { type WorkspaceCacheService } from 'src/engine/workspace-cache/services/
 
 const WORKSPACE_ID = '11111111-1111-4111-8111-111111111111';
 const CURRENT_MEMBER_ID = 'current-member-id';
-const MANAGER_ID = 'manager-id';
-const OTHER_MANAGER_ID = 'other-manager-id';
 const COMPANY_OBJECT_ID = 'company-object-id';
 const OPPORTUNITY_OBJECT_ID = 'opportunity-object-id';
 const SUPPORTER_OBJECT_ID = 'supporter-object-id';
-const WORKSPACE_MEMBER_OBJECT_ID = 'workspace-member-object-id';
-const COMPANY_OWNER_FIELD_ID = 'company-owner-field-id';
 const OPPORTUNITY_COMPANY_FIELD_ID = 'opportunity-company-field-id';
 const SUPPORTER_TARGET_COMPANY_FIELD_ID = 'supporter-target-company-field-id';
 const SUPPORTER_TARGET_OPPORTUNITY_FIELD_ID =
@@ -98,18 +94,16 @@ const buildRelationField = ({
   }) as unknown as OrmFlatFieldMetadata;
 
 const buildService = ({
-  opportunityOwnerId = MANAGER_ID,
-  sourceOwnerId = MANAGER_ID,
+  isSourceDirectlySupported = true,
 }: {
-  opportunityOwnerId?: string;
-  sourceOwnerId?: string;
+  isSourceDirectlySupported?: boolean;
 } = {}) => {
   const objects = [
     buildObjectMetadata({
       id: COMPANY_OBJECT_ID,
       nameSingular: 'company',
       universalIdentifier: STANDARD_OBJECTS.company.universalIdentifier,
-      fieldIds: [COMPANY_OWNER_FIELD_ID],
+      fieldIds: [],
     }),
     buildObjectMetadata({
       id: OPPORTUNITY_OBJECT_ID,
@@ -127,22 +121,8 @@ const buildService = ({
       ],
       isSystem: true,
     }),
-    buildObjectMetadata({
-      id: WORKSPACE_MEMBER_OBJECT_ID,
-      nameSingular: 'workspaceMember',
-      universalIdentifier: STANDARD_OBJECTS.workspaceMember.universalIdentifier,
-      fieldIds: [],
-      isSystem: true,
-    }),
   ];
   const fields = [
-    buildRelationField({
-      id: COMPANY_OWNER_FIELD_ID,
-      universalIdentifier: 'company-owner-field-uid',
-      objectMetadataId: COMPANY_OBJECT_ID,
-      name: 'accountOwner',
-      relationTargetObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
-    }),
     buildRelationField({
       id: OPPORTUNITY_COMPANY_FIELD_ID,
       universalIdentifier: 'opportunity-company-field-uid',
@@ -169,6 +149,10 @@ const buildService = ({
   ];
   const dataSource = {
     query: jest.fn(async (sql: string, parameters: unknown[]) => {
+      if (sql.includes('"supporter"') && sql.includes('AS "t1"')) {
+        return [{ t0: 'company-1', t1: null }];
+      }
+
       if (
         sql.includes('"supporter"') &&
         sql.includes('"targetOpportunityId"')
@@ -181,21 +165,15 @@ const buildService = ({
         sql.includes('"targetCompanyId"') &&
         parameters[0] === CURRENT_MEMBER_ID
       ) {
-        return [{ recordId: 'company-1' }];
+        return isSourceDirectlySupported ? [{ recordId: 'company-1' }] : [];
       }
 
       if (sql.includes('"opportunity"')) {
-        return [
-          {
-            recordId: 'opportunity-1',
-            sourceRecordId: 'company-1',
-            ownerId: opportunityOwnerId,
-          },
-        ];
+        return [{ recordId: 'opportunity-1', sourceRecordId: 'company-1' }];
       }
 
       if (sql.includes('"company"')) {
-        return [{ recordId: 'company-1', ownerId: sourceOwnerId }];
+        return [{ recordId: 'company-1' }];
       }
 
       return [];
@@ -205,7 +183,6 @@ const buildService = ({
     getOrRecompute: jest.fn(async () => ({
       flatObjectMetadataMaps: buildFlatEntityMaps(objects),
       flatFieldMetadataMapsOrm: buildFlatEntityMaps(fields),
-      recordOwnerFieldMaps: { ownerFieldMetadataIdByObjectMetadataId: {} },
       recordSupporterInheritanceMaps: {
         relationFieldMetadataIdsByTargetObjectMetadataId: {
           [OPPORTUNITY_OBJECT_ID]: [OPPORTUNITY_COMPANY_FIELD_ID],
@@ -225,7 +202,7 @@ const buildService = ({
 };
 
 describe('RecordOwnershipService supporter inheritance', () => {
-  it('inherits supporter status one hop through the configured relation when owners match', async () => {
+  it('inherits supporter status one hop through the configured relation', async () => {
     const { service } = buildService();
 
     const supportedRecordKeys = await service.findSupportedRecordKeys({
@@ -249,11 +226,8 @@ describe('RecordOwnershipService supporter inheritance', () => {
     ).toBe(true);
   });
 
-  it('does not inherit supporter status when the related record has another owner', async () => {
-    const { service } = buildService({
-      opportunityOwnerId: OTHER_MANAGER_ID,
-      sourceOwnerId: MANAGER_ID,
-    });
+  it('does not inherit supporter status when the source record is not directly supported', async () => {
+    const { service } = buildService({ isSourceDirectlySupported: false });
 
     const supportedRecordKeys = await service.findSupportedRecordKeys({
       workspaceId: WORKSPACE_ID,
@@ -274,5 +248,19 @@ describe('RecordOwnershipService supporter inheritance', () => {
         }),
       ),
     ).toBe(false);
+  });
+
+  it('returns directly supported and inherited records together', async () => {
+    const { service } = buildService();
+
+    const supportedRecords = await service.findSupportedRecords({
+      workspaceId: WORKSPACE_ID,
+      workspaceMemberId: CURRENT_MEMBER_ID,
+    });
+
+    expect(supportedRecords).toEqual([
+      { objectMetadataId: COMPANY_OBJECT_ID, recordIds: ['company-1'] },
+      { objectMetadataId: OPPORTUNITY_OBJECT_ID, recordIds: ['opportunity-1'] },
+    ]);
   });
 });

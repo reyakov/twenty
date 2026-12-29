@@ -110,74 +110,33 @@ describe('supporter inheritance utilities', () => {
   });
 
   describe('findInheritedSupportedRecordIds', () => {
-    it('inherits supporter status when source and target owners match', () => {
+    it('inherits target ids from a directly supported source', () => {
       expect(
         findInheritedSupportedRecordIds({
-          targetRows: [
-            {
-              recordId: 'opportunity-1',
-              sourceRecordId: 'company-1',
-              ownerId: 'manager-1',
-            },
-          ],
-          sourceOwnerIdByRecordId: new Map([['company-1', 'manager-1']]),
+          targetRows: [{ recordId: 'contact-1', sourceRecordId: 'company-1' }],
           directlySupportedSourceRecordIds: new Set(['company-1']),
         }),
-      ).toEqual(['opportunity-1']);
+      ).toEqual(['contact-1']);
     });
 
-    it('does not inherit when the target owner differs from the source owner', () => {
+    it('inherits multiple targets sharing one supported source', () => {
       expect(
         findInheritedSupportedRecordIds({
           targetRows: [
-            {
-              recordId: 'opportunity-1',
-              sourceRecordId: 'company-1',
-              ownerId: 'other-manager',
-            },
+            { recordId: 'contact-1', sourceRecordId: 'company-1' },
+            { recordId: 'contact-2', sourceRecordId: 'company-1' },
+            { recordId: 'contact-3', sourceRecordId: 'company-2' },
           ],
-          sourceOwnerIdByRecordId: new Map([['company-1', 'manager-1']]),
           directlySupportedSourceRecordIds: new Set(['company-1']),
         }),
-      ).toEqual([]);
+      ).toEqual(['contact-1', 'contact-2']);
     });
 
-    it('does not inherit when the viewer is not a direct supporter of the source', () => {
+    it('does not inherit when the source is not directly supported', () => {
       expect(
         findInheritedSupportedRecordIds({
-          targetRows: [
-            {
-              recordId: 'opportunity-1',
-              sourceRecordId: 'company-1',
-              ownerId: 'manager-1',
-            },
-          ],
-          sourceOwnerIdByRecordId: new Map([['company-1', 'manager-1']]),
+          targetRows: [{ recordId: 'contact-1', sourceRecordId: 'company-1' }],
           directlySupportedSourceRecordIds: new Set(),
-        }),
-      ).toEqual([]);
-    });
-
-    it('does not inherit when one of the owners is missing', () => {
-      expect(
-        findInheritedSupportedRecordIds({
-          targetRows: [
-            {
-              recordId: 'opportunity-1',
-              sourceRecordId: 'company-1',
-              ownerId: null,
-            },
-            {
-              recordId: 'opportunity-2',
-              sourceRecordId: 'company-2',
-              ownerId: 'manager-1',
-            },
-          ],
-          sourceOwnerIdByRecordId: new Map([
-            ['company-1', 'manager-1'],
-            ['company-2', null],
-          ]),
-          directlySupportedSourceRecordIds: new Set(['company-1', 'company-2']),
         }),
       ).toEqual([]);
     });
@@ -185,14 +144,7 @@ describe('supporter inheritance utilities', () => {
     it('does not inherit when the target has no source relation', () => {
       expect(
         findInheritedSupportedRecordIds({
-          targetRows: [
-            {
-              recordId: 'opportunity-1',
-              sourceRecordId: null,
-              ownerId: 'manager-1',
-            },
-          ],
-          sourceOwnerIdByRecordId: new Map([['company-1', 'manager-1']]),
+          targetRows: [{ recordId: 'contact-1', sourceRecordId: null }],
           directlySupportedSourceRecordIds: new Set(['company-1']),
         }),
       ).toEqual([]);
