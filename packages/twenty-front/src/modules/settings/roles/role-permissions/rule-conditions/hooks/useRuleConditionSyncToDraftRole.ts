@@ -11,7 +11,10 @@ import {
   convertRecordFilterGroupToPredicateGroup,
   convertRecordFilterToPredicate,
 } from '@/settings/roles/role-permissions/rule-conditions/utils/rowLevelPermissionPredicateConversion';
+import { objectMetadataItemsByIdMapSelector } from '@/object-metadata/states/objectMetadataItemsByIdMapSelector';
+import { isRuleConditionRelationPredicateManagedByFilters } from '@/settings/roles/role-permissions/rule-conditions/utils/getRuleConditionRelationTargetFields';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 
 type UseRuleConditionSyncToDraftRoleProps = {
@@ -37,6 +40,9 @@ export const useRuleConditionSyncToDraftRole = ({
     settingsDraftRoleFamilyState,
     roleId,
   );
+  const objectMetadataItemsByIdMap = useAtomStateValue(
+    objectMetadataItemsByIdMapSelector,
+  );
 
   const syncToDraftRole = useCallback(() => {
     setSettingsDraftRole((previousRole) => {
@@ -45,11 +51,16 @@ export const useRuleConditionSyncToDraftRole = ({
       ).filter(
         (predicate) =>
           predicate.rowLevelPermissionRuleId !== rowLevelPermissionRuleId ||
-          isDefined(predicate.relationFieldMetadataId) ||
-          !filterableFieldMetadataItems.some(
-            (fieldMetadataItem) =>
-              fieldMetadataItem.id === predicate.fieldMetadataId,
-          ),
+          (isDefined(predicate.relationFieldMetadataId)
+            ? !isRuleConditionRelationPredicateManagedByFilters({
+                predicate,
+                objectMetadataItem,
+                objectMetadataItemsByIdMap,
+              })
+            : !filterableFieldMetadataItems.some(
+                (fieldMetadataItem) =>
+                  fieldMetadataItem.id === predicate.fieldMetadataId,
+              )),
       );
 
       const otherRuleGroups = (
@@ -99,7 +110,8 @@ export const useRuleConditionSyncToDraftRole = ({
     currentRecordFilters,
     currentRecordFilterGroups,
     filterableFieldMetadataItems,
-    objectMetadataItem.id,
+    objectMetadataItem,
+    objectMetadataItemsByIdMap,
     roleId,
     rowLevelPermissionRuleId,
     setSettingsDraftRole,

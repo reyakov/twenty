@@ -1,5 +1,4 @@
 import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
-import { isDefined } from 'twenty-shared/utils';
 import {
   type RowLevelPermissionPredicate,
   type RowLevelPermissionRule,
@@ -31,8 +30,6 @@ export const getObjectRowLevelPermissionRules = ({
     .map((rule) => ({
       rule,
       predicates: (role.rowLevelPermissionPredicates ?? []).filter(
-        (predicate) =>
-          predicate.rowLevelPermissionRuleId === rule.id &&
-          !isDefined(predicate.relationFieldMetadataId),
+        (predicate) => predicate.rowLevelPermissionRuleId === rule.id,
       ),
     }));

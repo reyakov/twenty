@@ -6,6 +6,7 @@ import { convertPredicateToRecordFilter } from '@/settings/roles/role-permission
 import { getWorkspaceMemberNameById } from '@/settings/roles/role-permissions/object-overrides/utils/getWorkspaceMemberNameById';
 import { getRowLevelPermissionRuleLabel } from '@/settings/roles/role-permissions/object-overrides/utils/getRowLevelPermissionRuleLabel';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
+import { isDefined } from 'twenty-shared/utils';
 import { type RowLevelPermissionPredicate } from '~/generated-metadata/graphql';
 
 export const useRowLevelPermissionRuleLabel = (
@@ -29,9 +30,13 @@ export const useRowLevelPermissionRuleLabel = (
     getRecordFilterDisplayValue(
       convertPredicateToRecordFilter(
         predicate,
-        objectMetadataItem.fields.find(
-          (field) => field.id === predicate.fieldMetadataId,
-        ),
+        fieldMetadataItemByIdMap.get(predicate.fieldMetadataId) ??
+          objectMetadataItem.fields.find(
+            (field) => field.id === predicate.fieldMetadataId,
+          ),
+        isDefined(predicate.relationFieldMetadataId)
+          ? fieldMetadataItemByIdMap.get(predicate.relationFieldMetadataId)
+          : undefined,
       ),
     ).trim();
 

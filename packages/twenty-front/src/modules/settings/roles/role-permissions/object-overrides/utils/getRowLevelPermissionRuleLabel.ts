@@ -123,13 +123,32 @@ export const getRowLevelPermissionRuleLabel = ({
     return '';
   }
 
-  const field = objectMetadataItem.fields.find((objectField) =>
-    doesFieldMetadataItemMatchFieldMetadataId({
-      fieldMetadataItem: objectField,
-      fieldMetadataId: firstPredicate.fieldMetadataId,
-    }),
-  );
-  const fieldLabel = field?.label ?? t`Unknown field`;
+  const relationTargetFieldMetadataItem = isDefined(
+    firstPredicate.relationFieldMetadataId,
+  )
+    ? fieldMetadataItemByIdMap.get(firstPredicate.fieldMetadataId)
+    : undefined;
+  const relationSourceFieldMetadataItem = isDefined(
+    firstPredicate.relationFieldMetadataId,
+  )
+    ? objectMetadataItem.fields.find(
+        (objectField) =>
+          objectField.id === firstPredicate.relationFieldMetadataId,
+      )
+    : undefined;
+  const field =
+    relationTargetFieldMetadataItem ??
+    objectMetadataItem.fields.find((objectField) =>
+      doesFieldMetadataItemMatchFieldMetadataId({
+        fieldMetadataItem: objectField,
+        fieldMetadataId: firstPredicate.fieldMetadataId,
+      }),
+    );
+  const fieldLabel =
+    isDefined(relationTargetFieldMetadataItem) &&
+    isDefined(relationSourceFieldMetadataItem)
+      ? `${relationSourceFieldMetadataItem.label} → ${relationTargetFieldMetadataItem.label}`
+      : (field?.label ?? t`Unknown field`);
 
   const isDateValue =
     isNonEmptyString(firstPredicate.value) &&

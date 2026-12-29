@@ -13,6 +13,7 @@ import { type JsonValue } from 'type-fest';
 
 import { useFieldMetadataItemById } from '@/object-metadata/hooks/useFieldMetadataItemById';
 import { fieldMetadataItemByIdMapSelector } from '@/object-metadata/states/fieldMetadataItemByIdMapSelector';
+import { fieldMetadataItemByIdSelector } from '@/object-metadata/states/fieldMetadataItemByIdSelector';
 import { formatFieldMetadataItemAsFieldDefinition } from '@/object-metadata/utils/formatFieldMetadataItemAsFieldDefinition';
 import { AdvancedFilterContext } from '@/object-record/advanced-filter/states/context/AdvancedFilterContext';
 import { useApplyObjectFilterDropdownFilterValue } from '@/object-record/object-filter-dropdown/hooks/useApplyObjectFilterDropdownFilterValue';
@@ -35,6 +36,7 @@ import { FormFieldInputContainer } from '@/ui/input/components/FormFieldInputCon
 import { stringifyRelativeDateFilter } from '@/views/view-filter-value/utils/stringifyRelativeDateFilter';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
+import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { themeCssVariables } from 'twenty-ui/theme';
 import { useLingui } from '@lingui/react/macro';
@@ -136,9 +138,20 @@ export const SettingsRoleRuleConditionValueInput = ({
     (filter) => filter.id === recordFilterId,
   );
 
-  const { fieldMetadataItem } = useFieldMetadataItemById(
-    recordFilter?.fieldMetadataId ?? '',
-  );
+  const {
+    foundFieldMetadataItem: relationTargetFieldMetadataItem,
+    foundObjectMetadataItem: relationTargetObjectMetadataItem,
+  } = useAtomFamilySelectorValue(fieldMetadataItemByIdSelector, {
+    fieldMetadataItemId: recordFilter?.relationTargetFieldMetadataId ?? '',
+  });
+
+  const { fieldMetadataItem: sourceFieldMetadataItem } =
+    useFieldMetadataItemById(recordFilter?.fieldMetadataId ?? '');
+
+  const fieldMetadataItem =
+    relationTargetFieldMetadataItem ?? sourceFieldMetadataItem;
+  const fieldObjectMetadataItem =
+    relationTargetObjectMetadataItem ?? objectMetadataItem;
 
   const fieldMetadataItemByIdMap = useAtomStateValue(
     fieldMetadataItemByIdMapSelector,
@@ -279,7 +292,7 @@ export const SettingsRoleRuleConditionValueInput = ({
 
   const fieldDefinition = formatFieldMetadataItemAsFieldDefinition({
     field: { ...fieldMetadataItem, label: '' },
-    objectMetadataItem: objectMetadataItem,
+    objectMetadataItem: fieldObjectMetadataItem,
   });
 
   const conditionFieldType = getConditionFieldType({

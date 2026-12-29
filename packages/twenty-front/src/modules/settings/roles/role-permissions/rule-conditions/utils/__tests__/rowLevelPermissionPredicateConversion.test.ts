@@ -16,6 +16,16 @@ const COMPANY_ID_FIELD = getMockFieldMetadataItemOrThrow({
   fieldName: 'id',
 });
 
+const OPPORTUNITY_OWNER_FIELD = getMockFieldMetadataItemOrThrow({
+  objectMetadataItem: getMockObjectMetadataItemOrThrow('opportunity'),
+  fieldName: 'owner',
+});
+
+const WORKSPACE_MEMBER_ID_FIELD = getMockFieldMetadataItemOrThrow({
+  objectMetadataItem: getMockObjectMetadataItemOrThrow('workspaceMember'),
+  fieldName: 'id',
+});
+
 const MEMBERSHIP_PREDICATE: RowLevelPermissionPredicate = {
   __typename: 'RowLevelPermissionPredicate',
   id: 'predicate-id',
@@ -52,6 +62,44 @@ describe('rowLevelPermissionPredicateConversion', () => {
         workspaceMemberRelationFieldMetadataId: 'member-memberships-field',
         workspaceMemberRelationFilterFieldMetadataId: 'membership-role-field',
         workspaceMemberRelationFilterValues: ['LEAD'],
+      }),
+    );
+  });
+
+  it('should keep a relation traversal through an edit', () => {
+    const relationPredicate: RowLevelPermissionPredicate = {
+      ...MEMBERSHIP_PREDICATE,
+      fieldMetadataId: WORKSPACE_MEMBER_ID_FIELD.id,
+      relationFieldMetadataId: OPPORTUNITY_OWNER_FIELD.id,
+    };
+
+    const recordFilter = convertPredicateToRecordFilter(
+      relationPredicate,
+      WORKSPACE_MEMBER_ID_FIELD,
+      OPPORTUNITY_OWNER_FIELD,
+    );
+
+    expect(recordFilter).toEqual(
+      expect.objectContaining({
+        fieldMetadataId: OPPORTUNITY_OWNER_FIELD.id,
+        relationTargetFieldMetadataId: WORKSPACE_MEMBER_ID_FIELD.id,
+        label: `${OPPORTUNITY_OWNER_FIELD.label} → ${WORKSPACE_MEMBER_ID_FIELD.label}`,
+      }),
+    );
+
+    const predicate = isDefined(recordFilter)
+      ? convertRecordFilterToPredicate(
+          recordFilter,
+          'role-id',
+          'opportunity-object',
+        )
+      : null;
+
+    expect(predicate).toEqual(
+      expect.objectContaining({
+        fieldMetadataId: WORKSPACE_MEMBER_ID_FIELD.id,
+        relationFieldMetadataId: OPPORTUNITY_OWNER_FIELD.id,
+        workspaceMemberFieldMetadataId: 'membership-company-field',
       }),
     );
   });
