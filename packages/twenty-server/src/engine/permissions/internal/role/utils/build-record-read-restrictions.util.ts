@@ -16,7 +16,6 @@ export const buildRecordReadRestrictions = ({
   const unreadableObjectMetadataIds = new Set<string>();
   const unreadableFieldMetadataIds = new Set<string>();
   const ownerRestrictedFieldMetadataIds = new Set<string>();
-  const ownerAndSupporterRestrictedFieldMetadataIds = new Set<string>();
 
   for (const [objectMetadataId, objectRecordsPermissions] of Object.entries(
     recordsPermissions.objects,
@@ -44,17 +43,11 @@ export const buildRecordReadRestrictions = ({
       []) {
       ownerRestrictedFieldMetadataIds.add(fieldMetadataId);
     }
-
-    for (const fieldMetadataId of objectRecordsPermissions.ownerAndSupporterRestrictedFields ??
-      []) {
-      ownerAndSupporterRestrictedFieldMetadataIds.add(fieldMetadataId);
-    }
   }
 
   return {
     unreadableObjectMetadataIds,
     unreadableFieldMetadataIds,
     ownerRestrictedFieldMetadataIds,
-    ownerAndSupporterRestrictedFieldMetadataIds,
   };
 };

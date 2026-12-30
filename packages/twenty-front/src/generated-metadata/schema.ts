@@ -7,19 +7,12 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** The `BigInt` scalar type represents non-fractional signed whole numeric values. */
   BigInt: { input: any; output: any; }
-  /** Cursor for paging through collections */
   ConnectionCursor: { input: any; output: any; }
-  /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: string; output: string; }
-  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSON: { input: any; output: any; }
-  /** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSONObject: { input: any; output: any; }
-  /** A UUID scalar type */
   UUID: { input: string; output: string; }
-  /** The `Upload` scalar type represents a file upload. */
   Upload: { input: any; output: any; }
 };
 
@@ -1975,8 +1968,6 @@ export type CreateCalendarEventOutput = {
 };
 
 export type CreateCommandMenuItemInput = {
-  /** @deprecated Use availabilityNativePageKey instead. */
-  availabilityCoreObjectName?: InputMaybe<Scalars['String']['input']>;
   availabilityNativePageKey?: InputMaybe<Scalars['String']['input']>;
   availabilityObjectMetadataId?: InputMaybe<Scalars['UUID']['input']>;
   availabilityType?: InputMaybe<CommandMenuItemAvailabilityType>;
@@ -2094,8 +2085,6 @@ export type CreateNavigationMenuItemInput = {
   builtInSectionKey?: InputMaybe<Scalars['String']['input']>;
   color?: InputMaybe<Scalars['String']['input']>;
   conditionalAvailability?: InputMaybe<Scalars['JSON']['input']>;
-  /** @deprecated Use parentId instead. */
-  folderId?: InputMaybe<Scalars['UUID']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['UUID']['input']>;
   inboxChannelId?: InputMaybe<Scalars['UUID']['input']>;
@@ -2185,8 +2174,6 @@ export type CreateRelatedRecordPathInput = {
 };
 
 export type CreateRoleInput = {
-  /** @deprecated Use canAccessAllInboxChannels instead. */
-  canAccessAllAgentChatChannels?: InputMaybe<Scalars['Boolean']['input']>;
   canAccessAllInboxChannels?: InputMaybe<Scalars['Boolean']['input']>;
   canAccessAllTools?: InputMaybe<Scalars['Boolean']['input']>;
   canBeAssignedToAgents?: InputMaybe<Scalars['Boolean']['input']>;
@@ -2704,8 +2691,6 @@ export type EnqueueJobsInput = {
   jobs?: InputMaybe<Array<EnqueueJobItemInput>>;
   limiter?: InputMaybe<EnqueueJobsLimiterInput>;
   logicFunctionUniversalIdentifier: Scalars['String']['input'];
-  /** @deprecated Use jobs instead. */
-  payloads?: InputMaybe<Array<Scalars['JSON']['input']>>;
   retryLimit?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -2989,7 +2974,6 @@ export type FieldPermission = {
   id: Scalars['UUID']['output'];
   objectMetadataId: Scalars['UUID']['output'];
   restrictFieldValueToOwner?: Maybe<Scalars['Boolean']['output']>;
-  restrictFieldValueToOwnerAndSupporter?: Maybe<Scalars['Boolean']['output']>;
   roleId: Scalars['UUID']['output'];
   rowLevelPermissionPredicateGroupId?: Maybe<Scalars['UUID']['output']>;
 };
@@ -3000,7 +2984,6 @@ export type FieldPermissionInput = {
   fieldMetadataId: Scalars['UUID']['input'];
   objectMetadataId: Scalars['UUID']['input'];
   restrictFieldValueToOwner?: InputMaybe<Scalars['Boolean']['input']>;
-  restrictFieldValueToOwnerAndSupporter?: InputMaybe<Scalars['Boolean']['input']>;
   rowLevelPermissionPredicateGroupId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3433,8 +3416,6 @@ export type IndexField = {
 export type IndexFilter = {
   and?: InputMaybe<Array<IndexFilter>>;
   id?: InputMaybe<UuidFilterComparison>;
-  /** @deprecated Derived from applicationId and removed in 2.54: compare applicationId with the workspace custom application instead. */
-  isCustom?: InputMaybe<BooleanFieldComparison>;
   or?: InputMaybe<Array<IndexFilter>>;
 };
 
@@ -3570,8 +3551,6 @@ export type ListAppConnectionsInput = {
   providerName?: InputMaybe<Scalars['String']['input']>;
   scope?: InputMaybe<ConnectedAccountScope>;
   userWorkspaceId?: InputMaybe<Scalars['String']['input']>;
-  /** @deprecated Use scope instead. */
-  visibility?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ListAppMessageChannelsInput = {
@@ -3750,7 +3729,6 @@ export type MarketplaceAppRoleFieldPermission = {
   fieldUniversalIdentifier: Scalars['String']['output'];
   objectUniversalIdentifier: Scalars['String']['output'];
   restrictFieldValueToOwner?: Maybe<Scalars['Boolean']['output']>;
-  restrictFieldValueToOwnerAndSupporter?: Maybe<Scalars['Boolean']['output']>;
   universalIdentifier: Scalars['String']['output'];
 };
 
@@ -4270,8 +4248,6 @@ export type Mutation = {
   setRecordOwnerField: RecordOwnerField;
   setRecordPrivate: RecordSharingDto;
   setRecordShare: RecordSharingDto;
-  setRecordSupporterInheritancePaths: Array<RecordSupporterInheritancePath>;
-  setRecordSupporters: RecordSupporters;
   setResourceCreditSubscriptionPrice: BillingUpdate;
   signIn: AvailableWorkspacesAndAccessTokens;
   signOut: Scalars['Boolean']['output'];
@@ -5459,10 +5435,6 @@ export type MutationSetRecordOwnerFieldArgs = {
   input: SetRecordOwnerFieldInput;
 };
 
-export type MutationSetRecordSupporterInheritancePathsArgs = {
-  input: SetRecordSupporterInheritancePathsInput;
-};
-
 
 export type MutationSetRecordPrivateArgs = {
   isPrivate: Scalars['Boolean']['input'];
@@ -5477,13 +5449,6 @@ export type MutationSetRecordShareArgs = {
 };
 
 
-export type MutationSetRecordSupportersArgs = {
-  objectMetadataId: Scalars['UUID']['input'];
-  recordId: Scalars['UUID']['input'];
-  workspaceMemberIds: Array<Scalars['UUID']['input']>;
-};
-
-
 export type MutationSetResourceCreditSubscriptionPriceArgs = {
   priceId: Scalars['String']['input'];
 };
@@ -5495,11 +5460,6 @@ export type MutationSignInArgs = {
   locale?: InputMaybe<Scalars['String']['input']>;
   password: Scalars['String']['input'];
   verifyEmailRedirectPath?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type MutationSignOutArgs = {
-  refreshToken?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -5945,7 +5905,6 @@ export type MutationUpdateWorkspaceMemberSettingsArgs = {
 
 export type MutationUploadAppTarballArgs = {
   file: Scalars['Upload']['input'];
-  universalIdentifier?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -6287,7 +6246,6 @@ export type ObjectRecordsPermissions = {
   canSoftDeleteAllRecords: Scalars['Boolean']['output'];
   canUpdateAllRecords: Scalars['Boolean']['output'];
   objectMetadataId: Scalars['UUID']['output'];
-  ownerAndSupporterRestrictedFields: Array<Scalars['UUID']['output']>;
   ownerRestrictedFields: Array<Scalars['UUID']['output']>;
   /** @deprecated Use unreadableFields and uneditableFields */
   restrictedFields: Scalars['JSON']['output'];
@@ -6863,13 +6821,10 @@ export type Query = {
   recordOwnerFieldChoices: Array<RecordOwnerFieldChoice>;
   recordPermissions: Array<RecordPermissionsResult>;
   recordSharing: RecordSharingDto;
-  recordSupporterInheritancePaths: Array<RecordSupporterInheritancePath>;
-  recordSupporters: RecordSupporters;
   relatedRecordPaths: Array<RelatedRecordPath>;
   rolesBypassingChannelVisibility: RolesBypassingChannelVisibility;
   skill?: Maybe<Skill>;
   skills: Array<Skill>;
-  supportedRecordIds: Array<SupportedRecords>;
   timelineActivityTypes: Array<TimelineActivityType>;
   twoFactorAuthenticationBackupCodeStatus: TwoFactorAuthenticationBackupCodeStatus;
   twoFactorAuthenticationRecoveryStatus: TwoFactorAuthenticationRecoveryStatus;
@@ -7444,16 +7399,6 @@ export type QueryRecordSharingArgs = {
   target: RecordTargetInput;
 };
 
-export type QueryRecordSupporterInheritancePathsArgs = {
-  objectMetadataId: Scalars['UUID']['input'];
-};
-
-
-export type QueryRecordSupportersArgs = {
-  objectMetadataId: Scalars['UUID']['input'];
-  recordId: Scalars['UUID']['input'];
-};
-
 
 export type QuerySkillArgs = {
   id: Scalars['UUID']['input'];
@@ -7597,19 +7542,6 @@ export type RecordSharingRoleDto = {
   canUpdate?: Maybe<Scalars['Boolean']['output']>;
   id: Scalars['UUID']['output'];
   label: Scalars['String']['output'];
-};
-
-export type RecordSupporterInheritancePath = {
-  __typename?: 'RecordSupporterInheritancePath';
-  id: Scalars['UUID']['output'];
-  relationFieldMetadataId: Scalars['UUID']['output'];
-  targetObjectMetadataId: Scalars['UUID']['output'];
-};
-
-export type RecordSupporters = {
-  __typename?: 'RecordSupporters';
-  canSet: Scalars['Boolean']['output'];
-  workspaceMemberIds: Array<Scalars['UUID']['output']>;
 };
 
 export type RecordTableConfiguration = {
@@ -7853,10 +7785,6 @@ export type RunAgentInput = {
   additionalInstructions?: InputMaybe<Scalars['String']['input']>;
   agentUniversalIdentifier: Scalars['String']['input'];
   input?: InputMaybe<Array<RunAgentMessageInput>>;
-  /** @deprecated Use input instead. */
-  messages?: InputMaybe<Array<RunAgentMessageInput>>;
-  /** @deprecated Use input instead. */
-  prompt?: InputMaybe<Scalars['String']['input']>;
   responseFormat?: InputMaybe<Scalars['JSON']['input']>;
   runAsWorkspaceMemberId?: InputMaybe<Scalars['UUID']['input']>;
   thread?: InputMaybe<RunAgentThreadInput>;
@@ -8023,8 +7951,6 @@ export type SendInboxMessageInput = {
   text: Scalars['String']['input'];
   threadKey: Scalars['String']['input'];
   title: Scalars['String']['input'];
-  /** @deprecated Use toolCalls instead. */
-  toolCall?: InputMaybe<Scalars['JSON']['input']>;
   toolCalls?: InputMaybe<Array<Scalars['JSON']['input']>>;
   workspaceMemberIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
 };
@@ -8083,11 +8009,6 @@ export type SetInboxAttentionPreferencesInput = {
 export type SetRecordOwnerFieldInput = {
   objectMetadataId: Scalars['UUID']['input'];
   ownerFieldMetadataId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
-export type SetRecordSupporterInheritancePathsInput = {
-  relationFieldMetadataIds: Array<Scalars['UUID']['input']>;
-  targetObjectMetadataId: Scalars['UUID']['input'];
 };
 
 export enum SettingsFormAiFormType {
@@ -8303,12 +8224,6 @@ export enum SupportDriver {
   FRONT = 'FRONT',
   NONE = 'NONE'
 }
-
-export type SupportedRecords = {
-  __typename?: 'SupportedRecords';
-  objectMetadataId: Scalars['UUID']['output'];
-  recordIds: Array<Scalars['UUID']['output']>;
-};
 
 export type SyncAppMessageFoldersInput = {
   folders: Array<AppMessageFolderInput>;
@@ -8598,8 +8513,6 @@ export type UpdateCalendarChannelInputUpdates = {
 };
 
 export type UpdateCommandMenuItemInput = {
-  /** @deprecated Use availabilityNativePageKey instead. */
-  availabilityCoreObjectName?: InputMaybe<Scalars['String']['input']>;
   availabilityNativePageKey?: InputMaybe<Scalars['String']['input']>;
   availabilityObjectMetadataId?: InputMaybe<Scalars['UUID']['input']>;
   availabilityType?: InputMaybe<CommandMenuItemAvailabilityType>;
@@ -8739,8 +8652,6 @@ export type UpdateMessageFoldersInput = {
 export type UpdateNavigationMenuItemInput = {
   color?: InputMaybe<Scalars['String']['input']>;
   conditionalAvailability?: InputMaybe<Scalars['JSON']['input']>;
-  /** @deprecated Use parentId instead. */
-  folderId?: InputMaybe<Scalars['UUID']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
   isActive?: InputMaybe<Scalars['Boolean']['input']>;
   link?: InputMaybe<Scalars['String']['input']>;
@@ -8876,8 +8787,6 @@ export type UpdateRoleInput = {
 };
 
 export type UpdateRolePayload = {
-  /** @deprecated Use canAccessAllInboxChannels instead. */
-  canAccessAllAgentChatChannels?: InputMaybe<Scalars['Boolean']['input']>;
   canAccessAllInboxChannels?: InputMaybe<Scalars['Boolean']['input']>;
   canAccessAllTools?: InputMaybe<Scalars['Boolean']['input']>;
   canBeAssignedToAgents?: InputMaybe<Scalars['Boolean']['input']>;

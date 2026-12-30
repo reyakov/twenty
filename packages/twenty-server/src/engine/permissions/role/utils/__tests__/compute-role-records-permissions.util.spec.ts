@@ -94,7 +94,6 @@ const computeObjectPermissions = ({
     canReadFieldValue?: boolean | null;
     canUpdateFieldValue?: boolean | null;
     restrictFieldValueToOwner?: boolean | null;
-    restrictFieldValueToOwnerAndSupporter?: boolean | null;
   }[];
   rowLevelPermissionRules?: RoleDefinition['rowLevelPermissionRules'];
   canReadAllObjectRecords?: boolean;
@@ -400,69 +399,6 @@ describe('computeRoleRecordsPermissions', () => {
 
     expect(objectPermissions?.ownerRestrictedFields).toEqual([]);
   });
-
-  it('should list a field restricted to its owner and supporters apart from the owner only ones', () => {
-    const objectPermissions = computeObjectPermissions({
-      fieldPermissions: [
-        {
-          fieldMetadataId: 'shared-field-id',
-          rowLevelPermissionRuleId: null,
-          restrictFieldValueToOwnerAndSupporter: true,
-        },
-      ],
-    });
-
-    expect(objectPermissions?.ownerAndSupporterRestrictedFields).toEqual([
-      'shared-field-id',
-    ]);
-    expect(objectPermissions?.ownerRestrictedFields).toEqual([]);
-  });
-
-  it('should keep a field restricted by both options to its owner only', () => {
-    const objectPermissions = computeObjectPermissions({
-      fieldPermissions: [
-        {
-          fieldMetadataId: 'twice-restricted-field-id',
-          rowLevelPermissionRuleId: null,
-          restrictFieldValueToOwner: true,
-          restrictFieldValueToOwnerAndSupporter: true,
-        },
-      ],
-    });
-
-    expect(objectPermissions?.ownerRestrictedFields).toEqual([
-      'twice-restricted-field-id',
-    ]);
-    expect(objectPermissions?.ownerAndSupporterRestrictedFields).toEqual([]);
-  });
-
-  it('should never restrict the label identifier to its owner and supporters', () => {
-    expect(
-      computeObjectPermissions({
-        fieldPermissions: [
-          {
-            fieldMetadataId: LABEL_FIELD_ID,
-            rowLevelPermissionRuleId: null,
-            restrictFieldValueToOwnerAndSupporter: true,
-          },
-        ],
-      })?.ownerAndSupporterRestrictedFields,
-    ).toEqual([]);
-  });
-
-  it('should ignore an owner and supporter restriction carried by an RLS rule field permission', () => {
-    const objectPermissions = computeObjectPermissions({
-      fieldPermissions: [
-        {
-          fieldMetadataId: 'rls-rule-field-id',
-          rowLevelPermissionRuleId: RLS_RULE_ID,
-          restrictFieldValueToOwnerAndSupporter: true,
-        },
-      ],
-    });
-
-    expect(objectPermissions?.ownerAndSupporterRestrictedFields).toEqual([]);
-  });
 });
 
 describe('computeRoleRecordsPermissions on a system object', () => {
@@ -626,4 +562,3 @@ describe('computeRoleRecordsPermissions on chat threads', () => {
     ).toBe(true);
   });
 });
-

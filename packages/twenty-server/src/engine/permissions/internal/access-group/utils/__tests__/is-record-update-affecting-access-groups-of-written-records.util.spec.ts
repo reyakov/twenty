@@ -102,7 +102,6 @@ const buildRoleRecordsPermissions = (
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
           rowLevelRecordsPermissions: [
             {
               ruleId: `${objectMetadataId}-rule`,

@@ -1,16 +1,16 @@
 import { isNonEmptyString } from '@sniptt/guards';
 import { OWNER_FIELD_NAME_BY_STANDARD_OBJECT_NAME_SINGULAR } from 'twenty-shared/constants';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { FieldMetadataType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { RelationType } from 'src/engine/metadata-modules/field-metadata/interfaces/relation-type.interface';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
+import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { isFlatFieldMetadataOfType } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-flat-field-metadata-of-type.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { getFlatFieldsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/utils/get-flat-fields-for-flat-object-metadata.util';
-
-const WORKSPACE_MEMBER_OBJECT_NAME_SINGULAR = 'workspaceMember';
 
 type OwnerFieldResolutionMetadata = {
   flatObjectMetadata: FlatObjectMetadata;
@@ -18,47 +18,126 @@ type OwnerFieldResolutionMetadata = {
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
 };
 
-export const findWorkspaceMemberObjectMetadata = (
+const findRecordOwnerObjectMetadata = (
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>,
 ): FlatObjectMetadata | undefined =>
-  Object.values(flatObjectMetadataMaps.byUniversalIdentifier).find(
-    (flatObjectMetadata) =>
-      isDefined(flatObjectMetadata) &&
-      flatObjectMetadata.nameSingular === WORKSPACE_MEMBER_OBJECT_NAME_SINGULAR,
+  flatObjectMetadataMaps.byUniversalIdentifier[
+    STANDARD_OBJECTS.recordOwner.universalIdentifier
+  ];
+
+const findRecordOwnerWorkspaceMemberField = ({
+  recordOwnerObjectMetadata,
+  flatFieldMetadataMaps,
+}: {
+  recordOwnerObjectMetadata: FlatObjectMetadata;
+  flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+}): OrmFlatFieldMetadata | undefined =>
+  Object.values(flatFieldMetadataMaps.byUniversalIdentifier).find(
+    (flatFieldMetadata) =>
+      isDefined(flatFieldMetadata) &&
+      flatFieldMetadata.objectMetadataId === recordOwnerObjectMetadata.id &&
+      flatFieldMetadata.name === 'workspaceMember',
   );
 
-const isWorkspaceMemberOwnerRelationField = (
+const getJunctionTargetFieldId = (
   flatFieldMetadata: OrmFlatFieldMetadata,
-  workspaceMemberObjectMetadataId: string | undefined,
-): boolean =>
-  isDefined(workspaceMemberObjectMetadataId) &&
-  isFlatFieldMetadataOfType(flatFieldMetadata, FieldMetadataType.RELATION) &&
-  flatFieldMetadata.isActive === true &&
-  flatFieldMetadata.settings?.relationType === RelationType.MANY_TO_ONE &&
-  flatFieldMetadata.relationTargetObjectMetadataId ===
-    workspaceMemberObjectMetadataId;
+): string | undefined => {
+  const settings = flatFieldMetadata.settings;
+
+  if (
+    !isDefined(settings) ||
+    !('junctionTargetFieldId' in settings) ||
+    typeof settings.junctionTargetFieldId !== 'string'
+  ) {
+    return undefined;
+  }
+
+  return settings.junctionTargetFieldId;
+};
+
+const isRecordOwnerJunctionField = ({
+  flatFieldMetadata,
+  recordOwnerObjectMetadataId,
+  recordOwnerWorkspaceMemberFieldId,
+  flatFieldMetadataMaps,
+}: {
+  flatFieldMetadata: OrmFlatFieldMetadata;
+  recordOwnerObjectMetadataId: string;
+  recordOwnerWorkspaceMemberFieldId: string;
+  flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+}): boolean => {
+  if (
+    !isFlatFieldMetadataOfType(flatFieldMetadata, FieldMetadataType.RELATION)
+  ) {
+    return false;
+  }
+
+  if (
+    flatFieldMetadata.isActive !== true ||
+    flatFieldMetadata.relationTargetObjectMetadataId !==
+      recordOwnerObjectMetadataId
+  ) {
+    return false;
+  }
+
+  if (
+    !isDefined(flatFieldMetadata.settings) ||
+    flatFieldMetadata.settings.relationType !== RelationType.ONE_TO_MANY ||
+    getJunctionTargetFieldId(flatFieldMetadata) !==
+      recordOwnerWorkspaceMemberFieldId
+  ) {
+    return false;
+  }
+
+  const targetFieldMetadataId = flatFieldMetadata.relationTargetFieldMetadataId;
+
+  return (
+    isNonEmptyString(targetFieldMetadataId) &&
+    isDefined(
+      findFlatEntityByIdInFlatEntityMaps({
+        flatEntityId: targetFieldMetadataId,
+        flatEntityMaps: flatFieldMetadataMaps,
+      }),
+    )
+  );
+};
 
 export const findRecordOwnerCandidateFieldMetadatas = ({
   flatObjectMetadata,
   flatObjectMetadataMaps,
   flatFieldMetadataMaps,
 }: OwnerFieldResolutionMetadata): OrmFlatFieldMetadata[] => {
-  const workspaceMemberObjectMetadataId = findWorkspaceMemberObjectMetadata(
+  const recordOwnerObjectMetadata = findRecordOwnerObjectMetadata(
     flatObjectMetadataMaps,
-  )?.id;
+  );
+
+  if (!isDefined(recordOwnerObjectMetadata)) {
+    return [];
+  }
+
+  const recordOwnerWorkspaceMemberField = findRecordOwnerWorkspaceMemberField({
+    recordOwnerObjectMetadata,
+    flatFieldMetadataMaps,
+  });
+
+  if (!isDefined(recordOwnerWorkspaceMemberField)) {
+    return [];
+  }
 
   return getFlatFieldsFromFlatObjectMetadata(
     flatObjectMetadata,
     flatFieldMetadataMaps,
   ).filter((flatFieldMetadata) =>
-    isWorkspaceMemberOwnerRelationField(
+    isRecordOwnerJunctionField({
       flatFieldMetadata,
-      workspaceMemberObjectMetadataId,
-    ),
+      recordOwnerObjectMetadataId: recordOwnerObjectMetadata.id,
+      recordOwnerWorkspaceMemberFieldId: recordOwnerWorkspaceMemberField.id,
+      flatFieldMetadataMaps,
+    }),
   );
 };
 
-// An admin choice wins, then the standard object convention, then the only member relation of the object
+// An admin choice wins, then the standard object convention, then accountOwner on custom objects, then the only owner junction field
 export const resolveRecordOwnerFieldMetadata = ({
   flatObjectMetadata,
   flatObjectMetadataMaps,
@@ -96,6 +175,16 @@ export const resolveRecordOwnerFieldMetadata = ({
 
   if (isDefined(standardFieldMetadata)) {
     return standardFieldMetadata;
+  }
+
+  if (flatObjectMetadata.isCustom === true) {
+    const accountOwnerFieldMetadata = candidateFieldMetadatas.find(
+      ({ name }) => name === 'accountOwner',
+    );
+
+    if (isDefined(accountOwnerFieldMetadata)) {
+      return accountOwnerFieldMetadata;
+    }
   }
 
   return candidateFieldMetadatas.length === 1

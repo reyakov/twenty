@@ -14,7 +14,6 @@ describe('getObjectPermissionsForObject', () => {
       unreadableFields: [],
       uneditableFields: [],
       ownerRestrictedFields: [],
-      ownerAndSupporterRestrictedFields: [],
     });
   });
 
@@ -28,7 +27,6 @@ describe('getObjectPermissionsForObject', () => {
       unreadableFields: ['field-metadata-id'],
       uneditableFields: ['field-metadata-id'],
       ownerRestrictedFields: [],
-      ownerAndSupporterRestrictedFields: [],
       rowLevelRecordsPermissions: null,
     };
 

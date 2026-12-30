@@ -27,8 +27,7 @@ const buildWorkspaceMember = ({
   timeFormat: 'SYSTEM',
   searchVector: '',
   numberFormat: 'SYSTEM',
-  assignedTasks: [],
-  accountOwnerForCompanies: [],
+  ownedRecords: [],
   authoredAttachments: [],
   messageParticipants: [],
   blocklist: [],
@@ -41,8 +40,6 @@ const buildWorkspaceMember = ({
   inboxThreadParticipants: [],
   inboxMessageReactions: [],
   assignedInboxThreads: [],
-  ownedOpportunities: [],
-  supportedRecords: [],
 });
 
 describe('buildFlatWorkspaceMemberMaps', () => {

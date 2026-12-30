@@ -16,7 +16,7 @@ import {
   createStandardFieldFlatMetadata,
 } from 'src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/create-standard-field-flat-metadata.util';
 import { createStandardRelationFieldFlatMetadata } from 'src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/create-standard-relation-field-flat-metadata.util';
-export const buildSupporterStandardFlatFieldMetadatas = ({
+export const buildRecordOwnerStandardFlatFieldMetadatas = ({
   now,
   objectName,
   workspaceId,
@@ -24,9 +24,9 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
   dependencyFlatEntityMaps,
   twentyStandardApplicationId,
 }: Omit<
-  CreateStandardFieldArgs<'supporter', FieldMetadataType>,
+  CreateStandardFieldArgs<'recordOwner', FieldMetadataType>,
   'context'
->): Record<AllStandardObjectFieldName<'supporter'>, FlatFieldMetadata> => ({
+>): Record<AllStandardObjectFieldName<'recordOwner'>, FlatFieldMetadata> => ({
   id: createStandardFieldFlatMetadata({
     objectName,
     workspaceId,
@@ -202,7 +202,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       ),
       description: i18nLabel(
         msg({
-          message: `Supporter record position`,
+          message: `Record owner record position`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -253,7 +253,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       ),
       description: i18nLabel(
         msg({
-          message: `The workspace member supporting the record`,
+          message: `The workspace member owning the record`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -261,7 +261,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       isNullable: false,
       isUIEditable: false,
       targetObjectName: 'workspaceMember',
-      targetFieldName: 'supportedRecords',
+      targetFieldName: 'ownedRecords',
       settings: {
         relationType: RelationType.MANY_TO_ONE,
         onDelete: RelationOnDeleteAction.CASCADE,
@@ -286,14 +286,14 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
     workspaceId,
     context: {
       type: FieldMetadataType.MORPH_RELATION,
-      morphId: STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId,
+      morphId: STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId,
       fieldName: 'targetCompany',
       label: i18nLabel(
         msg({ message: `Company`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Company supported by the member`,
+          message: `Company owned by the member`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -302,7 +302,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       isUIEditable: false,
       isSystemSideEffect: true,
       targetObjectName: 'company',
-      targetFieldName: 'supporters',
+      targetFieldName: 'accountOwner',
       settings: {
         relationType: RelationType.MANY_TO_ONE,
         onDelete: RelationOnDeleteAction.CASCADE,
@@ -319,14 +319,14 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
     workspaceId,
     context: {
       type: FieldMetadataType.MORPH_RELATION,
-      morphId: STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId,
+      morphId: STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId,
       fieldName: 'targetPerson',
       label: i18nLabel(
         msg({ message: `Person`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Person supported by the member`,
+          message: `Person owned by the member`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -335,7 +335,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       isUIEditable: false,
       isSystemSideEffect: true,
       targetObjectName: 'person',
-      targetFieldName: 'supporters',
+      targetFieldName: 'accountOwner',
       settings: {
         relationType: RelationType.MANY_TO_ONE,
         onDelete: RelationOnDeleteAction.CASCADE,
@@ -352,14 +352,14 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
     workspaceId,
     context: {
       type: FieldMetadataType.MORPH_RELATION,
-      morphId: STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId,
+      morphId: STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId,
       fieldName: 'targetOpportunity',
       label: i18nLabel(
         msg({ message: `Opportunity`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Opportunity supported by the member`,
+          message: `Opportunity owned by the member`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -368,7 +368,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       isUIEditable: false,
       isSystemSideEffect: true,
       targetObjectName: 'opportunity',
-      targetFieldName: 'supporters',
+      targetFieldName: 'owner',
       settings: {
         relationType: RelationType.MANY_TO_ONE,
         onDelete: RelationOnDeleteAction.CASCADE,
@@ -385,14 +385,14 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
     workspaceId,
     context: {
       type: FieldMetadataType.MORPH_RELATION,
-      morphId: STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId,
+      morphId: STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId,
       fieldName: 'targetNote',
       label: i18nLabel(
         msg({ message: `Note`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Note supported by the member`,
+          message: `Note owned by the member`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -401,7 +401,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       isUIEditable: false,
       isSystemSideEffect: true,
       targetObjectName: 'note',
-      targetFieldName: 'supporters',
+      targetFieldName: 'accountOwner',
       settings: {
         relationType: RelationType.MANY_TO_ONE,
         onDelete: RelationOnDeleteAction.CASCADE,
@@ -418,14 +418,14 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
     workspaceId,
     context: {
       type: FieldMetadataType.MORPH_RELATION,
-      morphId: STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId,
+      morphId: STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId,
       fieldName: 'targetTask',
       label: i18nLabel(
         msg({ message: `Task`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Task supported by the member`,
+          message: `Task owned by the member`,
           context: 'fieldMetadata.description',
         }),
       ),
@@ -434,7 +434,7 @@ export const buildSupporterStandardFlatFieldMetadatas = ({
       isUIEditable: false,
       isSystemSideEffect: true,
       targetObjectName: 'task',
-      targetFieldName: 'supporters',
+      targetFieldName: 'assignee',
       settings: {
         relationType: RelationType.MANY_TO_ONE,
         onDelete: RelationOnDeleteAction.CASCADE,

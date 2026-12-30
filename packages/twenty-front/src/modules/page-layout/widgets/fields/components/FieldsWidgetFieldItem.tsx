@@ -42,7 +42,7 @@ export const FieldsWidgetFieldItem = ({
   instanceId,
   onMouseEnter,
 }: FieldsWidgetFieldItemProps) => {
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -78,8 +78,6 @@ export const FieldsWidgetFieldItem = ({
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
             isOwner,
-
-            isOwnerOrSupporter,
           }),
         onMouseEnter,
         anchorId: `${getRecordFieldInputInstanceId({

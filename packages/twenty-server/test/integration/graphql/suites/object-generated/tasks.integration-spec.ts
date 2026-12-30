@@ -22,7 +22,13 @@ describe('tasksResolver (e2e)', () => {
                 createdAt
                 updatedAt
                 deletedAt
-                assigneeId
+                assignee {
+                  edges {
+                    node {
+                      id
+                    }
+                  }
+                }
               }
             }
           }
@@ -59,7 +65,7 @@ describe('tasksResolver (e2e)', () => {
           expect(tasks).toHaveProperty('createdAt');
           expect(tasks).toHaveProperty('updatedAt');
           expect(tasks).toHaveProperty('deletedAt');
-          expect(tasks).toHaveProperty('assigneeId');
+          expect(tasks).toHaveProperty('assignee');
         }
       });
   });

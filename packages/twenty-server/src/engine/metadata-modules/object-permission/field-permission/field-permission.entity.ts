@@ -132,12 +132,6 @@ export class FieldPermissionEntity extends SyncableEntity {
   @Column({ nullable: true, type: 'boolean' })
   restrictFieldValueToOwner?: boolean | null;
 
-  @WasIntroducedInUpgrade({
-    upgradeCommandName: ADD_RECORD_OWNERSHIP_UPGRADE_COMMAND_NAME,
-  })
-  @Column({ nullable: true, type: 'boolean' })
-  restrictFieldValueToOwnerAndSupporter?: boolean | null;
-
   @Column({ nullable: true, type: 'boolean' })
   canReadFieldValue?: boolean | null;
 

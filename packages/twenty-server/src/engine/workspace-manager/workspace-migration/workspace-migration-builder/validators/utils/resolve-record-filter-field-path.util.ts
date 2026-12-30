@@ -1,3 +1,4 @@
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { FieldMetadataType, RelationType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -54,6 +55,38 @@ const getRelatedObjectMetadataUniversalIdentifiers = ({
 
 // Resolves the field a record filter compares, following the paths the query
 // layer can build: see isFilterableRelationFieldMetadata.
+const resolveOwnerJunctionTargetFieldMetadata = ({
+  flatFieldMetadata,
+  flatFieldMetadataMaps,
+}: {
+  flatFieldMetadata: UniversalFlatFieldMetadata;
+  flatFieldMetadataMaps: FlatFieldMetadataMaps;
+}): UniversalFlatFieldMetadata | undefined => {
+  const junctionTargetFieldUniversalIdentifier =
+    flatFieldMetadata.universalSettings &&
+    'junctionTargetFieldUniversalIdentifier' in
+      flatFieldMetadata.universalSettings
+      ? flatFieldMetadata.universalSettings
+          .junctionTargetFieldUniversalIdentifier
+      : undefined;
+
+  if (!isDefined(junctionTargetFieldUniversalIdentifier)) {
+    return undefined;
+  }
+
+  const junctionTargetFieldMetadata = findFlatEntityByUniversalIdentifier({
+    universalIdentifier: junctionTargetFieldUniversalIdentifier,
+    flatEntityMaps: flatFieldMetadataMaps,
+  });
+
+  return isDefined(junctionTargetFieldMetadata) &&
+    junctionTargetFieldMetadata.type === FieldMetadataType.RELATION &&
+    junctionTargetFieldMetadata.relationTargetObjectMetadataUniversalIdentifier ===
+      STANDARD_OBJECTS.workspaceMember.universalIdentifier
+    ? junctionTargetFieldMetadata
+    : undefined;
+};
+
 export const resolveRecordFilterFieldPath = ({
   flatFieldMetadata,
   objectMetadataUniversalIdentifier,
@@ -129,8 +162,28 @@ export const resolveRecordFilterFieldPath = ({
     return { failureReason: RECORD_FILTER_FIELD_PATH_FAILURE_REASON.INACTIVE };
   }
 
-  return isComparableFlatFieldMetadata(relationTargetFlatFieldMetadata)
-    ? { comparedFlatFieldMetadata: relationTargetFlatFieldMetadata }
+  const ownerJunctionTargetFieldMetadata =
+    resolveOwnerJunctionTargetFieldMetadata({
+      flatFieldMetadata: relationTargetFlatFieldMetadata,
+      flatFieldMetadataMaps,
+    });
+
+  const comparedFlatFieldMetadata =
+    ownerJunctionTargetFieldMetadata ?? relationTargetFlatFieldMetadata;
+
+  if (
+    isDefined(ownerJunctionTargetFieldMetadata) &&
+    !resolveEffectiveUniversalFlatEntityProperty({
+      metadataName: 'fieldMetadata',
+      universalFlatEntity: ownerJunctionTargetFieldMetadata,
+      property: 'isActive',
+    })
+  ) {
+    return { failureReason: RECORD_FILTER_FIELD_PATH_FAILURE_REASON.INACTIVE };
+  }
+
+  return isComparableFlatFieldMetadata(comparedFlatFieldMetadata)
+    ? { comparedFlatFieldMetadata }
     : {
         failureReason:
           RECORD_FILTER_FIELD_PATH_FAILURE_REASON.ONE_TO_MANY_RELATION_COMPARED,

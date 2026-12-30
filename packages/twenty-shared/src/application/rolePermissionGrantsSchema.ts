@@ -16,7 +16,6 @@ export const fieldPermissionGrantSchema = z.strictObject({
   canReadFieldValue: z.boolean().optional(),
   canUpdateFieldValue: z.boolean().optional(),
   restrictFieldValueToOwner: z.boolean().optional(),
-  restrictFieldValueToOwnerAndSupporter: z.boolean().optional(),
 });
 
 export const rolePermissionGrantsSchema = inboxChannelPermissionFieldsSchema

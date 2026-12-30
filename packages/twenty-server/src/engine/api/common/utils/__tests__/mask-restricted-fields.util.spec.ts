@@ -190,7 +190,9 @@ const buildCompanyRecord = ({
   annualRevenue: { amountMicros: 300000000, currencyCode: 'USD' },
   industry: 'Software',
   createdByWorkspaceMemberId: creatorWorkspaceMemberId,
-  ...(ownerWorkspaceMemberId ? { accountOwnerId: ownerWorkspaceMemberId } : {}),
+  ...(ownerWorkspaceMemberId
+    ? { __ownerWorkspaceMemberIds: [ownerWorkspaceMemberId] }
+    : {}),
   ...(people ? { people } : {}),
 });
 
@@ -205,14 +207,10 @@ const NO_CALLER = Symbol('no caller');
 const mask = async ({
   records,
   ownerRestrictedFieldMetadataIds = [],
-  ownerAndSupporterRestrictedFieldMetadataIds = [],
-  supportedRecordKeys = [],
   currentWorkspaceMemberId = CURRENT_MEMBER_ID,
 }: {
   records: ObjectRecord[];
   ownerRestrictedFieldMetadataIds?: string[];
-  ownerAndSupporterRestrictedFieldMetadataIds?: string[];
-  supportedRecordKeys?: string[];
   currentWorkspaceMemberId?: string | typeof NO_CALLER;
 }) =>
   maskRestrictedFields({
@@ -222,11 +220,28 @@ const mask = async ({
     flatObjectMetadataMaps,
     flatFieldMetadataMaps,
     ownerRestrictedFieldMetadataIds: new Set(ownerRestrictedFieldMetadataIds),
-    ownerAndSupporterRestrictedFieldMetadataIds: new Set(
-      ownerAndSupporterRestrictedFieldMetadataIds,
-    ),
-    ownerFieldMetadataIdByObjectMetadataId: {},
-    findSupportedRecordKeys: async () => new Set(supportedRecordKeys),
+    findOwnerWorkspaceMemberIdsByRecordId: async () => {
+      const ownersByRecordId = new Map<string, Set<string>>();
+      const collectOwners = (record: ObjectRecord) => {
+        const ownerIds = record.__ownerWorkspaceMemberIds;
+        if (Array.isArray(ownerIds)) {
+          ownersByRecordId.set(record.id, new Set(ownerIds as string[]));
+        }
+        for (const value of Object.values(record)) {
+          if (Array.isArray(value)) {
+            for (const item of value) {
+              if (typeof item === 'object' && item !== null) {
+                collectOwners(item as ObjectRecord);
+              }
+            }
+          }
+        }
+      };
+      for (const record of records) {
+        collectOwners(record);
+      }
+      return ownersByRecordId;
+    },
     currentWorkspaceMemberId:
       currentWorkspaceMemberId === NO_CALLER
         ? undefined
@@ -356,105 +371,6 @@ describe('maskRestrictedFields', () => {
 
       expect(record.people).toBeNull();
       expect(person.jobTitle).toBe('Engineer');
-    });
-  });
-
-  describe('owner and supporter restricted fields', () => {
-    it('should keep the value for a supporter who is not the owner', async () => {
-      const record = buildCompanyRecord({
-        creatorWorkspaceMemberId: OTHER_MEMBER_ID,
-        ownerWorkspaceMemberId: OTHER_MEMBER_ID,
-      });
-
-      await mask({
-        records: [record],
-        ownerRestrictedFieldMetadataIds: [INDUSTRY_FIELD_ID],
-        ownerAndSupporterRestrictedFieldMetadataIds: [ANNUAL_REVENUE_FIELD_ID],
-        supportedRecordKeys: [`${COMPANY_OBJECT_ID}:${COMPANY_RECORD_ID}`],
-      });
-
-      expect(record.annualRevenue).toEqual(ANNUAL_REVENUE_VALUE);
-      expect(record.industry).toBeNull();
-    });
-
-    it('should keep the value for the owner without a supporter entry', async () => {
-      const record = buildCompanyRecord({
-        creatorWorkspaceMemberId: OTHER_MEMBER_ID,
-        ownerWorkspaceMemberId: CURRENT_MEMBER_ID,
-      });
-
-      await mask({
-        records: [record],
-        ownerAndSupporterRestrictedFieldMetadataIds: [ANNUAL_REVENUE_FIELD_ID],
-      });
-
-      expect(record.annualRevenue).toEqual(ANNUAL_REVENUE_VALUE);
-    });
-
-    it('should hide the value from a member who is neither owner nor supporter', async () => {
-      const record = buildCompanyRecord({
-        creatorWorkspaceMemberId: CURRENT_MEMBER_ID,
-        ownerWorkspaceMemberId: OTHER_MEMBER_ID,
-      });
-
-      await mask({
-        records: [record],
-        ownerAndSupporterRestrictedFieldMetadataIds: [ANNUAL_REVENUE_FIELD_ID],
-      });
-
-      expect(record.annualRevenue).toBeNull();
-    });
-
-    it('should hide the value from a member whose supporter entry is on another record', async () => {
-      const record = buildCompanyRecord({
-        creatorWorkspaceMemberId: OTHER_MEMBER_ID,
-        ownerWorkspaceMemberId: OTHER_MEMBER_ID,
-      });
-
-      await mask({
-        records: [record],
-        ownerAndSupporterRestrictedFieldMetadataIds: [ANNUAL_REVENUE_FIELD_ID],
-        supportedRecordKeys: [`${COMPANY_OBJECT_ID}:another-record-id`],
-      });
-
-      expect(record.annualRevenue).toBeNull();
-    });
-
-    it('should keep the value of a nested record for its supporter', async () => {
-      const record = buildCompanyRecord({
-        creatorWorkspaceMemberId: OTHER_MEMBER_ID,
-        people: [
-          {
-            id: PERSON_RECORD_ID,
-            jobTitle: 'Engineer',
-            createdByWorkspaceMemberId: OTHER_MEMBER_ID,
-          },
-        ],
-      });
-
-      await mask({
-        records: [record],
-        ownerAndSupporterRestrictedFieldMetadataIds: [personJobTitleField.id],
-        supportedRecordKeys: [`${PERSON_OBJECT_ID}:${PERSON_RECORD_ID}`],
-      });
-
-      expect((record.people as ObjectRecord[])[0].jobTitle).toBe('Engineer');
-    });
-
-    it('should stay strict when a field is restricted by both options', async () => {
-      const record = buildCompanyRecord({
-        creatorWorkspaceMemberId: OTHER_MEMBER_ID,
-        ownerWorkspaceMemberId: OTHER_MEMBER_ID,
-      });
-
-      await mask({
-        records: [record],
-        ownerRestrictedFieldMetadataIds: [ANNUAL_REVENUE_FIELD_ID],
-        ownerAndSupporterRestrictedFieldMetadataIds: [ANNUAL_REVENUE_FIELD_ID],
-        supportedRecordKeys: [`${COMPANY_OBJECT_ID}:${COMPANY_RECORD_ID}`],
-      });
-
-      expect(record.annualRevenue).toBeNull();
     });
   });
 });

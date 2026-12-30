@@ -2,14 +2,10 @@ import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMembe
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { useRecordOwnerFieldMetadataItem } from '@/record-ownership/hooks/useRecordOwnerFieldMetadataItem';
-import { supportedRecordKeysState } from '@/record-ownership/states/supportedRecordKeysState';
-import { getRecordOwnerWorkspaceMemberId } from '@/record-ownership/utils/getRecordOwnerWorkspaceMemberId';
+import { getRecordOwnerWorkspaceMemberIds } from '@/record-ownership/utils/getRecordOwnerWorkspaceMemberIds';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import {
-  computeSupportedRecordKey,
-  isNonEmptyString,
-} from 'twenty-shared/utils';
+import { isNonEmptyString } from '@sniptt/guards';
 import { useMemo } from 'react';
 
 export const useRecordOwnerAccess = ({
@@ -22,34 +18,17 @@ export const useRecordOwnerAccess = ({
   const recordStore = useAtomFamilyStateValue(recordStoreFamilyState, recordId);
   const currentWorkspaceMember = useAtomStateValue(currentWorkspaceMemberState);
   const ownerField = useRecordOwnerFieldMetadataItem(objectMetadataItem);
-  const supportedRecordKeys = useAtomStateValue(supportedRecordKeysState);
 
   return useMemo(() => {
-    const currentWorkspaceMemberId = currentWorkspaceMember?.id ?? null;
+    const currentWorkspaceMemberId = currentWorkspaceMember?.id;
+    const ownerWorkspaceMemberIds = getRecordOwnerWorkspaceMemberIds({
+      record: recordStore,
+      ownerField,
+    });
     const isOwner =
       isNonEmptyString(currentWorkspaceMemberId) &&
-      getRecordOwnerWorkspaceMemberId({
-        record: recordStore,
-        ownerField,
-      }) === currentWorkspaceMemberId;
+      ownerWorkspaceMemberIds.includes(currentWorkspaceMemberId);
 
-    return {
-      isOwner,
-      isOwnerOrSupporter:
-        isOwner ||
-        supportedRecordKeys.has(
-          computeSupportedRecordKey({
-            objectMetadataId: objectMetadataItem.id,
-            recordId,
-          }),
-        ),
-    };
-  }, [
-    currentWorkspaceMember?.id,
-    objectMetadataItem.id,
-    ownerField,
-    recordStore,
-    recordId,
-    supportedRecordKeys,
-  ]);
+    return { isOwner };
+  }, [currentWorkspaceMember?.id, ownerField, recordStore]);
 };

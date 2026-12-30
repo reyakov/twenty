@@ -12,13 +12,9 @@ const buildFieldLists = ({
   unreadableFields,
   uneditableFields,
   ownerRestrictedFields,
-  ownerAndSupporterRestrictedFields,
 }: Pick<
   ObjectRecordsPermissions,
-  | 'unreadableFields'
-  | 'uneditableFields'
-  | 'ownerRestrictedFields'
-  | 'ownerAndSupporterRestrictedFields'
+  'unreadableFields' | 'uneditableFields' | 'ownerRestrictedFields'
 >) => {
   const fieldLists = {
     unreadableFields: unreadableFields ?? [],
@@ -28,7 +24,6 @@ const buildFieldLists = ({
   return {
     ...fieldLists,
     ownerRestrictedFields: ownerRestrictedFields ?? [],
-    ownerAndSupporterRestrictedFields: ownerAndSupporterRestrictedFields ?? [],
     restrictedFields: buildDeprecatedRestrictedFields(fieldLists),
   };
 };

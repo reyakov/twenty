@@ -4,15 +4,10 @@ export const isFieldPermissionRestrictive = ({
   canReadFieldValue,
   canUpdateFieldValue,
   restrictFieldValueToOwner,
-  restrictFieldValueToOwnerAndSupporter,
 }: Pick<
   FieldPermission,
-  | 'canReadFieldValue'
-  | 'canUpdateFieldValue'
-  | 'restrictFieldValueToOwner'
-  | 'restrictFieldValueToOwnerAndSupporter'
+  'canReadFieldValue' | 'canUpdateFieldValue' | 'restrictFieldValueToOwner'
 >) =>
   canReadFieldValue === false ||
   canUpdateFieldValue === false ||
-  restrictFieldValueToOwner === true ||
-  restrictFieldValueToOwnerAndSupporter === true;
+  restrictFieldValueToOwner === true;

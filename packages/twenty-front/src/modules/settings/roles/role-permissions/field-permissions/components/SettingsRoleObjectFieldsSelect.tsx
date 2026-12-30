@@ -58,10 +58,6 @@ export const SettingsRoleObjectFieldsSelect = ({
       return 'owner';
     }
 
-    if (fieldPermission?.restrictFieldValueToOwnerAndSupporter === true) {
-      return 'ownerAndSupporter';
-    }
-
     return null;
   };
 

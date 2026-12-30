@@ -662,69 +662,6 @@ export const buildWorkspaceMemberStandardFlatFieldMetadatas = ({
     twentyStandardApplicationId,
     now,
   }),
-  assignedTasks: createStandardRelationFieldFlatMetadata({
-    objectName,
-    workspaceId,
-    context: {
-      type: FieldMetadataType.RELATION,
-      morphId: null,
-      fieldName: 'assignedTasks',
-      label: i18nLabel(
-        msg({ message: `Assigned tasks`, context: 'fieldMetadata.label' }),
-      ),
-      description: i18nLabel(
-        msg({
-          message: `Tasks assigned to the workspace member`,
-          context: 'fieldMetadata.description',
-        }),
-      ),
-      icon: 'IconCheckbox',
-      isNullable: false,
-      isUIEditable: false,
-      targetObjectName: 'task',
-      targetFieldName: 'assignee',
-      settings: {
-        relationType: RelationType.ONE_TO_MANY,
-      },
-    },
-    standardObjectMetadataRelatedEntityIds,
-    dependencyFlatEntityMaps,
-    twentyStandardApplicationId,
-    now,
-  }),
-  accountOwnerForCompanies: createStandardRelationFieldFlatMetadata({
-    objectName,
-    workspaceId,
-    context: {
-      type: FieldMetadataType.RELATION,
-      morphId: null,
-      fieldName: 'accountOwnerForCompanies',
-      label: i18nLabel(
-        msg({
-          message: `Account Owner For Companies`,
-          context: 'fieldMetadata.label',
-        }),
-      ),
-      description: i18nLabel(
-        msg({
-          message: `Account owner for companies`,
-          context: 'fieldMetadata.description',
-        }),
-      ),
-      icon: 'IconBriefcase',
-      isNullable: false,
-      isUIEditable: false,
-      targetObjectName: 'company',
-      targetFieldName: 'accountOwner',
-      settings: {
-        relationType: RelationType.ONE_TO_MANY,
-      },
-    },
-    standardObjectMetadataRelatedEntityIds,
-    dependencyFlatEntityMaps,
-    twentyStandardApplicationId,
-    now,
-  }),
   messageParticipants: createStandardRelationFieldFlatMetadata({
     objectName,
     workspaceId,
@@ -1111,57 +1048,27 @@ export const buildWorkspaceMemberStandardFlatFieldMetadatas = ({
     twentyStandardApplicationId,
     now,
   }),
-  ownedOpportunities: createStandardRelationFieldFlatMetadata({
+  ownedRecords: createStandardRelationFieldFlatMetadata({
     objectName,
     workspaceId,
     context: {
       type: FieldMetadataType.RELATION,
       morphId: null,
-      fieldName: 'ownedOpportunities',
+      fieldName: 'ownedRecords',
       label: i18nLabel(
-        msg({ message: `Owned opportunities`, context: 'fieldMetadata.label' }),
+        msg({ message: `Owned records`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Opportunities owned by the workspace member`,
+          message: `Records owned by the workspace member`,
           context: 'fieldMetadata.description',
         }),
       ),
-      icon: 'IconTargetArrow',
+      icon: 'IconUserCircle',
       isNullable: false,
       isUIEditable: false,
-      targetObjectName: 'opportunity',
-      targetFieldName: 'owner',
-      settings: {
-        relationType: RelationType.ONE_TO_MANY,
-      },
-    },
-    standardObjectMetadataRelatedEntityIds,
-    dependencyFlatEntityMaps,
-    twentyStandardApplicationId,
-    now,
-  }),
-  supportedRecords: createStandardRelationFieldFlatMetadata({
-    objectName,
-    workspaceId,
-    context: {
-      type: FieldMetadataType.RELATION,
-      morphId: null,
-      fieldName: 'supportedRecords',
-      label: i18nLabel(
-        msg({ message: `Supported records`, context: 'fieldMetadata.label' }),
-      ),
-      description: i18nLabel(
-        msg({
-          message: `Records this workspace member supports`,
-          context: 'fieldMetadata.description',
-        }),
-      ),
-      icon: 'IconUsers',
-      isNullable: true,
-      isUIEditable: false,
       isSystemSideEffect: true,
-      targetObjectName: 'supporter',
+      targetObjectName: 'recordOwner',
       targetFieldName: 'workspaceMember',
       settings: {
         relationType: RelationType.ONE_TO_MANY,

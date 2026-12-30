@@ -41,7 +41,7 @@ export const RecordCalendarCardBody = ({
   const { updateOneRecord } = useUpdateOneRecord();
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(recordId);
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -122,8 +122,6 @@ export const RecordCalendarCardBody = ({
                     fieldDefinition: correspondingFieldDefinition,
                     objectPermissionsByObjectMetadataId,
                     isOwner,
-
-                    isOwnerOrSupporter,
                   }),
                 fieldDefinition: correspondingFieldDefinition,
                 useUpdateRecord: useUpdateOneRecordHook,

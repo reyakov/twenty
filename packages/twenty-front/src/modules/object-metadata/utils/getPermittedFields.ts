@@ -7,10 +7,7 @@ type GetPermittedFieldsArgs = {
   fields: FieldMetadataItem[];
   objectPermissions: Pick<
     ObjectRecordsPermissions,
-    | 'unreadableFields'
-    | 'uneditableFields'
-    | 'ownerRestrictedFields'
-    | 'ownerAndSupporterRestrictedFields'
+    'unreadableFields' | 'uneditableFields' | 'ownerRestrictedFields'
   >;
 };
 

@@ -38,7 +38,7 @@ const MORPH_ID_BY_STANDARD_OBJECT_NAME_SINGULAR = {
     STANDARD_OBJECTS.timelineActivity.morphIds.targetMorphId.morphId,
   attachment: STANDARD_OBJECTS.attachment.morphIds.targetMorphId.morphId,
   noteTarget: STANDARD_OBJECTS.noteTarget.morphIds.targetMorphId.morphId,
-  supporter: STANDARD_OBJECTS.supporter.morphIds.targetMorphId.morphId,
+  recordOwner: STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId,
   taskTarget: STANDARD_OBJECTS.taskTarget.morphIds.targetMorphId.morphId,
   inboxThreadTarget:
     STANDARD_OBJECTS.inboxThreadTarget.morphIds.targetMorphId.morphId,
@@ -120,13 +120,17 @@ export const buildSystemRelationFlatFieldMetadatasForObject = ({
         sourceFlatObjectMetadataJoinColumnName: joinColumnName,
         morphId,
         targetFieldName: reverseFieldName,
+        junctionTargetFieldUniversalIdentifier:
+          standardFieldProperties.junctionTargetFieldUniversalIdentifier,
         sourceFieldUniversalIdentifier: forwardFieldUniversalIdentifier,
         targetFieldUniversalIdentifier: reverseFieldUniversalIdentifier,
         isSystemSideEffect: true,
         createFieldInput: {
           icon: standardFieldProperties.icon,
           type: FieldMetadataType.RELATION,
-          name: targetFlatObjectMetadata.namePlural,
+          name:
+            standardFieldProperties.forwardFieldName ??
+            targetFlatObjectMetadata.namePlural,
           label: i18nLabel(standardFieldProperties.label),
           relationCreationPayload: {
             targetObjectMetadataId:
@@ -144,7 +148,7 @@ export const buildSystemRelationFlatFieldMetadatasForObject = ({
     const [generatedForwardFlatFieldMetadata, reverseFlatFieldMetadata] =
       flatFieldMetadatas;
     const forwardFlatFieldMetadata =
-      standardObjectNameSingular === 'supporter'
+      standardObjectNameSingular === 'recordOwner'
         ? {
             ...generatedForwardFlatFieldMetadata,
             isSystemSideEffect: false,

@@ -1,8 +1,9 @@
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
+import { PermissionFlagType } from 'twenty-shared/constants';
 
 import { computeRoleRecordsPermissions } from 'src/engine/permissions/role/utils/compute-role-records-permissions.util';
 
-const SUPPORTER_OBJECT_METADATA_ID = 'supporter-object-metadata-id';
+const RECORD_OWNER_OBJECT_METADATA_ID = 'record-owner-object-metadata-id';
 const COMPANY_OBJECT_METADATA_ID = 'company-object-metadata-id';
 
 type RoleDefinition = Parameters<
@@ -36,9 +37,9 @@ const computePermissions = ({
     roleDefinition,
     objectMetadataCollection: [
       {
-        id: SUPPORTER_OBJECT_METADATA_ID,
+        id: RECORD_OWNER_OBJECT_METADATA_ID,
         isSystem: true,
-        universalIdentifier: STANDARD_OBJECTS.supporter.universalIdentifier,
+        universalIdentifier: STANDARD_OBJECTS.recordOwner.universalIdentifier,
         labelIdentifierFieldMetadataId: null,
       },
       {
@@ -53,11 +54,11 @@ const computePermissions = ({
     ],
   }).objects;
 
-describe('supporter object role permissions', () => {
-  it('gives a deny-all role read access to supporters without any write access', () => {
+describe('recordOwner object role permissions', () => {
+  it('gives a deny-all role read access without any write access', () => {
     const permissions = computePermissions();
 
-    expect(permissions[SUPPORTER_OBJECT_METADATA_ID]).toMatchObject({
+    expect(permissions[RECORD_OWNER_OBJECT_METADATA_ID]).toMatchObject({
       canReadAllRecords: true,
       canCreateAllRecords: false,
       canUpdateAllRecords: false,
@@ -66,47 +67,35 @@ describe('supporter object role permissions', () => {
     });
   });
 
-  it('keeps supporter writes disabled even when the role grants all object records', () => {
+  it('lets a role with the DATA_MODEL permission flag write owner rows but never destroy them', () => {
     const permissions = computePermissions({
       roleDefinition: buildRoleDefinition({
-        canCreateAllObjectRecords: true,
-        canReadAllObjectRecords: true,
+        isPermissionFlagGranted: (permissionFlag) =>
+          permissionFlag === PermissionFlagType.DATA_MODEL,
+      }),
+    });
+
+    expect(permissions[RECORD_OWNER_OBJECT_METADATA_ID]).toMatchObject({
+      canReadAllRecords: true,
+      canCreateAllRecords: true,
+      canUpdateAllRecords: true,
+      canSoftDeleteAllRecords: true,
+      canDestroyAllRecords: false,
+    });
+  });
+
+  it('lets a role that can update all object records write owner rows without destroy access', () => {
+    const permissions = computePermissions({
+      roleDefinition: buildRoleDefinition({
         canUpdateAllObjectRecords: true,
-        canSoftDeleteAllObjectRecords: true,
-        canDestroyAllObjectRecords: true,
       }),
     });
 
-    expect(permissions[SUPPORTER_OBJECT_METADATA_ID]).toMatchObject({
+    expect(permissions[RECORD_OWNER_OBJECT_METADATA_ID]).toMatchObject({
       canReadAllRecords: true,
-      canCreateAllRecords: false,
-      canUpdateAllRecords: false,
-      canSoftDeleteAllRecords: false,
-      canDestroyAllRecords: false,
-    });
-  });
-
-  it('keeps supporter writes disabled despite an explicit object permission granting them', () => {
-    const permissions = computePermissions({
-      roleDefinition: buildRoleDefinition({
-        objectPermissions: [
-          {
-            objectMetadataId: SUPPORTER_OBJECT_METADATA_ID,
-            canCreateObjectRecords: true,
-            canReadObjectRecords: false,
-            canUpdateObjectRecords: true,
-            canSoftDeleteObjectRecords: true,
-            canDestroyObjectRecords: true,
-          },
-        ],
-      }),
-    });
-
-    expect(permissions[SUPPORTER_OBJECT_METADATA_ID]).toMatchObject({
-      canReadAllRecords: true,
-      canCreateAllRecords: false,
-      canUpdateAllRecords: false,
-      canSoftDeleteAllRecords: false,
+      canCreateAllRecords: true,
+      canUpdateAllRecords: true,
+      canSoftDeleteAllRecords: true,
       canDestroyAllRecords: false,
     });
   });
@@ -124,10 +113,6 @@ describe('supporter object role permissions', () => {
       canUpdateAllRecords: false,
       canSoftDeleteAllRecords: false,
       canDestroyAllRecords: false,
-    });
-    expect(permissions[SUPPORTER_OBJECT_METADATA_ID]).toMatchObject({
-      canReadAllRecords: true,
-      canCreateAllRecords: false,
     });
   });
 });

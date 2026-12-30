@@ -184,14 +184,16 @@ export const RelationTraversalToMe: Story = {
     const fieldDropdown = within(fieldDialog);
 
     await userEvent.click(
-      await fieldDropdown.findByRole('button', { name: 'Opportunities' }),
+      await fieldDropdown.findByRole('button', { name: 'Account Owner' }),
     );
     await userEvent.click(
-      await fieldDropdown.findByRole('button', { name: 'Owner' }),
+      await fieldDropdown.findByRole('button', { name: 'Workspace member' }),
     );
 
     await waitFor(() => expect(fieldDialog).not.toBeInTheDocument());
-    expect(await canvas.findByText('Opportunities → Owner')).toBeVisible();
+    expect(
+      await canvas.findByText('Account Owner → Workspace member'),
+    ).toBeVisible();
 
     await userEvent.click(
       await canvas.findByRole('button', {

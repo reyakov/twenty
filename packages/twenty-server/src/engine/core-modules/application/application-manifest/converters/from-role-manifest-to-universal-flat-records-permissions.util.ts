@@ -57,7 +57,6 @@ export const fromRoleManifestToUniversalFlatRecordsPermissionsOrThrow = ({
     unreadableFields = [],
     uneditableFields = [],
     ownerRestrictedFields = [],
-    ownerAndSupporterRestrictedFields = [],
     fieldPermissionIdentifiers = [],
     rowLevelPermissionRuleUniversalIdentifier,
     rowLevelPermissionPredicateGroupUniversalIdentifier,
@@ -72,7 +71,6 @@ export const fromRoleManifestToUniversalFlatRecordsPermissionsOrThrow = ({
         ...unreadableFields,
         ...uneditableFields,
         ...ownerRestrictedFields,
-        ...ownerAndSupporterRestrictedFields,
         ...fieldPermissionIdentifiers.map(
           ({ fieldUniversalIdentifier }) => fieldUniversalIdentifier,
         ),
@@ -108,10 +106,6 @@ export const fromRoleManifestToUniversalFlatRecordsPermissionsOrThrow = ({
       )
         ? true
         : null,
-      restrictFieldValueToOwnerAndSupporter:
-        ownerAndSupporterRestrictedFields.includes(fieldUniversalIdentifier)
-          ? true
-          : null,
       createdAt: now,
       updatedAt: now,
     }));

@@ -63,7 +63,7 @@ export const RecordFieldList = ({
     useRecordFieldListNonRelationFieldMetadataItems(objectNameSingular);
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(objectRecordId);
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId: objectRecordId,
     objectMetadataItem,
   });
@@ -109,8 +109,6 @@ export const RecordFieldList = ({
                       fieldDefinition,
                       objectPermissionsByObjectMetadataId,
                       isOwner,
-
-                      isOwnerOrSupporter,
                     }),
                   onMouseEnter: () => handleMouseEnter(index),
                   anchorId: `${getRecordFieldInputInstanceId({

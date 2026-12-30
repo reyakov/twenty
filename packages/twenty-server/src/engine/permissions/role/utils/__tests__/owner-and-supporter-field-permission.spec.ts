@@ -14,17 +14,15 @@ import { assertRestrictedColumnsAreNotUpdatedOrThrow } from 'src/engine/permissi
 import { computeRoleRecordsPermissions } from 'src/engine/permissions/role/utils/compute-role-records-permissions.util';
 
 const COMPANY_OBJECT_ID = 'company-object-id';
-const WORKSPACE_MEMBER_OBJECT_ID = 'workspace-member-object-id';
+const RECORD_OWNER_OBJECT_ID = 'record-owner-object-id';
 const COMPANY_RECORD_ID = 'company-record-id';
 
 const NAME_FIELD_ID = 'company-name-field-id';
 const ANNUAL_REVENUE_FIELD_ID = 'company-annual-revenue-field-id';
 const EMPLOYEES_FIELD_ID = 'company-employees-field-id';
 const ACCOUNT_OWNER_FIELD_ID = 'company-account-owner-field-id';
-const MEMBER_NAME_FIELD_ID = 'workspace-member-name-field-id';
 
 const OWNER_ID = 'owner-workspace-member-id';
-const SUPPORTER_ID = 'supporter-workspace-member-id';
 const OTHER_MEMBER_ID = 'other-workspace-member-id';
 
 const ANNUAL_REVENUE_VALUE = 300000000;
@@ -70,8 +68,8 @@ const companyFields = [
     objectMetadataId: COMPANY_OBJECT_ID,
     name: 'accountOwner',
     type: FieldMetadataType.RELATION,
-    relationTargetObjectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
-    settings: { relationType: RelationType.MANY_TO_ONE },
+    relationTargetObjectMetadataId: RECORD_OWNER_OBJECT_ID,
+    settings: { relationType: RelationType.ONE_TO_MANY },
   },
 ].map((field) => ({
   ...field,
@@ -79,21 +77,6 @@ const companyFields = [
   isNullable: true,
   isActive: true,
 })) as unknown as OrmFlatFieldMetadata[];
-
-const memberFields = [
-  {
-    id: MEMBER_NAME_FIELD_ID,
-    universalIdentifier: 'workspace-member-name-field-universal-identifier',
-    objectMetadataId: WORKSPACE_MEMBER_OBJECT_ID,
-    name: 'name',
-    type: FieldMetadataType.FULL_NAME,
-    label: 'name',
-    isNullable: true,
-    isActive: true,
-    settings: null,
-    relationTargetObjectMetadataId: null,
-  },
-] as unknown as OrmFlatFieldMetadata[];
 
 const companyObjectMetadata = {
   id: COMPANY_OBJECT_ID,
@@ -103,22 +86,12 @@ const companyObjectMetadata = {
   fieldIds: companyFields.map(({ id }) => id),
 } as unknown as FlatObjectMetadata;
 
-const workspaceMemberObjectMetadata = {
-  id: WORKSPACE_MEMBER_OBJECT_ID,
-  universalIdentifier: 'workspace-member-universal-identifier',
-  nameSingular: 'workspaceMember',
-  labelIdentifierFieldMetadataId: MEMBER_NAME_FIELD_ID,
-  fieldIds: memberFields.map(({ id }) => id),
-} as unknown as FlatObjectMetadata;
-
 const flatObjectMetadataMaps = buildFlatEntityMaps([
   companyObjectMetadata,
-  workspaceMemberObjectMetadata,
 ]) as unknown as FlatEntityMaps<FlatObjectMetadata>;
-const flatFieldMetadataMaps = buildFlatEntityMaps([
-  ...companyFields,
-  ...memberFields,
-]) as unknown as FlatEntityMaps<OrmFlatFieldMetadata>;
+const flatFieldMetadataMaps = buildFlatEntityMaps(
+  companyFields,
+) as unknown as FlatEntityMaps<OrmFlatFieldMetadata>;
 
 const selection: CommonSelection = {
   columns: { name: true, annualRevenue: true, employees: true },
@@ -145,7 +118,6 @@ const roleRecordsPermissions = computeRoleRecordsPermissions({
         canReadFieldValue: null,
         canUpdateFieldValue: null,
         restrictFieldValueToOwner: true,
-        restrictFieldValueToOwnerAndSupporter: null,
       },
       {
         objectMetadataId: COMPANY_OBJECT_ID,
@@ -154,8 +126,7 @@ const roleRecordsPermissions = computeRoleRecordsPermissions({
         sourceFieldMetadataId: null,
         canReadFieldValue: null,
         canUpdateFieldValue: null,
-        restrictFieldValueToOwner: null,
-        restrictFieldValueToOwnerAndSupporter: true,
+        restrictFieldValueToOwner: true,
       },
     ],
     rowLevelPermissionRules: [],
@@ -171,9 +142,6 @@ const roleRecordsPermissions = computeRoleRecordsPermissions({
 const ownerRestrictedFieldMetadataIds = new Set(
   roleRecordsPermissions?.ownerRestrictedFields ?? [],
 );
-const ownerAndSupporterRestrictedFieldMetadataIds = new Set(
-  roleRecordsPermissions?.ownerAndSupporterRestrictedFields ?? [],
-);
 
 const buildCompanyRecord = ({
   ownerWorkspaceMemberId,
@@ -187,24 +155,35 @@ const buildCompanyRecord = ({
   annualRevenue: ANNUAL_REVENUE_VALUE,
   employees: EMPLOYEES_VALUE,
   createdByWorkspaceMemberId: creatorWorkspaceMemberId,
-  ...(ownerWorkspaceMemberId ? { accountOwnerId: ownerWorkspaceMemberId } : {}),
+  ...(ownerWorkspaceMemberId
+    ? { __ownerWorkspaceMemberIds: [ownerWorkspaceMemberId] }
+    : {}),
 });
 
 const maskCompany = async ({
   viewerWorkspaceMemberId,
   ownerWorkspaceMemberId,
-  supporterWorkspaceMemberIds = [],
   creatorWorkspaceMemberId,
 }: {
   viewerWorkspaceMemberId?: string;
   ownerWorkspaceMemberId?: string;
-  supporterWorkspaceMemberIds?: string[];
   creatorWorkspaceMemberId?: string;
 }) => {
   const record = buildCompanyRecord({
     ownerWorkspaceMemberId,
     creatorWorkspaceMemberId,
   });
+  const ownerWorkspaceMemberIdsByRecordId = new Map<
+    string,
+    ReadonlySet<string>
+  >();
+
+  if (ownerWorkspaceMemberId) {
+    ownerWorkspaceMemberIdsByRecordId.set(
+      COMPANY_RECORD_ID,
+      new Set([ownerWorkspaceMemberId]),
+    );
+  }
 
   await maskRestrictedFields({
     records: [record],
@@ -213,78 +192,59 @@ const maskCompany = async ({
     flatObjectMetadataMaps,
     flatFieldMetadataMaps,
     ownerRestrictedFieldMetadataIds,
-    ownerAndSupporterRestrictedFieldMetadataIds,
-    ownerFieldMetadataIdByObjectMetadataId: {},
-    findSupportedRecordKeys: async () =>
-      new Set(
-        supporterWorkspaceMemberIds.includes(viewerWorkspaceMemberId ?? '')
-          ? [`${COMPANY_OBJECT_ID}:${COMPANY_RECORD_ID}`]
-          : [],
-      ),
+    findOwnerWorkspaceMemberIdsByRecordId: async () =>
+      ownerWorkspaceMemberIdsByRecordId as Map<string, Set<string>>,
     currentWorkspaceMemberId: viewerWorkspaceMemberId,
   });
 
   return record;
 };
 
-const buildUpdates = (
-  setColumns: Record<string, unknown>,
-  rawRecordBefore: Record<string, unknown> = {},
-) => [
-  {
-    rawRecordBefore: {
-      id: COMPANY_RECORD_ID,
-      ...rawRecordBefore,
-    } as ObjectRecord,
-    setColumns,
-  },
-];
-
-const formatRecords = (rawRecords: ObjectRecord[]): ObjectRecord[] =>
-  rawRecords.map((rawRecord) => ({
-    ...rawRecord,
-    id: COMPANY_RECORD_ID,
-    accountOwnerId: OWNER_ID,
-    createdByWorkspaceMemberId: OTHER_MEMBER_ID,
-  }));
-
 const assertUpdate = ({
   viewerWorkspaceMemberId,
-  isSupporter,
+  ownerWorkspaceMemberId,
   setColumns,
-  rawRecordBefore,
+  rawRecordBefore = { id: COMPANY_RECORD_ID },
 }: {
   viewerWorkspaceMemberId: string;
-  isSupporter: boolean;
+  ownerWorkspaceMemberId?: string;
   setColumns: Record<string, unknown>;
-  rawRecordBefore?: Record<string, unknown>;
+  rawRecordBefore?: ObjectRecord;
 }) =>
   assertRestrictedColumnsAreNotUpdatedOrThrow({
-    updates: buildUpdates(setColumns, rawRecordBefore),
+    updates: [
+      {
+        rawRecordBefore,
+        setColumns,
+      },
+    ],
     flatObjectMetadata: companyObjectMetadata,
-    flatObjectMetadataMaps,
     flatFieldMetadataMaps:
       flatFieldMetadataMaps as unknown as FlatEntityMaps<FlatFieldMetadata>,
     ownerRestrictedFieldMetadataIds,
-    ownerAndSupporterRestrictedFieldMetadataIds,
-    ownerFieldMetadataIdByObjectMetadataId: {},
-    supportedRecordKeys: new Set(
-      isSupporter ? [`${COMPANY_OBJECT_ID}:${COMPANY_RECORD_ID}`] : [],
+    ownerWorkspaceMemberIdsByRecordId: new Map(
+      ownerWorkspaceMemberId
+        ? [[COMPANY_RECORD_ID, new Set([ownerWorkspaceMemberId])]]
+        : [],
     ),
-    formatRecords,
+    formatRecords: (rawRecords) =>
+      rawRecords.map((rawRecord) => ({
+        ...rawRecord,
+        id: COMPANY_RECORD_ID,
+        createdByWorkspaceMemberId: OTHER_MEMBER_ID,
+      })),
     currentWorkspaceMemberId: viewerWorkspaceMemberId,
   });
 
-describe('owner and supporter field permission', () => {
-  it('computes separate owner-only and owner-and-supporter restricted field lists', () => {
+describe('owner field permission', () => {
+  it('computes both restricted fields as owner restricted', () => {
     expect(roleRecordsPermissions).toMatchObject({
-      ownerRestrictedFields: [ANNUAL_REVENUE_FIELD_ID],
-      ownerAndSupporterRestrictedFields: [EMPLOYEES_FIELD_ID],
+      ownerRestrictedFields: [ANNUAL_REVENUE_FIELD_ID, EMPLOYEES_FIELD_ID],
     });
   });
 
   describe('read visibility', () => {
-    it('shows both restricted fields to the owner', async () => {
+    it('shows both restricted fields to an owner', async () => {
       const record = await maskCompany({
         viewerWorkspaceMemberId: OWNER_ID,
         ownerWorkspaceMemberId: OWNER_ID,
@@ -296,21 +256,7 @@ describe('owner and supporter field permission', () => {
       });
     });
 
-    it('shows the owner-and-supporter field but not the owner-only field to a supporter', async () => {
-      const record = await maskCompany({
-        viewerWorkspaceMemberId: SUPPORTER_ID,
-        ownerWorkspaceMemberId: OWNER_ID,
-        supporterWorkspaceMemberIds: [SUPPORTER_ID],
-      });
-
-      expect(record).toMatchObject({
-        annualRevenue: null,
-        employees: EMPLOYEES_VALUE,
-        name: 'Acme',
-      });
-    });
-
-    it('hides both restricted fields from a member who is neither owner nor supporter', async () => {
+    it('hides both restricted fields from a member who is not an owner', async () => {
       const record = await maskCompany({
         viewerWorkspaceMemberId: OTHER_MEMBER_ID,
         ownerWorkspaceMemberId: OWNER_ID,
@@ -348,51 +294,36 @@ describe('owner and supporter field permission', () => {
   });
 
   describe('update permission', () => {
-    it('lets the owner update both restricted fields', () => {
+    it('lets an owner update both restricted fields', () => {
       expect(() =>
         assertUpdate({
           viewerWorkspaceMemberId: OWNER_ID,
-          isSupporter: false,
+          ownerWorkspaceMemberId: OWNER_ID,
           setColumns: { annualRevenue: 400, employees: 50 },
         }),
       ).not.toThrow();
     });
 
-    it('lets a supporter update the owner-and-supporter field but not the owner-only field', () => {
+    it('rejects a changed restricted field from a member who is not an owner', () => {
       expect(() =>
         assertUpdate({
-          viewerWorkspaceMemberId: SUPPORTER_ID,
-          isSupporter: true,
+          viewerWorkspaceMemberId: OTHER_MEMBER_ID,
+          ownerWorkspaceMemberId: OWNER_ID,
           setColumns: { employees: 50 },
-        }),
-      ).not.toThrow();
-
-      expect(() =>
-        assertUpdate({
-          viewerWorkspaceMemberId: SUPPORTER_ID,
-          isSupporter: true,
-          setColumns: { annualRevenue: 400 },
         }),
       ).toThrow('owned by another user');
     });
 
-    it('rejects a changed owner-and-supporter field from a member who is neither owner nor supporter', () => {
+    it('allows an unchanged restricted field in the payload for a non-owner', () => {
       expect(() =>
         assertUpdate({
           viewerWorkspaceMemberId: OTHER_MEMBER_ID,
-          isSupporter: false,
-          setColumns: { employees: 50 },
-        }),
-      ).toThrow('neither owner nor supporter');
-    });
-
-    it('allows an unchanged owner-and-supporter field in the payload for such a member', () => {
-      expect(() =>
-        assertUpdate({
-          viewerWorkspaceMemberId: OTHER_MEMBER_ID,
-          isSupporter: false,
+          ownerWorkspaceMemberId: OWNER_ID,
           setColumns: { employees: EMPLOYEES_VALUE },
-          rawRecordBefore: { employees: EMPLOYEES_VALUE },
+          rawRecordBefore: {
+            id: COMPANY_RECORD_ID,
+            employees: EMPLOYEES_VALUE,
+          },
         }),
       ).not.toThrow();
     });

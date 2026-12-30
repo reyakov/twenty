@@ -13,7 +13,6 @@ const buildObjectRecordsPermissions = (
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
   ...overrides,
 });
 
@@ -25,7 +24,6 @@ describe('buildRecordReadRestrictions', () => {
       unreadableObjectMetadataIds: new Set(),
       unreadableFieldMetadataIds: new Set(),
       ownerRestrictedFieldMetadataIds: new Set(),
-      ownerAndSupporterRestrictedFieldMetadataIds: new Set(),
     });
   });
 
@@ -88,11 +86,9 @@ describe('buildRecordReadRestrictions', () => {
         objects: {
           person: buildObjectRecordsPermissions({
             ownerRestrictedFields: ['annualRevenue'],
-            ownerAndSupporterRestrictedFields: [],
           }),
           company: buildObjectRecordsPermissions({
             ownerRestrictedFields: ['industry', 'annualRevenue'],
-            ownerAndSupporterRestrictedFields: [],
           }),
         },
       },

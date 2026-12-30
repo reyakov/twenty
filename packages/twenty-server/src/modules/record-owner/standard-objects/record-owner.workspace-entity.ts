@@ -8,7 +8,7 @@ import { type PersonWorkspaceEntity } from 'src/modules/person/standard-objects/
 import { type TaskWorkspaceEntity } from 'src/modules/task/standard-objects/task.workspace-entity';
 import { type WorkspaceMemberWorkspaceEntity } from 'src/modules/workspace-member/standard-objects/workspace-member.workspace-entity';
 
-export class SupporterWorkspaceEntity extends BaseWorkspaceEntity {
+export class RecordOwnerWorkspaceEntity extends BaseWorkspaceEntity {
   workspaceMember: EntityRelation<WorkspaceMemberWorkspaceEntity> | null;
   workspaceMemberId: string | null;
   targetCompany: EntityRelation<CompanyWorkspaceEntity> | null;

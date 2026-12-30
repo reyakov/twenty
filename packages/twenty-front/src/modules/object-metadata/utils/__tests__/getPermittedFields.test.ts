@@ -25,7 +25,6 @@ describe('getPermittedFields', () => {
           unreadableFields: [employeesField.id, addressField.id],
           uneditableFields: [employeesField.id, domainNameField.id],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
       }),
     ).toEqual({
@@ -58,7 +57,6 @@ describe('getPermittedFields', () => {
           unreadableFields: [firstMorphRelation.sourceFieldMetadata.id],
           uneditableFields: [firstMorphRelation.sourceFieldMetadata.id],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
       });
 
@@ -76,7 +74,6 @@ describe('getPermittedFields', () => {
             unreadableFields: [headField.id],
             uneditableFields: [],
             ownerRestrictedFields: [],
-            ownerAndSupporterRestrictedFields: [],
           },
         }),
       ).toEqual({ readableFields: [], updatableFields: [headField] });
@@ -91,7 +88,6 @@ describe('getPermittedFields', () => {
           ),
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
       });
 

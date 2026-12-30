@@ -10,7 +10,6 @@ const OBJECT_RECORDS_PERMISSIONS = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 const ROW_LEVEL_RECORDS_PERMISSIONS = {
@@ -25,7 +24,6 @@ const ROW_LEVEL_RECORDS_PERMISSIONS = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 describe('normalizePersistedObjectRecordsPermissions', () => {

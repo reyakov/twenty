@@ -1,7 +1,6 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { getRecordAccessGqlFields } from '@/record-ownership/utils/getRecordAccessGqlFields';
-import { findSupporterInheritanceCandidateFields } from '@/record-ownership/utils/findSupporterInheritanceCandidateFields';
-import { getRecordOwnerWorkspaceMemberId } from '@/record-ownership/utils/getRecordOwnerWorkspaceMemberId';
+import { getRecordOwnerWorkspaceMemberIds } from '@/record-ownership/utils/getRecordOwnerWorkspaceMemberIds';
 import { isBusinessRecordObject } from '@/record-ownership/utils/isBusinessRecordObject';
 import {
   findRecordOwnerCandidateFields,
@@ -12,11 +11,15 @@ import { FieldMetadataType, RelationType } from 'twenty-shared/types';
 
 const MEMBER_OBJECT_ID = 'member-object-id';
 const COMPANY_OBJECT_ID = 'company-object-id';
+const RECORD_OWNER_OBJECT_ID = 'record-owner-object-id';
+const RECORD_OWNER_WORKSPACE_MEMBER_FIELD_ID =
+  'record-owner-workspace-member-field-id';
 
 const buildRelationField = (
   id: string,
   name: string,
   targetObjectMetadataId: string,
+  overrides: Record<string, unknown> = {},
 ) =>
   ({
     id,
@@ -26,7 +29,11 @@ const buildRelationField = (
       relationType: RelationType.MANY_TO_ONE,
       relationTargetObjectMetadataId: targetObjectMetadataId,
     },
-    relation: { targetObjectMetadata: { id: targetObjectMetadataId } },
+    relation: {
+      targetObjectMetadata: { id: targetObjectMetadataId },
+      targetFieldMetadata: { id: `${id}-target` },
+    },
+    ...overrides,
   }) as unknown as EnrichedObjectMetadataItem['fields'][number];
 
 const buildObject = (
@@ -41,6 +48,7 @@ const buildObject = (
     universalIdentifier: `${id}-universal`,
     isSystem: false,
     fields,
+    readableFields: fields,
     ...overrides,
   }) as unknown as EnrichedObjectMetadataItem;
 
@@ -53,29 +61,112 @@ const createdByField = {
 const workspaceMemberObjectMetadataItem = buildObject(
   MEMBER_OBJECT_ID,
   'workspaceMember',
-  [],
+  [
+    {
+      id: 'member-id-field-id',
+      name: 'id',
+      type: FieldMetadataType.UUID,
+      isActive: true,
+    } as unknown as EnrichedObjectMetadataItem['fields'][number],
+  ],
+);
+
+const recordOwnerWorkspaceMemberField = buildRelationField(
+  RECORD_OWNER_WORKSPACE_MEMBER_FIELD_ID,
+  'workspaceMember',
+  MEMBER_OBJECT_ID,
+  {
+    objectMetadataId: RECORD_OWNER_OBJECT_ID,
+    isActive: true,
+    relation: {
+      type: RelationType.MANY_TO_ONE,
+      sourceFieldMetadata: {
+        id: RECORD_OWNER_WORKSPACE_MEMBER_FIELD_ID,
+        name: 'workspaceMember',
+      },
+      targetObjectMetadata: {
+        id: MEMBER_OBJECT_ID,
+        nameSingular: 'workspaceMember',
+        namePlural: 'workspaceMembers',
+      },
+      targetFieldMetadata: { id: 'owned-records-field-id' },
+    },
+  },
+);
+
+const recordOwnerTargetCompanyField = buildRelationField(
+  'record-owner-target-company-field-id',
+  'targetCompany',
+  COMPANY_OBJECT_ID,
+  {
+    objectMetadataId: RECORD_OWNER_OBJECT_ID,
+    isActive: true,
+  },
+);
+
+const recordOwnerObjectMetadataItem = buildObject(
+  RECORD_OWNER_OBJECT_ID,
+  'recordOwner',
+  [recordOwnerWorkspaceMemberField, recordOwnerTargetCompanyField],
+  {
+    isSystem: true,
+    labelIdentifierFieldMetadataId: 'record-owner-id-field-id',
+  },
+);
+
+const buildOwnerField = (
+  id: string,
+  name: string,
+  targetFieldMetadataId = 'record-owner-target-company-field-id',
+) =>
+  buildRelationField(id, name, RECORD_OWNER_OBJECT_ID, {
+    isActive: true,
+    settings: {
+      relationType: RelationType.ONE_TO_MANY,
+      junctionTargetFieldId: RECORD_OWNER_WORKSPACE_MEMBER_FIELD_ID,
+    },
+    relation: {
+      type: RelationType.ONE_TO_MANY,
+      sourceFieldMetadata: { id, name },
+      targetObjectMetadata: {
+        id: RECORD_OWNER_OBJECT_ID,
+        nameSingular: 'recordOwner',
+        namePlural: 'recordOwners',
+      },
+      targetFieldMetadata: { id: targetFieldMetadataId },
+    },
+  });
+
+const companyAccountOwnerField = buildOwnerField(
+  'account-owner-field-id',
+  'accountOwner',
 );
 
 const companyObjectMetadataItem = buildObject(COMPANY_OBJECT_ID, 'company', [
   createdByField,
-  buildRelationField(
-    'account-owner-field-id',
-    'accountOwner',
-    MEMBER_OBJECT_ID,
-  ),
+  companyAccountOwnerField,
 ]);
 
 const leadObjectMetadataItem = buildObject('lead-id', 'suggestedLead', [
-  buildRelationField('approver-field-id', 'ownerKhiDuyet', MEMBER_OBJECT_ID),
-  buildRelationField('creator-field-id', 'createdByMember', MEMBER_OBJECT_ID),
+  buildOwnerField('approver-field-id', 'ownerKhiDuyet'),
+  buildOwnerField('creator-field-id', 'accountOwner'),
 ]);
 
 const noteObjectMetadataItem = buildObject('note-id', 'note', [
-  buildRelationField('note-company-field-id', 'company', COMPANY_OBJECT_ID),
+  {
+    id: 'note-notes-field-id',
+    name: 'notes',
+    type: FieldMetadataType.RELATION,
+    isActive: true,
+    relation: {
+      targetObjectMetadata: { id: 'note-target-id' },
+    },
+  } as unknown as EnrichedObjectMetadataItem['fields'][number],
 ]);
 
 const objectMetadataItems = [
   workspaceMemberObjectMetadataItem,
+  recordOwnerObjectMetadataItem,
   companyObjectMetadataItem,
   leadObjectMetadataItem,
   noteObjectMetadataItem,
@@ -92,17 +183,7 @@ describe('record owner resolution', () => {
     ).toBe('accountOwner');
   });
 
-  it('should leave the owner unresolved while two member relations compete', () => {
-    expect(
-      resolveRecordOwnerFieldMetadataItem({
-        objectMetadataItem: leadObjectMetadataItem,
-        objectMetadataItems,
-        ownerFieldMetadataIdByObjectMetadataId: {},
-      }),
-    ).toBeUndefined();
-  });
-
-  it('should follow the stored choice of an object with several member relations', () => {
+  it('should follow the stored choice of an object with several owner fields', () => {
     expect(
       resolveRecordOwnerFieldMetadataItem({
         objectMetadataItem: leadObjectMetadataItem,
@@ -111,10 +192,10 @@ describe('record owner resolution', () => {
           'lead-id': 'creator-field-id',
         },
       })?.name,
-    ).toBe('createdByMember');
+    ).toBe('accountOwner');
   });
 
-  it('should only accept relations to a single workspace member', () => {
+  it('should only accept configured recordOwner junction fields', () => {
     expect(
       findRecordOwnerCandidateFields({
         objectMetadataItem: noteObjectMetadataItem,
@@ -124,147 +205,62 @@ describe('record owner resolution', () => {
   });
 });
 
-describe('findSupporterInheritanceCandidateFields', () => {
-  const companyWithSupporters = buildObject(
-    'company-with-supporters-id',
-    'company',
-    [
-      {
-        id: 'supporters-field-id',
-        name: 'supporters',
-        type: FieldMetadataType.RELATION,
-      } as unknown as EnrichedObjectMetadataItem['fields'][number],
-    ],
-  );
-  const opportunityObjectMetadataItem = buildObject(
-    'opportunity-object-id',
-    'opportunity',
-    [
-      buildRelationField(
-        'company-relation-field-id',
-        'company',
-        companyWithSupporters.id,
-      ),
-      buildRelationField(
-        'workspace-member-relation-field-id',
-        'accountOwner',
-        MEMBER_OBJECT_ID,
-      ),
-      {
-        id: 'self-relation-field-id',
-        name: 'parent',
-        type: FieldMetadataType.RELATION,
-        settings: { relationType: RelationType.MANY_TO_ONE },
-        relation: {
-          targetObjectMetadata: { id: 'opportunity-object-id' },
-        },
-      } as unknown as EnrichedObjectMetadataItem['fields'][number],
-    ],
-  );
-  const inheritanceObjectMetadataItems = [
-    companyWithSupporters,
-    workspaceMemberObjectMetadataItem,
-    opportunityObjectMetadataItem,
-  ];
+describe('getRecordOwnerWorkspaceMemberIds', () => {
+  const ownerField = companyAccountOwnerField;
 
-  it('selects many-to-one relations to business objects with Supporters', () => {
+  it('should read every owner from loaded junction records', () => {
     expect(
-      findSupporterInheritanceCandidateFields({
-        objectMetadataItem: opportunityObjectMetadataItem,
-        objectMetadataItems: inheritanceObjectMetadataItems,
-      }).map(({ fieldMetadataItem }) => fieldMetadataItem.name),
-    ).toEqual(['company']);
-  });
-
-  it('excludes relations to objects without Supporters', () => {
-    expect(
-      findSupporterInheritanceCandidateFields({
-        objectMetadataItem: opportunityObjectMetadataItem,
-        objectMetadataItems: inheritanceObjectMetadataItems,
-      }).map(({ targetObjectMetadataItem }) => targetObjectMetadataItem.id),
-    ).toEqual([companyWithSupporters.id]);
-  });
-
-  it('excludes self relations', () => {
-    expect(
-      findSupporterInheritanceCandidateFields({
-        objectMetadataItem: opportunityObjectMetadataItem,
-        objectMetadataItems: inheritanceObjectMetadataItems,
-      }).some(({ fieldMetadataItem }) => fieldMetadataItem.name === 'parent'),
-    ).toBe(false);
-  });
-});
-
-describe('getRecordOwnerWorkspaceMemberId', () => {
-  const ownerField = companyObjectMetadataItem.fields[1];
-
-  it('should read the owner from the relation column of a listed record', () => {
-    expect(
-      getRecordOwnerWorkspaceMemberId({
-        record: { id: 'record-id', accountOwnerId: 'owner-id' },
-        ownerField,
-      }),
-    ).toBe('owner-id');
-  });
-
-  it('should read the owner from the loaded relation of a record page', () => {
-    expect(
-      getRecordOwnerWorkspaceMemberId({
-        record: { id: 'record-id', accountOwner: { id: 'owner-id' } },
-        ownerField,
-      }),
-    ).toBe('owner-id');
-  });
-
-  it('should not prefer the creator over a set owner', () => {
-    expect(
-      getRecordOwnerWorkspaceMemberId({
+      getRecordOwnerWorkspaceMemberIds({
         record: {
           id: 'record-id',
-          accountOwnerId: 'owner-id',
-          createdBy: { workspaceMemberId: 'creator-id' },
+          accountOwner: [
+            { id: 'junction-1', workspaceMember: { id: 'owner-1' } },
+            { id: 'junction-2', workspaceMember: { id: 'owner-2' } },
+          ],
         },
         ownerField,
       }),
-    ).toBe('owner-id');
+    ).toEqual(['owner-1', 'owner-2']);
   });
 
   it('should fall back to the creator when nobody owns the record', () => {
     expect(
-      getRecordOwnerWorkspaceMemberId({
+      getRecordOwnerWorkspaceMemberIds({
         record: {
           id: 'record-id',
           createdBy: { workspaceMemberId: 'creator-id' },
         },
         ownerField,
       }),
-    ).toBe('creator-id');
+    ).toEqual(['creator-id']);
   });
 
   it('should fall back to the creator when the object has no owner field', () => {
     expect(
-      getRecordOwnerWorkspaceMemberId({
+      getRecordOwnerWorkspaceMemberIds({
         record: {
           id: 'record-id',
           createdBy: { workspaceMemberId: 'creator-id' },
         },
         ownerField: undefined,
       }),
-    ).toBe('creator-id');
+    ).toEqual(['creator-id']);
   });
 });
 
 describe('getRecordAccessGqlFields', () => {
-  it('should select the creator and the owner relation column', () => {
-    expect(
-      getRecordAccessGqlFields({
-        objectMetadataItem: companyObjectMetadataItem,
-        objectMetadataItems,
-        ownerFieldMetadataIdByObjectMetadataId: {},
-      }),
-    ).toEqual({
+  it('should select the creator and the owner junction relation', () => {
+    const gqlFields = getRecordAccessGqlFields({
+      objectMetadataItem: companyObjectMetadataItem,
+      objectMetadataItems,
+      ownerFieldMetadataIdByObjectMetadataId: {},
+    });
+
+    expect(gqlFields).toMatchObject({
       createdBy: { workspaceMemberId: true },
-      accountOwnerId: true,
+    });
+    expect(gqlFields.accountOwner).toMatchObject({
+      workspaceMember: { id: true },
     });
   });
 });

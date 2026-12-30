@@ -43,7 +43,6 @@ type RoleChildren = {
     canReadFieldValue: boolean | null;
     canUpdateFieldValue: boolean | null;
     restrictFieldValueToOwner: boolean | null;
-    restrictFieldValueToOwnerAndSupporter: boolean | null;
     universalIdentifier: string;
     applicationUniversalIdentifier: string;
     roleUniversalIdentifier: string;
@@ -215,8 +214,6 @@ export const reconstructRolesManifest = ({
         canUpdateFieldValue: flatFieldPermission.canUpdateFieldValue ?? null,
         restrictFieldValueToOwner:
           flatFieldPermission.restrictFieldValueToOwner ?? null,
-        restrictFieldValueToOwnerAndSupporter:
-          flatFieldPermission.restrictFieldValueToOwnerAndSupporter ?? null,
         universalIdentifier: flatFieldPermission.universalIdentifier,
         applicationUniversalIdentifier:
           flatFieldPermission.applicationUniversalIdentifier,

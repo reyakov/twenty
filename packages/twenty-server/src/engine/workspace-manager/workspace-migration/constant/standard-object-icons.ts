@@ -32,7 +32,7 @@ export const STANDARD_OBJECT_ICONS = {
   person: 'IconUser',
   task: 'IconCheckbox',
   taskTarget: 'IconCheckbox',
-  supporter: 'IconUsers',
+  recordOwner: 'IconUserCircle',
   timelineActivity: 'IconTimelineEvent',
   viewField: 'IconTag',
   viewGroup: 'IconTag',

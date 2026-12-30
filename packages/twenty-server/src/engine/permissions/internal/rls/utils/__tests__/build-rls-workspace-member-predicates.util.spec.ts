@@ -51,7 +51,6 @@ const buildObjectPermissions = (
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
   rowLevelRecordsPermissions: isDefined(predicates)
     ? [buildRule(predicates)]
     : undefined,

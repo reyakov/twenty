@@ -331,7 +331,6 @@ describe('resolveRuntimeLimitingRole', () => {
                       unreadableFields: [],
                       uneditableFields: [],
                       ownerRestrictedFields: [],
-                      ownerAndSupporterRestrictedFields: [],
                     },
                   },
                 },

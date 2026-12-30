@@ -46,7 +46,6 @@ const unionObjectRecordsPermissions = (
     uneditableFields: unionFields('uneditableFields'),
     ...mergeRestrictedFieldsAcrossRoles({
       objectRecordsPermissionsPerRole,
-      isStrictestKept: false,
     }),
     ...(rowLevelRecordsPermissions.length > 0
       ? { rowLevelRecordsPermissions }

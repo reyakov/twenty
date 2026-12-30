@@ -40,7 +40,6 @@ describe('buildAiRunScopeFromStepAgentRole', () => {
             canReadFieldValue: false,
             canUpdateFieldValue: null,
             restrictFieldValueToOwner: null,
-            restrictFieldValueToOwnerAndSupporter: null,
           },
         ],
         permissionFlagUniversalIdentifiers: ['send-email', 'ai'],

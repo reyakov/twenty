@@ -12,6 +12,7 @@ import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadat
 import { type AllFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/all-flat-entity-maps.type';
 import { type FlatEntityToCreateDeleteUpdate } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-to-create-delete-update.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
+import { findFlatEntityByUniversalIdentifier } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-universal-identifier.util';
 import { splitEntitiesByRemovalStrategy } from 'src/engine/metadata-modules/flat-entity/utils/split-entities-by-removal-strategy.util';
 import { isRelationUniversalFlatFieldMetadataOfType } from 'src/engine/metadata-modules/flat-field-metadata/utils/is-relation-universal-flat-field-metadata-of-type.util';
 import { type FlatPageLayoutFilterBinding } from 'src/engine/metadata-modules/flat-page-layout-filter-binding/types/flat-page-layout-filter-binding.type';
@@ -265,8 +266,18 @@ export class PageLayoutFilterBindingService {
                 flatFieldMetadataMaps,
               })
             : undefined;
+        const resolvedRelationTargetField =
+          isDefined(relationTargetPath) &&
+          !('failureReason' in relationTargetPath)
+            ? findFlatEntityByUniversalIdentifier({
+                universalIdentifier:
+                  relationTargetPath.comparedFlatFieldMetadata
+                    .universalIdentifier,
+                flatEntityMaps: flatFieldMetadataMaps,
+              })
+            : undefined;
         const filterField = isDefined(relationTargetFieldId)
-          ? relationTargetField
+          ? (resolvedRelationTargetField ?? relationTargetField)
           : field;
 
         if (

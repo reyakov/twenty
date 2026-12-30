@@ -6,11 +6,10 @@ import { type Meta, type StoryObj } from '@storybook/react-vite';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import { mockedStandardObjectMetadataQueryResult } from '~/testing/mock-data/generated/metadata/objects/mock-objects-metadata';
 
-const companyFields = (
-  mockedStandardObjectMetadataQueryResult.objects?.edges?.find(
+const companyFields =
+  (mockedStandardObjectMetadataQueryResult.objects?.edges?.find(
     (edge) => edge.node.nameSingular === 'company',
-  )?.node.fieldsList ?? []
-) as unknown as FieldMetadataItem[];
+  )?.node.fieldsList ?? []) as unknown as FieldMetadataItem[];
 
 const storyFieldNames = [
   'name',
@@ -44,7 +43,7 @@ const SettingsRoleFieldsSelectStory = ({
         field.name === 'annualRecurringRevenue'
           ? 'owner'
           : field.name === 'domainName' || field.name === 'employees'
-            ? 'ownerAndSupporter'
+            ? 'owner'
             : null,
       ]),
     ),

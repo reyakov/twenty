@@ -19,6 +19,22 @@ export const hydrateRecordFiltersFromFieldMetadata = ({
   const unresolvedRecordFilters: PersistedRecordFilter[] = [];
 
   for (const persistedRecordFilter of persistedRecordFilters) {
+    const sourceFieldMetadataItem = fieldMetadataItems.find(
+      ({ id }) => id === persistedRecordFilter.fieldMetadataId,
+    );
+    const junctionTargetFieldId =
+      sourceFieldMetadataItem?.settings?.junctionTargetFieldId;
+    const junctionTargetFieldMetadataItem = isDefined(junctionTargetFieldId)
+      ? fieldMetadataItems.find(
+          ({ id }) =>
+            id === junctionTargetFieldId && id !== sourceFieldMetadataItem?.id,
+        )
+      : undefined;
+    const ownerTargetFieldMetadataItem =
+      junctionTargetFieldMetadataItem?.relation?.targetObjectMetadata
+        .nameSingular === 'workspaceMember'
+        ? junctionTargetFieldMetadataItem
+        : undefined;
     const persistedRecordFilterWithId: PersistedRecordFilter &
       Pick<RecordFilter, 'id' | 'value'> = {
       id: persistedRecordFilter.id ?? v7(),
@@ -30,7 +46,8 @@ export const hydrateRecordFiltersFromFieldMetadata = ({
         persistedRecordFilter.positionInRecordFilterGroup,
       subFieldName: persistedRecordFilter.subFieldName,
       relationTargetFieldMetadataId:
-        persistedRecordFilter.relationTargetFieldMetadataId,
+        persistedRecordFilter.relationTargetFieldMetadataId ??
+        ownerTargetFieldMetadataItem?.id,
     };
 
     const recordFilterTypeAndLabel =

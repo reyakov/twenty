@@ -6,7 +6,6 @@ import { type ObjectRecordEvent } from 'twenty-shared/database-events';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
 import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership/services/record-ownership.service';
-import { NO_SUPPORTED_RECORD_KEYS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { buildRecordReadRestrictions } from 'src/engine/permissions/internal/role/utils/build-record-read-restrictions.util';
 import { DatabaseEventAction } from 'src/engine/workspace-event-emitter/enums/database-event-action';
 import { parseEventNameOrThrow } from 'src/engine/workspace-event-emitter/utils/parse-event-name';
@@ -95,29 +94,16 @@ export class RecordEventPermissionsReadService {
       authContext.type === 'user' ? authContext.workspaceMemberId : undefined;
     const objectRecordsPermissions =
       computedRecordPermissions.objects[eventBatch.objectMetadata.id];
-    const hasRestrictedField =
-      isNonEmptyArray(objectRecordsPermissions?.ownerRestrictedFields) ||
-      isNonEmptyArray(
-        objectRecordsPermissions?.ownerAndSupporterRestrictedFields,
-      );
-    const [ownerFieldMetadataIdByObjectMetadataId, supportedRecordKeys] =
-      hasRestrictedField
-        ? await Promise.all([
-            this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
-              { workspaceId: eventBatch.workspaceId },
-            ),
-            this.recordOwnershipService.findSupportedRecordKeys({
-              workspaceId: eventBatch.workspaceId,
-              workspaceMemberId: currentWorkspaceMemberId,
-              recordReferences: [
-                {
-                  objectMetadataId: eventBatch.objectMetadata.id,
-                  recordIds: readableEvents.map(({ recordId }) => recordId),
-                },
-              ],
-            }),
-          ])
-        : [{}, NO_SUPPORTED_RECORD_KEYS];
+    const hasRestrictedField = isNonEmptyArray(
+      objectRecordsPermissions?.ownerRestrictedFields,
+    );
+    const ownerWorkspaceMemberIdsByRecordId = hasRestrictedField
+      ? await this.recordOwnershipService.findRecordOwnerWorkspaceMemberIds({
+          workspaceId: eventBatch.workspaceId,
+          objectMetadataId: eventBatch.objectMetadata.id,
+          recordIds: readableEvents.map(({ recordId }) => recordId),
+        })
+      : new Map<string, Set<string>>();
 
     const eventsWithoutUnreadableFields = omitUnreadableFieldsFromEvents({
       unreadableFieldsOnMatchingRecords:
@@ -137,8 +123,7 @@ export class RecordEventPermissionsReadService {
       objectMetadata: eventBatch.objectMetadata,
       recordsPermissions: computedRecordPermissions,
       metadataMaps,
-      ownerFieldMetadataIdByObjectMetadataId,
-      supportedRecordKeys,
+      ownerWorkspaceMemberIdsByRecordId,
       currentWorkspaceMemberId,
     });
 

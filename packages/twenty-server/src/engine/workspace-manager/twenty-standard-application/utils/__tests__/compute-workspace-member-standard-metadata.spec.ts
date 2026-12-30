@@ -72,9 +72,7 @@ describe('Workspace member standard record page', () => {
         'jobTitle',
         'createdAt',
         'updatedAt',
-        'assignedTasks',
-        'accountOwnerForCompanies',
-        'ownedOpportunities',
+        'ownedRecords',
       ].sort(),
     );
     expect(
@@ -106,7 +104,7 @@ describe('Workspace member standard record page', () => {
     );
     const relation = {
       ...maps.flatFieldMetadataMaps.byUniversalIdentifier[
-        MEMBER.fields.assignedTasks.universalIdentifier
+        MEMBER.fields.ownedRecords.universalIdentifier
       ]!,
       universalIdentifier: '20202020-3333-4333-8333-333333333333',
       applicationUniversalIdentifier: '20202020-4444-4444-8444-444444444444',
@@ -124,7 +122,7 @@ describe('Workspace member standard record page', () => {
       viewUniversalIdentifier: VIEW.universalIdentifier,
       viewFieldGroupUniversalIdentifier:
         VIEW.viewFieldGroups.relations.universalIdentifier,
-      position: 3,
+      position: 1,
       isVisible: true,
     });
   });

@@ -1,9 +1,13 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { hasObjectMetadataItemFieldCreatedBy } from '@/object-metadata/utils/hasObjectMetadataItemFieldCreatedBy';
+import { generateJunctionRelationGqlFields } from '@/object-record/graphql/record-gql-fields/utils/generateJunctionRelationGqlFields';
+import { resolveJunctionConfig } from '@/object-record/record-field/ui/utils/junction/resolveJunctionConfig';
+import { isUsableJunctionConfig } from '@/object-record/record-field/ui/utils/junction/isUsableJunctionConfig';
 import { resolveRecordOwnerFieldMetadataItem } from '@/record-ownership/utils/resolveRecordOwnerFieldMetadataItem';
+import { isDefined } from 'twenty-shared/utils';
 import { type RecordGqlFields } from 'twenty-shared/types';
 
-// Tells who owns each listed record, so fields restricted to the owner or to supporters open for edition on the right rows
+// Tells which listed records the current member owns so owner-restricted fields open for edition
 export const getRecordAccessGqlFields = ({
   objectMetadataItem,
   objectMetadataItems,
@@ -18,11 +22,34 @@ export const getRecordAccessGqlFields = ({
     objectMetadataItems,
     ownerFieldMetadataIdByObjectMetadataId,
   });
+  const recordOwnerObjectMetadataItem = isDefined(ownerField)
+    ? objectMetadataItems.find(
+        ({ id }) => id === ownerField.relation?.targetObjectMetadata.id,
+      )
+    : undefined;
+  const junctionConfig =
+    isDefined(ownerField) && isDefined(recordOwnerObjectMetadataItem)
+      ? resolveJunctionConfig({
+          settings: ownerField.settings,
+          relationObjectMetadataId: recordOwnerObjectMetadataItem.id,
+          relationTargetFieldMetadataId:
+            ownerField.relation?.targetFieldMetadata.id,
+          sourceObjectMetadataId: objectMetadataItem.id,
+          objectMetadataItems,
+        })
+      : null;
 
   return {
     ...(hasObjectMetadataItemFieldCreatedBy(objectMetadataItem)
       ? { createdBy: { workspaceMemberId: true } }
       : {}),
-    ...(ownerField ? { [`${ownerField.name}Id`]: true } : {}),
+    ...(isUsableJunctionConfig(junctionConfig) && isDefined(ownerField)
+      ? {
+          [ownerField.name]: generateJunctionRelationGqlFields({
+            junctionConfig,
+            objectMetadataItems,
+          }),
+        }
+      : {}),
   };
 };

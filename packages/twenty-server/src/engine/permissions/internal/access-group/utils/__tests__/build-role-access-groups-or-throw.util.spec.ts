@@ -42,7 +42,6 @@ const noAccess: ObjectRecordsPermissions = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 const buildPredicate = (

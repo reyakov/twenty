@@ -44,7 +44,7 @@ export const RecordTableCellFieldContextLabelIdentifier = ({
   const { objectMetadataItem, onRecordIdentifierClick, triggerEvent } =
     useRecordTableContextOrThrow();
 
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -105,8 +105,6 @@ export const RecordTableCellFieldContextLabelIdentifier = ({
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
             isOwner,
-
-            isOwnerOrSupporter,
           }),
         maxWidth: recordField.size,
         onRecordChipClick: handleChipClick,

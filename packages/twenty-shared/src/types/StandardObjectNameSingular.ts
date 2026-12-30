@@ -25,7 +25,7 @@ export enum StandardObjectNameSingular {
   Person = 'person',
   Task = 'task',
   TaskTarget = 'taskTarget',
-  Supporter = 'supporter',
+  RecordOwner = 'recordOwner',
   WorkspaceMember = 'workspaceMember',
   Workflow = 'workflow',
   MessageChannelMessageAssociation = 'messageChannelMessageAssociation',

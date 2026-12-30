@@ -18,9 +18,8 @@ type IsRecordFieldReadOnlyParams = {
   fieldMetadataItem: Pick<FieldMetadataItem, 'id' | 'isUIEditable'>;
   objectPermissionsByObjectMetadataId: ObjectPermissionsByObjectMetadataId;
   fieldDefinition?: FieldDefinition<FieldMetadata>;
-  // Both default to "not granted", so a caller that cannot tell leaves the field read-only
+  // Defaults to "not granted", so a caller that cannot tell leaves the field read-only
   isOwner?: boolean;
-  isOwnerOrSupporter?: boolean;
 };
 
 export const isRecordFieldReadOnly = ({
@@ -30,7 +29,6 @@ export const isRecordFieldReadOnly = ({
   objectPermissionsByObjectMetadataId,
   fieldDefinition,
   isOwner = false,
-  isOwnerOrSupporter = false,
 }: IsRecordFieldReadOnlyParams) => {
   if (isRecordReadOnly || !(fieldMetadataItem.isUIEditable ?? true)) {
     return true;
@@ -56,10 +54,7 @@ export const isRecordFieldReadOnly = ({
     return true;
   }
 
-  if (
-    (fieldPermissions.restrictToOwner && !isOwner) ||
-    (fieldPermissions.restrictToOwnerAndSupporter && !isOwnerOrSupporter)
-  ) {
+  if (fieldPermissions.restrictToOwner && !isOwner) {
     return true;
   }
 

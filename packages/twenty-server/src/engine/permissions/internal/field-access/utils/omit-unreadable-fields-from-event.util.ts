@@ -1,9 +1,9 @@
+import { isNonEmptyString } from '@sniptt/guards';
 import { type ObjectRecordEvent } from 'twenty-shared/database-events';
 import { type ObjectRecord } from 'twenty-shared/types';
-import { computeSupportedRecordKey, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 
 import { isRecordOwnedByWorkspaceMember } from 'src/engine/core-modules/record-ownership/utils/is-record-owned-by-workspace-member.util';
-import { resolveRecordOwnerFieldMetadata } from 'src/engine/core-modules/record-ownership/utils/resolve-record-owner-field-metadata.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type PermissionsMetadataMaps } from 'src/engine/permissions/internal/combine/types/permissions-access-request.type';
@@ -44,8 +44,7 @@ export const omitUnreadableFieldsFromEvent = <
   recordsPermissions,
   metadataMaps,
   unreadableFieldsOnMatchingRecords,
-  ownerFieldMetadataIdByObjectMetadataId,
-  supportedRecordKeys,
+  ownerWorkspaceMemberIdsByRecordId,
   currentWorkspaceMemberId,
 }: {
   event: TEvent;
@@ -53,8 +52,7 @@ export const omitUnreadableFieldsFromEvent = <
   recordsPermissions: Pick<RoleRecordsPermissions, 'objects'>;
   metadataMaps: PermissionsMetadataMaps;
   unreadableFieldsOnMatchingRecords: UnreadableFieldsOnMatchingRecords[];
-  ownerFieldMetadataIdByObjectMetadataId: Readonly<Record<string, string>>;
-  supportedRecordKeys: ReadonlySet<string>;
+  ownerWorkspaceMemberIdsByRecordId: ReadonlyMap<string, ReadonlySet<string>>;
   currentWorkspaceMemberId: string | undefined;
 }): TEvent => {
   const { properties } = event;
@@ -64,32 +62,20 @@ export const omitUnreadableFieldsFromEvent = <
       : 'before' in properties
         ? properties.before
         : undefined;
+  const ownerWorkspaceMemberIds =
+    (isNonEmptyString(event.recordId)
+      ? ownerWorkspaceMemberIdsByRecordId.get(event.recordId)
+      : undefined) ?? new Set<string>();
   const isOwner = isRecordOwnedByWorkspaceMember({
+    ownerWorkspaceMemberIds,
     record: (recordSnapshot ?? {}) as ObjectRecord,
-    ownerFieldMetadata: resolveRecordOwnerFieldMetadata({
-      flatObjectMetadata: objectMetadata,
-      flatObjectMetadataMaps: metadataMaps.flatObjectMetadataMaps,
-      flatFieldMetadataMaps: metadataMaps.flatFieldMetadataMaps,
-      ownerFieldMetadataIdByObjectMetadataId,
-    }),
     workspaceMemberId: currentWorkspaceMemberId,
   });
-  const isOwnerOrSupporter =
-    isOwner ||
-    supportedRecordKeys.has(
-      computeSupportedRecordKey({
-        objectMetadataId: objectMetadata.id,
-        recordId: event.recordId,
-      }),
-    );
   const objectRecordsPermissions =
     recordsPermissions.objects[objectMetadata.id];
   const ownerRestrictedFieldMetadataIds = isOwner
     ? []
     : (objectRecordsPermissions?.ownerRestrictedFields ?? []);
-  const ownerAndSupporterRestrictedFieldMetadataIds = isOwnerOrSupporter
-    ? []
-    : (objectRecordsPermissions?.ownerAndSupporterRestrictedFields ?? []);
 
   const unreadableFieldNames = new Set(
     [
@@ -107,7 +93,6 @@ export const omitUnreadableFieldsFromEvent = <
         unreadableFieldsOnMatchingRecords,
       }),
       ...ownerRestrictedFieldMetadataIds,
-      ...ownerAndSupporterRestrictedFieldMetadataIds,
     ].flatMap((fieldMetadataId) => {
       const flatFieldMetadata = findFlatEntityByIdInFlatEntityMaps({
         flatEntityId: fieldMetadataId,

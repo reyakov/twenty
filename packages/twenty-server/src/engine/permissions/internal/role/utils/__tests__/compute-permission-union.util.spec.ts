@@ -18,7 +18,6 @@ const NO_OBJECT_ACCESS: ObjectRecordsPermissions = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 const buildReadRule = (
@@ -126,14 +125,12 @@ describe('computePermissionUnion', () => {
         [OBJECT_ID]: {
           ...NO_OBJECT_ACCESS,
           ownerRestrictedFields: ['annualRevenue'],
-          ownerAndSupporterRestrictedFields: [],
         },
       }),
       buildRole({
         [OBJECT_ID]: {
           ...NO_OBJECT_ACCESS,
           ownerRestrictedFields: ['industry', 'annualRevenue'],
-          ownerAndSupporterRestrictedFields: [],
         },
       }),
     ]);
@@ -143,5 +140,4 @@ describe('computePermissionUnion', () => {
       'industry',
     ]);
   });
-
 });

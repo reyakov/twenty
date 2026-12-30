@@ -313,9 +313,6 @@ export const validateAndTransformGroupByFieldsOrThrow = ({
     ({ fieldMetadata }) =>
       recordReadRestrictions?.ownerRestrictedFieldMetadataIds.has(
         fieldMetadata.id,
-      ) === true ||
-      recordReadRestrictions?.ownerAndSupporterRestrictedFieldMetadataIds.has(
-        fieldMetadata.id,
       ) === true,
   );
 

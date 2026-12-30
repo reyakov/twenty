@@ -66,7 +66,7 @@ export const RecordBoardCardBody = () => {
   };
 
   const restrictedFieldNames = useRecordRestrictedFieldNames(recordId);
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -109,8 +109,6 @@ export const RecordBoardCardBody = () => {
                     fieldDefinition: correspondingFieldDefinition,
                     objectPermissionsByObjectMetadataId,
                     isOwner,
-
-                    isOwnerOrSupporter,
                   }),
                 fieldDefinition: correspondingFieldDefinition,
                 useUpdateRecord: useUpdateOneRecordHook,

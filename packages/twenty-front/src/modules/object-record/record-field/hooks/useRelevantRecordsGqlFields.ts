@@ -57,8 +57,7 @@ export const useRelevantRecordsGqlFields = ({
     objectMetadataItem.id,
   );
   const hasRecordAccessRestrictedFields =
-    objectPermissions.ownerRestrictedFields.length > 0 ||
-    objectPermissions.ownerAndSupporterRestrictedFields.length > 0;
+    objectPermissions.ownerRestrictedFields.length > 0;
 
   const coreRecordReferenceFields = useContext(
     CoreRecordReferenceFieldsContext,

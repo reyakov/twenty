@@ -36,7 +36,6 @@ export const OPPORTUNITY_DATA_SEED_COLUMNS: (keyof OpportunityDataSeed)[] = [
   'position',
   'pointOfContactId',
   'companyId',
-  'ownerId',
   'createdBySource',
   'createdByWorkspaceMemberId',
   'createdByName',

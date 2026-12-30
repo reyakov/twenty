@@ -104,7 +104,6 @@ const buildRecordsPermissions = (
         unreadableFields,
         uneditableFields: unreadableFields,
         ownerRestrictedFields: [],
-        ownerAndSupporterRestrictedFields: [],
       },
     },
   };
@@ -126,8 +125,7 @@ const omit = ({
     }),
     recordsPermissions: buildRecordsPermissions(unreadableFields),
     unreadableFieldsOnMatchingRecords: [],
-    ownerFieldMetadataIdByObjectMetadataId: {},
-    supportedRecordKeys: new Set<string>(),
+    ownerWorkspaceMemberIdsByRecordId: new Map(),
     currentWorkspaceMemberId: undefined,
     metadataMaps: withRlsWorkspaceMemberPredicates({
       flatFieldMetadataMaps,

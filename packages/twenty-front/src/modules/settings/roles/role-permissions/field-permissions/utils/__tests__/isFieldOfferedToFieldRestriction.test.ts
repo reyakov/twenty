@@ -15,7 +15,6 @@ const getFieldPermission = (
   canReadFieldValue: null,
   canUpdateFieldValue: null,
   restrictFieldValueToOwner: null,
-  restrictFieldValueToOwnerAndSupporter: null,
   rowLevelPermissionPredicateGroupId: null,
   ...overrides,
 });

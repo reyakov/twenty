@@ -1,9 +1,9 @@
 import { msg } from '@lingui/core/macro';
 import { i18nLabel } from 'src/engine/workspace-manager/twenty-standard-application/utils/i18n-label.util';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   DateDisplayFormat,
   FieldMetadataType,
-  RelationOnDeleteAction,
   RelationType,
 } from 'twenty-shared/types';
 
@@ -408,13 +408,13 @@ export const buildCompanyStandardFlatFieldMetadatas = ({
       ),
       icon: 'IconUserCircle',
       isNullable: true,
-      targetObjectName: 'workspaceMember',
-      targetFieldName: 'accountOwnerForCompanies',
+      targetObjectName: 'recordOwner',
+      targetFieldName: 'targetCompany',
       settings: {
-        relationType: RelationType.MANY_TO_ONE,
-        onDelete: RelationOnDeleteAction.SET_NULL,
-        joinColumnName: 'accountOwnerId',
+        relationType: RelationType.ONE_TO_MANY,
       },
+      junctionTargetFieldUniversalIdentifier:
+        STANDARD_OBJECTS.recordOwner.fields.workspaceMember.universalIdentifier,
     },
     standardObjectMetadataRelatedEntityIds,
     dependencyFlatEntityMaps,
@@ -685,35 +685,6 @@ export const buildCompanyStandardFlatFieldMetadatas = ({
         .timelineActivity.icon,
       isNullable: true,
       targetObjectName: 'timelineActivity',
-      targetFieldName: 'targetCompany',
-      settings: {
-        relationType: RelationType.ONE_TO_MANY,
-      },
-    },
-    standardObjectMetadataRelatedEntityIds,
-    dependencyFlatEntityMaps,
-    twentyStandardApplicationId,
-    now,
-  }),
-  supporters: createStandardRelationFieldFlatMetadata({
-    objectName,
-    workspaceId,
-    context: {
-      type: FieldMetadataType.RELATION,
-      morphId: null,
-      fieldName: 'supporters',
-      label: i18nLabel(
-        msg({ message: `Supporters`, context: 'fieldMetadata.label' }),
-      ),
-      description: i18nLabel(
-        msg({
-          message: `Members who support this record`,
-          context: 'fieldMetadata.description',
-        }),
-      ),
-      icon: 'IconUsers',
-      isNullable: true,
-      targetObjectName: 'supporter',
       targetFieldName: 'targetCompany',
       settings: {
         relationType: RelationType.ONE_TO_MANY,

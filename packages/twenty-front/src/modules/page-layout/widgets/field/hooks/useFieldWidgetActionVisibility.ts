@@ -35,7 +35,7 @@ export const useFieldWidgetActionVisibility = ({
     objectMetadataId: objectMetadataItem.id,
   });
 
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId: targetRecord.id,
     objectMetadataItem,
   });
@@ -82,8 +82,6 @@ export const useFieldWidgetActionVisibility = ({
     fieldDefinition,
     objectPermissionsByObjectMetadataId,
     isOwner,
-
-    isOwnerOrSupporter,
   });
 
   const showEdit =

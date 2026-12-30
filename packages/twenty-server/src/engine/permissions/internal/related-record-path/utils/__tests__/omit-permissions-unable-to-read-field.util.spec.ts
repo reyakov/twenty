@@ -44,7 +44,6 @@ const buildCompanyPermissions = (
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
           ...companyPermissions,
         },
       },

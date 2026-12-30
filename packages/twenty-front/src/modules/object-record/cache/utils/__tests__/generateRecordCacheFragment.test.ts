@@ -24,7 +24,6 @@ const objectPermissionsByObjectMetadataId = {
     unreadableFields: [],
     uneditableFields: [],
     ownerRestrictedFields: [],
-    ownerAndSupporterRestrictedFields: [],
     rowLevelRecordsPermissions: null,
   },
 };

@@ -91,7 +91,6 @@ const buildObjectRecordsPermissions = (
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
   rowLevelRecordsPermissions,
 });
 

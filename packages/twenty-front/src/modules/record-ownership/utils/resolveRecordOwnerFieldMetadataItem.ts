@@ -4,6 +4,7 @@ import { OWNER_FIELD_NAME_BY_STANDARD_OBJECT_NAME_SINGULAR } from 'twenty-shared
 import { FieldMetadataType, RelationType } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
+const RECORD_OWNER_OBJECT_NAME_SINGULAR = 'recordOwner';
 const WORKSPACE_MEMBER_OBJECT_NAME_SINGULAR = 'workspaceMember';
 
 export const findRecordOwnerCandidateFields = ({
@@ -13,25 +14,52 @@ export const findRecordOwnerCandidateFields = ({
   objectMetadataItem: EnrichedObjectMetadataItem;
   objectMetadataItems: EnrichedObjectMetadataItem[];
 }): FieldMetadataItem[] => {
+  const recordOwnerObjectMetadataItem = objectMetadataItems.find(
+    ({ nameSingular }) => nameSingular === RECORD_OWNER_OBJECT_NAME_SINGULAR,
+  );
   const workspaceMemberObjectMetadataItem = objectMetadataItems.find(
     ({ nameSingular }) =>
       nameSingular === WORKSPACE_MEMBER_OBJECT_NAME_SINGULAR,
   );
 
-  if (!isDefined(workspaceMemberObjectMetadataItem)) {
+  if (
+    !isDefined(recordOwnerObjectMetadataItem) ||
+    !isDefined(workspaceMemberObjectMetadataItem)
+  ) {
     return [];
   }
 
+  const recordOwnerWorkspaceMemberField =
+    recordOwnerObjectMetadataItem.fields.find(
+      ({ name, relation }) =>
+        name === WORKSPACE_MEMBER_OBJECT_NAME_SINGULAR &&
+        relation?.targetObjectMetadata.id ===
+          workspaceMemberObjectMetadataItem.id,
+    );
+
+  if (!isDefined(recordOwnerWorkspaceMemberField)) {
+    return [];
+  }
+
+  const recordOwnerFieldIds = new Set(
+    recordOwnerObjectMetadataItem.fields.map(({ id }) => id),
+  );
+
   return objectMetadataItem.fields.filter(
     (field) =>
+      field.isActive &&
       field.type === FieldMetadataType.RELATION &&
-      field.settings?.relationType === RelationType.MANY_TO_ONE &&
+      field.settings?.relationType === RelationType.ONE_TO_MANY &&
+      field.settings?.junctionTargetFieldId ===
+        recordOwnerWorkspaceMemberField.id &&
       field.relation?.targetObjectMetadata.id ===
-        workspaceMemberObjectMetadataItem.id,
+        recordOwnerObjectMetadataItem.id &&
+      isDefined(field.relation?.targetFieldMetadata) &&
+      recordOwnerFieldIds.has(field.relation?.targetFieldMetadata.id),
   );
 };
 
-// Mirrors the server: an admin choice wins, then the standard object convention, then the only member relation
+// Mirrors the server: an admin choice wins, then the standard object convention, then the only candidate
 export const resolveRecordOwnerFieldMetadataItem = ({
   objectMetadataItem,
   objectMetadataItems,
@@ -65,6 +93,14 @@ export const resolveRecordOwnerFieldMetadataItem = ({
 
   if (isDefined(standardField)) {
     return standardField;
+  }
+
+  const accountOwnerField = candidateFields.find(
+    ({ name }) => name === 'accountOwner',
+  );
+
+  if (isDefined(accountOwnerField)) {
+    return accountOwnerField;
   }
 
   return candidateFields.length === 1 ? candidateFields[0] : undefined;

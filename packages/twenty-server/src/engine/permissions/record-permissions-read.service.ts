@@ -75,7 +75,6 @@ import {
 } from 'src/engine/permissions/permissions.exception';
 import { PermissionsMetadataMapsService } from 'src/engine/permissions/internal/combine/services/permissions-metadata-maps.service';
 import { type RecordPermissionsDTO } from 'src/engine/permissions/internal/record-permissions/dtos/record-permissions.dto';
-import { NO_SUPPORTED_RECORD_KEYS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { findAccessibleRecordIds } from 'src/engine/permissions/internal/combine/utils/find-accessible-record-ids.util';
 import { type PrivateRecordState } from 'src/engine/permissions/internal/private-record/types/private-record-state.type';
 import { type RecordShareGrant } from 'src/engine/permissions/internal/record-share/types/record-share-grant.type';
@@ -616,48 +615,29 @@ export class RecordPermissionsReadService {
         getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps })
           .objects[objectMetadataId]?.ownerRestrictedFields ?? [],
       ),
-      ownerAndSupporterRestrictedFieldMetadataIds: new Set(
-        getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps })
-          .objects[objectMetadataId]?.ownerAndSupporterRestrictedFields ?? [],
-      ),
     };
     const currentWorkspaceMemberId =
       principals.mainPrincipal.type === 'workspaceMember'
         ? principals.mainPrincipal.workspaceMemberId
         : undefined;
     const isFieldRestricted =
-      restrictedFieldMetadataIds.ownerRestrictedFieldMetadataIds.size > 0 ||
-      restrictedFieldMetadataIds.ownerAndSupporterRestrictedFieldMetadataIds
-        .size > 0;
-    const [ownerFieldMetadataIdByObjectMetadataId, supportedRecordKeys] =
-      isFieldRestricted
-        ? await Promise.all([
-            this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
-              { workspaceId: principals.workspaceId },
-            ),
-            this.recordOwnershipService.findSupportedRecordKeys({
-              workspaceId: principals.workspaceId,
-              workspaceMemberId: currentWorkspaceMemberId,
-              recordReferences: [
-                {
-                  objectMetadataId,
-                  recordIds: updates.map(
-                    ({ rawRecordBefore }) => rawRecordBefore.id,
-                  ),
-                },
-              ],
-            }),
-          ])
-        : [{}, NO_SUPPORTED_RECORD_KEYS];
+      restrictedFieldMetadataIds.ownerRestrictedFieldMetadataIds.size > 0;
+    const ownerWorkspaceMemberIdsByRecordId = isFieldRestricted
+      ? await this.recordOwnershipService.findRecordOwnerWorkspaceMemberIds({
+          workspaceId: principals.workspaceId,
+          objectMetadataId,
+          recordIds: updates
+            .map(({ rawRecordBefore }) => rawRecordBefore.id)
+            .filter(isNonEmptyString),
+        })
+      : new Map<string, Set<string>>();
 
     assertRestrictedColumnsAreNotUpdatedOrThrow({
       updates,
       flatObjectMetadata,
-      flatObjectMetadataMaps: metadataMaps.flatObjectMetadataMaps,
       flatFieldMetadataMaps: metadataMaps.flatFieldMetadataMaps,
       ...restrictedFieldMetadataIds,
-      ownerFieldMetadataIdByObjectMetadataId,
-      supportedRecordKeys,
+      ownerWorkspaceMemberIdsByRecordId,
       formatRecords,
       currentWorkspaceMemberId,
     });

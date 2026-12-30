@@ -460,9 +460,6 @@ export const STANDARD_OBJECTS = {
     universalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.company,
     fields: STANDARD_OBJECT_FIELDS.company,
     indexes: {
-      accountOwnerIdIndex: {
-        universalIdentifier: 'ec2ebfc9-0c9b-4597-a87d-aa295e2d8bfe',
-      },
       domainNameUniqueIndex: {
         universalIdentifier: 'dd300c61-f422-467a-91f4-de4f83c4175b',
       },
@@ -1201,12 +1198,12 @@ export const STANDARD_OBJECTS = {
     },
     views: {},
   },
-  supporter: {
-    universalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
-    fields: STANDARD_OBJECT_FIELDS.supporter,
+  recordOwner: {
+    universalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+    fields: STANDARD_OBJECT_FIELDS.recordOwner,
     morphIds: {
       targetMorphId: {
-        morphId: STANDARD_OBJECT_FIELDS.supporter.target.universalIdentifier,
+        morphId: STANDARD_OBJECT_FIELDS.recordOwner.target.universalIdentifier,
       },
     },
     indexes: {},
@@ -1226,9 +1223,6 @@ export const STANDARD_OBJECTS = {
     universalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task,
     fields: STANDARD_OBJECT_FIELDS.task,
     indexes: {
-      assigneeIdIndex: {
-        universalIdentifier: 'f48fa3b1-0cec-44da-a9e5-f8a5e766637e',
-      },
       searchVectorGinIndex: {
         universalIdentifier: 'a86b32b3-01d3-4302-a152-8b7f247db7b4',
       },
@@ -1514,9 +1508,7 @@ export const STANDARD_OBJECTS = {
           'jobTitle',
           'createdAt',
           'updatedAt',
-          'assignedTasks',
-          'accountOwnerForCompanies',
-          'ownedOpportunities',
+          'ownedRecords',
         ],
         viewFieldGroupNames: {
           general: 'General',
@@ -1528,12 +1520,7 @@ export const STANDARD_OBJECTS = {
         objectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember,
         fields: STANDARD_OBJECT_FIELDS.workspaceMember,
-        viewFieldNames: [
-          'name',
-          'createdAt',
-          'ownedOpportunities',
-          'assignedTasks',
-        ],
+        viewFieldNames: ['name', 'createdAt', 'ownedRecords'],
       }),
     },
   },

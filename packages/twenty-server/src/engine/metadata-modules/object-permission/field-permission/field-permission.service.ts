@@ -37,7 +37,6 @@ type DesiredFieldPermission = {
   canReadFieldValue?: boolean | null;
   canUpdateFieldValue?: boolean | null;
   restrictFieldValueToOwner?: boolean | null;
-  restrictFieldValueToOwnerAndSupporter?: boolean | null;
 };
 
 const keyFrom = ({
@@ -151,10 +150,6 @@ export class FieldPermissionService {
 
       const restrictFieldValueToOwner =
         fieldPermission.restrictFieldValueToOwner === true ? true : null;
-      const restrictFieldValueToOwnerAndSupporter =
-        fieldPermission.restrictFieldValueToOwnerAndSupporter === true
-          ? true
-          : null;
 
       const bothNull =
         (fieldPermission.canReadFieldValue === null ||
@@ -162,11 +157,7 @@ export class FieldPermissionService {
         (fieldPermission.canUpdateFieldValue === null ||
           fieldPermission.canUpdateFieldValue === undefined);
 
-      if (
-        bothNull &&
-        restrictFieldValueToOwner === null &&
-        restrictFieldValueToOwnerAndSupporter === null
-      ) {
+      if (bothNull && restrictFieldValueToOwner === null) {
         continue;
       }
 
@@ -178,7 +169,6 @@ export class FieldPermissionService {
         canReadFieldValue: fieldPermission.canReadFieldValue,
         canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
         restrictFieldValueToOwner,
-        restrictFieldValueToOwnerAndSupporter,
       });
     }
 
@@ -215,14 +205,11 @@ export class FieldPermissionService {
         const canUpdateFieldValue = desired.canUpdateFieldValue ?? null;
         const restrictFieldValueToOwner =
           desired.restrictFieldValueToOwner === true ? true : null;
-        const restrictFieldValueToOwnerAndSupporter =
-          desired.restrictFieldValueToOwnerAndSupporter === true ? true : null;
 
         if (
           !isDefined(canReadFieldValue) &&
           !isDefined(canUpdateFieldValue) &&
-          restrictFieldValueToOwner === null &&
-          restrictFieldValueToOwnerAndSupporter === null
+          restrictFieldValueToOwner === null
         ) {
           continue;
         }
@@ -237,7 +224,6 @@ export class FieldPermissionService {
               canReadFieldValue,
               canUpdateFieldValue,
               restrictFieldValueToOwner,
-              restrictFieldValueToOwnerAndSupporter,
             },
             roleId: input.roleId,
             flatApplication: workspaceCustomFlatApplication,
@@ -262,18 +248,11 @@ export class FieldPermissionService {
             : desired.restrictFieldValueToOwner === true
               ? true
               : null;
-        const effectiveRestrictFieldValueToOwnerAndSupporter =
-          desired.restrictFieldValueToOwnerAndSupporter === undefined
-            ? (current.restrictFieldValueToOwnerAndSupporter ?? null)
-            : desired.restrictFieldValueToOwnerAndSupporter === true
-              ? true
-              : null;
 
         if (
           !isDefined(effectiveCanRead) &&
           !isDefined(effectiveCanUpdate) &&
-          effectiveRestrictFieldValueToOwner === null &&
-          effectiveRestrictFieldValueToOwnerAndSupporter === null
+          effectiveRestrictFieldValueToOwner === null
         ) {
           // The mirror pass only owns rows it could have written itself; another application's row is left alone
           const isForeignMirroredRow =
@@ -295,9 +274,7 @@ export class FieldPermissionService {
           effectiveCanRead !== current.canReadFieldValue ||
           effectiveCanUpdate !== current.canUpdateFieldValue ||
           effectiveRestrictFieldValueToOwner !==
-            (current.restrictFieldValueToOwner ?? null) ||
-          effectiveRestrictFieldValueToOwnerAndSupporter !==
-            (current.restrictFieldValueToOwnerAndSupporter ?? null);
+            (current.restrictFieldValueToOwner ?? null);
 
         if (changed) {
           const now = new Date().toISOString();
@@ -319,8 +296,6 @@ export class FieldPermissionService {
             canReadFieldValue: effectiveCanRead,
             canUpdateFieldValue: effectiveCanUpdate,
             restrictFieldValueToOwner: effectiveRestrictFieldValueToOwner,
-            restrictFieldValueToOwnerAndSupporter:
-              effectiveRestrictFieldValueToOwnerAndSupporter,
             createdAt: current.createdAt,
             updatedAt: now,
           });
@@ -473,21 +448,7 @@ export class FieldPermissionService {
     }
 
     const isRestrictedToRecordAccess =
-      fieldPermission.restrictFieldValueToOwner === true ||
-      fieldPermission.restrictFieldValueToOwnerAndSupporter === true;
-
-    if (
-      fieldPermission.restrictFieldValueToOwner === true &&
-      fieldPermission.restrictFieldValueToOwnerAndSupporter === true
-    ) {
-      throw new PermissionsException(
-        'A field cannot be restricted to the record owner and to the record owner and supporters at the same time',
-        PermissionsExceptionCode.INVALID_SETTING,
-        {
-          userFriendlyMessage: msg`Choose either "Owner" or "Owner and supporter" for a field.`,
-        },
-      );
-    }
+      fieldPermission.restrictFieldValueToOwner === true;
 
     if (
       isRestrictedToRecordAccess &&

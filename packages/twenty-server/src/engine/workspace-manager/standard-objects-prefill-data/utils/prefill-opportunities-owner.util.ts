@@ -14,7 +14,22 @@ export const prefillOpportunitiesOwner = async (
   schemaName: string,
 ) => {
   await entityManager.query(
-    `UPDATE "${schemaName}"."opportunity" SET "ownerId" = (SELECT "id" FROM "${schemaName}"."workspaceMember" ORDER BY "createdAt" LIMIT 1) WHERE "id" = ANY($1) AND "ownerId" IS NULL`,
+    `INSERT INTO "${schemaName}"."recordOwner" ("workspaceMemberId", "targetOpportunityId", "position", "createdAt", "updatedAt")
+     SELECT "owner"."id", "opportunity"."id", 0, now(), now()
+     FROM "${schemaName}"."workspaceMember" AS "owner"
+     CROSS JOIN (SELECT unnest($1::uuid[]) AS "id") AS "opportunity"
+     WHERE "owner"."id" = (
+       SELECT "id" FROM "${schemaName}"."workspaceMember" ORDER BY "createdAt" LIMIT 1
+     )
+     AND EXISTS (
+       SELECT 1 FROM "${schemaName}"."opportunity" AS "opportunityRecord"
+       WHERE "opportunityRecord"."id" = "opportunity"."id"
+     )
+     AND NOT EXISTS (
+       SELECT 1 FROM "${schemaName}"."recordOwner" AS "existingOwner"
+       WHERE "existingOwner"."targetOpportunityId" = "opportunity"."id"
+         AND "existingOwner"."deletedAt" IS NULL
+     )`,
     [
       [
         OPPORTUNITY_STRIPE_PLATFORM_MIGRATION_ID,

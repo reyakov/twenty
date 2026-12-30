@@ -24,7 +24,6 @@ const allRecords: ObjectRecordsPermissions = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 const withRlsRule: ObjectRecordsPermissions = {

@@ -101,7 +101,18 @@ export type FieldShared = {
   name: string;
   type: FieldMetadataType;
   label: string;
-  relation?: { sourceObjectMetadata: { id: string } } | null;
+  relation?: {
+    sourceObjectMetadata: { id: string };
+    targetObjectMetadata?: {
+      id: string;
+      nameSingular: string;
+      namePlural: string;
+    };
+  } | null;
+  settings?: {
+    relationType?: RelationType;
+    junctionTargetFieldId?: string | null;
+  } | null;
   morphRelations?: FieldSharedMorphRelation[] | null;
 };
 
@@ -147,6 +158,40 @@ const getTraversalFieldName = ({
   });
 };
 
+const getOwnerJunctionTargetFieldMetadataItem = ({
+  sourceFieldMetadataItem,
+  fieldMetadataItemById,
+}: {
+  sourceFieldMetadataItem: FieldShared;
+  fieldMetadataItemById: Map<string, FieldShared>;
+}): FieldShared | undefined => {
+  if (sourceFieldMetadataItem.type !== FieldMetadataType.RELATION) {
+    return undefined;
+  }
+
+  const junctionTargetFieldId =
+    sourceFieldMetadataItem.settings?.junctionTargetFieldId;
+
+  if (!isNonEmptyString(junctionTargetFieldId)) {
+    return undefined;
+  }
+
+  const junctionTargetFieldMetadataItem = fieldMetadataItemById.get(
+    junctionTargetFieldId,
+  );
+
+  if (
+    !isDefined(junctionTargetFieldMetadataItem) ||
+    junctionTargetFieldMetadataItem.type !== FieldMetadataType.RELATION ||
+    junctionTargetFieldMetadataItem.relation?.targetObjectMetadata
+      ?.nameSingular !== 'workspaceMember'
+  ) {
+    return undefined;
+  }
+
+  return junctionTargetFieldMetadataItem;
+};
+
 export const turnRecordFilterIntoRecordGqlOperationFilter = ({
   recordFilter,
   fieldMetadataItemById,
@@ -167,16 +212,95 @@ export const turnRecordFilterIntoRecordGqlOperationFilter = ({
   }
 
   if (
-    (sourceFieldMetadataItem.type === FieldMetadataType.RELATION ||
-      sourceFieldMetadataItem.type === FieldMetadataType.MORPH_RELATION) &&
-    isDefined(recordFilter.relationTargetFieldMetadataId)
+    sourceFieldMetadataItem.type === FieldMetadataType.RELATION ||
+    sourceFieldMetadataItem.type === FieldMetadataType.MORPH_RELATION
   ) {
-    const targetFieldMetadataItem = fieldMetadataItemById.get(
+    const ownerJunctionTargetFieldMetadataItem =
+      getOwnerJunctionTargetFieldMetadataItem({
+        sourceFieldMetadataItem,
+        fieldMetadataItemById,
+      });
+
+    if (isDefined(ownerJunctionTargetFieldMetadataItem)) {
+      if (
+        recordFilter.operand === RecordFilterOperand.IS_EMPTY ||
+        recordFilter.operand === RecordFilterOperand.IS_NOT_EMPTY
+      ) {
+        const hasOwnerFilter = {
+          [sourceFieldMetadataItem.name]: {
+            id: { is: 'NOT_NULL' },
+          },
+        };
+
+        return recordFilter.operand === RecordFilterOperand.IS_EMPTY
+          ? { not: hasOwnerFilter }
+          : hasOwnerFilter;
+      }
+
+      if (recordFilter.operand === RecordFilterOperand.IS_NOT) {
+        const positiveFilter = turnRecordFilterIntoRecordGqlOperationFilter({
+          recordFilter: {
+            ...recordFilter,
+            operand: RecordFilterOperand.IS,
+          },
+          fieldMetadataItemById,
+          filterValueDependencies,
+        });
+
+        return isDefined(positiveFilter) ? { not: positiveFilter } : undefined;
+      }
+    }
+
+    const targetFieldMetadataItem = isDefined(
       recordFilter.relationTargetFieldMetadataId,
-    );
+    )
+      ? fieldMetadataItemById.get(recordFilter.relationTargetFieldMetadataId)
+      : getOwnerJunctionTargetFieldMetadataItem({
+          sourceFieldMetadataItem,
+          fieldMetadataItemById,
+        });
+
+    if (
+      !isDefined(recordFilter.relationTargetFieldMetadataId) &&
+      !isDefined(targetFieldMetadataItem)
+    ) {
+      return buildDirectFieldGqlOperationFilter({
+        recordFilter,
+        fieldMetadataItem: sourceFieldMetadataItem,
+        filterValueDependencies,
+      });
+    }
 
     if (!isDefined(targetFieldMetadataItem)) {
       return;
+    }
+
+    const targetOwnerJunctionTargetFieldMetadataItem =
+      getOwnerJunctionTargetFieldMetadataItem({
+        sourceFieldMetadataItem: targetFieldMetadataItem,
+        fieldMetadataItemById,
+      });
+
+    if (isDefined(targetOwnerJunctionTargetFieldMetadataItem)) {
+      const innerOwnerFilter = buildDirectFieldGqlOperationFilter({
+        recordFilter: {
+          ...recordFilter,
+          fieldMetadataId: targetOwnerJunctionTargetFieldMetadataItem.id,
+          relationTargetFieldMetadataId: null,
+        },
+        fieldMetadataItem: targetOwnerJunctionTargetFieldMetadataItem,
+        filterValueDependencies,
+      });
+
+      if (!isDefined(innerOwnerFilter)) {
+        return;
+      }
+
+      return {
+        [sourceFieldMetadataItem.name]: {
+          [targetFieldMetadataItem.name]: innerOwnerFilter,
+        },
+      };
     }
 
     const traversalFieldName = getTraversalFieldName({

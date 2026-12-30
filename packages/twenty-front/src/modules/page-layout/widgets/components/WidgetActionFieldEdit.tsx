@@ -37,7 +37,7 @@ export const WidgetActionFieldEdit = ({
 
   const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
 
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId: targetRecord.id,
     objectMetadataItem,
   });
@@ -99,8 +99,6 @@ export const WidgetActionFieldEdit = ({
       fieldDefinition,
       objectPermissionsByObjectMetadataId,
       isOwner,
-
-      isOwnerOrSupporter,
     }),
     anchorId: recordFieldInputInstanceId,
   } satisfies GenericFieldContextType;

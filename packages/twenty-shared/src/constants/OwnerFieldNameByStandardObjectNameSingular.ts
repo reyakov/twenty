@@ -4,6 +4,7 @@ export const OWNER_FIELD_NAME_BY_STANDARD_OBJECT_NAME_SINGULAR: Record<
   string
 > = {
   company: 'accountOwner',
+  note: 'accountOwner',
   person: 'accountOwner',
   opportunity: 'owner',
   task: 'assignee',

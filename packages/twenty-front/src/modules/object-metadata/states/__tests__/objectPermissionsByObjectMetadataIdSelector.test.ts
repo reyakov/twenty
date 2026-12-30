@@ -24,7 +24,6 @@ const COMPANY_OBJECT_RECORDS_PERMISSIONS: CurrentUserWorkspace['objectRecordsPer
     unreadableFields: [],
     uneditableFields: ['company-name-field-metadata-id'],
     ownerRestrictedFields: [],
-    ownerAndSupporterRestrictedFields: [],
   };
 
 const PERSON_ROW_LEVEL_PERMISSION_PREDICATE: RowLevelPermissionPredicate = {
@@ -65,7 +64,6 @@ const PERSON_OBJECT_RECORDS_PERMISSIONS_WITH_ROW_LEVEL_ACCESS: CurrentUserWorksp
     unreadableFields: [],
     uneditableFields: [],
     ownerRestrictedFields: [],
-    ownerAndSupporterRestrictedFields: [],
     rowLevelRecordsPermissions: [
       {
         ruleId: 'rule-id',
@@ -125,7 +123,6 @@ describe('objectPermissionsByObjectMetadataIdSelector', () => {
           unreadableFields: [],
           uneditableFields: ['company-name-field-metadata-id'],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
       },
     );
@@ -154,7 +151,6 @@ describe('objectPermissionsByObjectMetadataIdSelector', () => {
       unreadableFields: [],
       uneditableFields: [],
       ownerRestrictedFields: [],
-      ownerAndSupporterRestrictedFields: [],
       rowLevelRecordsPermissions:
         PERSON_OBJECT_RECORDS_PERMISSIONS_WITH_ROW_LEVEL_ACCESS.rowLevelRecordsPermissions,
     });

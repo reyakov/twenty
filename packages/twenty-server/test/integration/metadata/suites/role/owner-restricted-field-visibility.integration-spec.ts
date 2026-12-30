@@ -6,7 +6,6 @@ import { findOneOperationFactory } from 'test/integration/graphql/utils/find-one
 import { groupByOperationFactory } from 'test/integration/graphql/utils/group-by-operation-factory.util';
 import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { makeGraphqlApiRequestWithMemberRole } from 'test/integration/graphql/utils/make-graphql-api-request-with-member-role.util';
-import { updateOneOperationFactory } from 'test/integration/graphql/utils/update-one-operation-factory.util';
 import { findManyFieldsMetadata } from 'test/integration/metadata/suites/field-metadata/utils/find-many-fields-metadata.util';
 import { upsertFieldPermissions } from 'test/integration/metadata/suites/field-permission/utils/upsert-field-permissions.util';
 import { findManyObjectMetadata } from 'test/integration/metadata/suites/object-metadata/utils/find-many-object-metadata.util';
@@ -24,7 +23,7 @@ import { WORKSPACE_MEMBER_DATA_SEED_IDS } from 'src/engine/workspace-manager/dev
 
 const { JONY, TIM } = WORKSPACE_MEMBER_DATA_SEED_IDS;
 
-// annualRevenue is restricted to the owner, employees to the owner and supporters
+// annualRevenue and employees are restricted to their owners
 const COMPANY_GQL_FIELDS = `
   id
   name
@@ -64,9 +63,6 @@ describe('owner-restricted field visibility', () => {
               name,
               employees: 42,
               annualRevenue: { amountMicros, currencyCode: 'USD' },
-              ...(ownerWorkspaceMemberId
-                ? { accountOwnerId: ownerWorkspaceMemberId }
-                : {}),
             },
           }),
         )
@@ -78,9 +74,6 @@ describe('owner-restricted field visibility', () => {
               name,
               employees: 42,
               annualRevenue: { amountMicros, currencyCode: 'USD' },
-              ...(ownerWorkspaceMemberId
-                ? { accountOwnerId: ownerWorkspaceMemberId }
-                : {}),
             },
           }),
         );
@@ -90,6 +83,22 @@ describe('owner-restricted field visibility', () => {
     const companyId = response.body.data.createCompany.id as string;
 
     companyIds.push(companyId);
+
+    if (ownerWorkspaceMemberId) {
+      const ownerResponse = await makeGraphqlApiRequest(
+        createOneOperationFactory({
+          objectMetadataSingularName: 'recordOwner',
+          gqlFields: 'id',
+          data: {
+            workspaceMemberId: ownerWorkspaceMemberId,
+            targetCompanyId: companyId,
+            position: 0,
+          },
+        }),
+      );
+
+      expect(ownerResponse.body.errors).toBeUndefined();
+    }
 
     return companyId;
   };
@@ -111,92 +120,10 @@ describe('owner-restricted field visibility', () => {
     };
   };
 
-  const updateCompanyAsJony = async ({
-    companyId,
-    data,
-  }: {
-    companyId: string;
-    data: Record<string, unknown>;
-  }) =>
-    makeGraphqlApiRequestWithMemberRole(
-      updateOneOperationFactory({
-        objectMetadataSingularName: 'company',
-        gqlFields: 'id',
-        recordId: companyId,
-        data,
-      }),
-    );
-
-  const setRecordSupporters = async ({
-    companyId,
-    workspaceMemberIds,
-    token,
-  }: {
-    companyId: string;
-    workspaceMemberIds: string[];
-    token?: string;
-  }) =>
-    makeMetadataApiRequest(
-      {
-        query: gql`
-          mutation SetRecordSupporters(
-            $objectMetadataId: UUID!
-            $recordId: UUID!
-            $workspaceMemberIds: [UUID!]!
-          ) {
-            setRecordSupporters(
-              objectMetadataId: $objectMetadataId
-              recordId: $recordId
-              workspaceMemberIds: $workspaceMemberIds
-            ) {
-              workspaceMemberIds
-              canSet
-            }
-          }
-        `,
-        variables: {
-          objectMetadataId: companyObjectMetadataId,
-          recordId: companyId,
-          workspaceMemberIds,
-        },
-      },
-      token,
-    );
-
-  const findRecordSupporters = async ({
-    companyId,
-    token,
-  }: {
-    companyId: string;
-    token?: string;
-  }) =>
-    makeMetadataApiRequest(
-      {
-        query: gql`
-          query RecordSupporters($objectMetadataId: UUID!, $recordId: UUID!) {
-            recordSupporters(
-              objectMetadataId: $objectMetadataId
-              recordId: $recordId
-            ) {
-              workspaceMemberIds
-              canSet
-            }
-          }
-        `,
-        variables: {
-          objectMetadataId: companyObjectMetadataId,
-          recordId: companyId,
-        },
-      },
-      token,
-    );
-
   const setFieldRestrictions = async ({
     restrictFieldValueToOwner,
-    restrictFieldValueToOwnerAndSupporter,
   }: {
     restrictFieldValueToOwner: boolean | null;
-    restrictFieldValueToOwnerAndSupporter: boolean | null;
   }) =>
     upsertFieldPermissions({
       expectToFail: false,
@@ -209,15 +136,13 @@ describe('owner-restricted field visibility', () => {
             canReadFieldValue: null,
             canUpdateFieldValue: null,
             restrictFieldValueToOwner,
-            restrictFieldValueToOwnerAndSupporter: null,
           },
           {
             objectMetadataId: companyObjectMetadataId,
             fieldMetadataId: employeesFieldMetadataId,
             canReadFieldValue: null,
             canUpdateFieldValue: null,
-            restrictFieldValueToOwner: null,
-            restrictFieldValueToOwnerAndSupporter,
+            restrictFieldValueToOwner,
           },
         ],
       },
@@ -309,7 +234,6 @@ describe('owner-restricted field visibility', () => {
 
     await setFieldRestrictions({
       restrictFieldValueToOwner: true,
-      restrictFieldValueToOwnerAndSupporter: true,
     });
 
     await updateWorkspaceMemberRole({
@@ -320,11 +244,6 @@ describe('owner-restricted field visibility', () => {
 
   afterAll(async () => {
     for (const companyId of companyIds) {
-      await setRecordSupporters({
-        companyId,
-        workspaceMemberIds: [],
-      });
-
       await makeGraphqlApiRequest(
         deleteOneOperationFactory({
           objectMetadataSingularName: 'company',
@@ -404,126 +323,6 @@ describe('owner-restricted field visibility', () => {
     });
   });
 
-  describe('supporters', () => {
-    let janesCompanyId: string;
-
-    beforeAll(async () => {
-      janesCompanyId = await createCompany({
-        asJony: false,
-        name: 'Owner restriction supported company',
-        amountMicros: 500,
-      });
-    });
-
-    it('tells who may set the supporters of a record', async () => {
-      const [janeResponse, jonyResponse] = await Promise.all([
-        findRecordSupporters({ companyId: janesCompanyId }),
-        findRecordSupporters({
-          companyId: janesCompanyId,
-          token: APPLE_JONY_MEMBER_ACCESS_TOKEN,
-        }),
-      ]);
-
-      expect(janeResponse.body.errors).toBeUndefined();
-      expect(janeResponse.body.data.recordSupporters).toEqual({
-        workspaceMemberIds: [],
-        canSet: true,
-      });
-      expect(jonyResponse.body.data.recordSupporters).toEqual({
-        workspaceMemberIds: [],
-        canSet: false,
-      });
-    });
-
-    it('refuses that a member who is neither owner nor admin sets supporters', async () => {
-      const response = await setRecordSupporters({
-        companyId: janesCompanyId,
-        workspaceMemberIds: [JONY],
-        token: APPLE_JONY_MEMBER_ACCESS_TOKEN,
-      });
-
-      expect(response.body.errors).toBeDefined();
-      expect(response.body.errors[0].extensions.code).toBe(ErrorCode.FORBIDDEN);
-    });
-
-    it('shows the owner and supporter field once the member is a supporter', async () => {
-      const response = await setRecordSupporters({
-        companyId: janesCompanyId,
-        workspaceMemberIds: [JONY],
-      });
-
-      expect(response.body.errors).toBeUndefined();
-      expect(response.body.data.setRecordSupporters.workspaceMemberIds).toEqual(
-        [JONY],
-      );
-
-      expect(await findCompanyAsJony(janesCompanyId)).toMatchObject({
-        annualRevenue: null,
-        employees: 42,
-      });
-    });
-
-    it('lets a supporter update the owner and supporter field but not the owner field', async () => {
-      const industryResponse = await updateCompanyAsJony({
-        companyId: janesCompanyId,
-        data: { employees: 77 },
-      });
-      const annualRevenueResponse = await updateCompanyAsJony({
-        companyId: janesCompanyId,
-        data: { annualRevenue: { amountMicros: 999, currencyCode: 'USD' } },
-      });
-
-      expect(industryResponse.body.errors).toBeUndefined();
-      expect(annualRevenueResponse.body.errors).toBeDefined();
-      expect(annualRevenueResponse.body.errors[0].message).toContain(
-        'cannot be updated on a record owned by another user',
-      );
-    });
-
-    it('hides the owner and supporter field again once the member is no supporter anymore', async () => {
-      const response = await setRecordSupporters({
-        companyId: janesCompanyId,
-        workspaceMemberIds: [],
-      });
-
-      expect(response.body.errors).toBeUndefined();
-
-      expect(await findCompanyAsJony(janesCompanyId)).toMatchObject({
-        annualRevenue: null,
-        employees: null,
-      });
-    });
-
-    it('refuses that a member who is neither owner nor supporter updates the owner and supporter field', async () => {
-      const response = await updateCompanyAsJony({
-        companyId: janesCompanyId,
-        data: { employees: 77 },
-      });
-
-      expect(response.body.errors).toBeDefined();
-      expect(response.body.errors[0].message).toContain(
-        'neither owner nor supporter',
-      );
-    });
-
-    it('lets a workspace admin set the supporters of a record they do not own', async () => {
-      const jonyCompanyId = await createCompany({
-        asJony: true,
-        name: 'Owner restriction company supported by admin',
-        amountMicros: 600,
-      });
-      const response = await setRecordSupporters({
-        companyId: jonyCompanyId,
-        workspaceMemberIds: [TIM],
-      });
-
-      expect(response.body.errors).toBeUndefined();
-      expect(response.body.data.setRecordSupporters.workspaceMemberIds).toEqual(
-        [TIM],
-      );
-    });
-  });
-
   it('hides the fields over REST without exposing the injected owner column', async () => {
     const companyId = await createCompany({
       asJony: false,
@@ -541,7 +340,7 @@ describe('owner-restricted field visibility', () => {
     expect(response.body.data.company.accountOwnerId).toBeUndefined();
   });
 
-  it('rejects ordering on the owner and supporter field', async () => {
+  it('rejects ordering on the owner field', async () => {
     const response = await makeGraphqlApiRequestWithMemberRole(
       findManyOperationFactory({
         objectMetadataSingularName: 'company',
@@ -568,7 +367,7 @@ describe('owner-restricted field visibility', () => {
     expect(response.body.errors[0].extensions.code).toBe(ErrorCode.FORBIDDEN);
   });
 
-  it('rejects restricting the label identifier to its owner and supporters', async () => {
+  it('rejects restricting the label identifier to its owner', async () => {
     const { errors } = await upsertFieldPermissions({
       expectToFail: true,
       input: {
@@ -579,7 +378,7 @@ describe('owner-restricted field visibility', () => {
             fieldMetadataId: companyNameFieldMetadataId,
             canReadFieldValue: null,
             canUpdateFieldValue: null,
-            restrictFieldValueToOwnerAndSupporter: true,
+            restrictFieldValueToOwner: true,
           },
         ],
       },
@@ -587,30 +386,6 @@ describe('owner-restricted field visibility', () => {
 
     expect(errors).toBeDefined();
     expect(errors?.[0].message).toContain('label identifier');
-  });
-
-  it('rejects restricting a field by both options at once', async () => {
-    const { errors } = await upsertFieldPermissions({
-      expectToFail: true,
-      input: {
-        roleId,
-        fieldPermissions: [
-          {
-            objectMetadataId: companyObjectMetadataId,
-            fieldMetadataId: employeesFieldMetadataId,
-            canReadFieldValue: null,
-            canUpdateFieldValue: null,
-            restrictFieldValueToOwner: true,
-            restrictFieldValueToOwnerAndSupporter: true,
-          },
-        ],
-      },
-    });
-
-    expect(errors).toBeDefined();
-    expect(errors?.[0].message).toContain(
-      'restricted to the record owner and to the record owner and supporters at the same time',
-    );
   });
 
   it('exposes the owner field candidates and the stored choice', async () => {
@@ -658,7 +433,7 @@ describe('owner-restricted field visibility', () => {
 
     expect(notUsableResponse.body.errors).toBeDefined();
     expect(notUsableResponse.body.errors[0].message).toContain(
-      'relation to a single workspace member',
+      'record owner junction relation',
     );
 
     const storedResponse = await makeMetadataApiRequest({
@@ -723,7 +498,6 @@ describe('owner-restricted field visibility', () => {
 
     await setFieldRestrictions({
       restrictFieldValueToOwner: null,
-      restrictFieldValueToOwnerAndSupporter: null,
     });
 
     expect(await findCompanyAsJony(companyId)).toMatchObject({
@@ -733,7 +507,6 @@ describe('owner-restricted field visibility', () => {
 
     await setFieldRestrictions({
       restrictFieldValueToOwner: true,
-      restrictFieldValueToOwnerAndSupporter: true,
     });
   });
 });

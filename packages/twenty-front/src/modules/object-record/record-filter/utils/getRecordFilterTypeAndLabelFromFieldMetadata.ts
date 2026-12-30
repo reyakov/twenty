@@ -44,15 +44,21 @@ export const getRecordFilterTypeAndLabelFromFieldMetadata = ({
   const type = getFilterTypeFromFieldType(
     (relationTargetFieldMetadataItem ?? sourceFieldMetadataItem).type,
   );
+  const isOwnerJunctionTraversal =
+    isDefined(relationTargetFieldMetadataItem) &&
+    sourceFieldMetadataItem.settings?.junctionTargetFieldId ===
+      relationTargetFieldMetadataItem.id;
 
   const label = isSystemSearchVectorField(sourceFieldMetadataItem.name)
     ? t`Search`
-    : isDefined(relationTargetFieldMetadataItem)
-      ? getRelationTargetFieldLabel({
-          sourceFieldMetadataItem,
-          relationTargetFieldMetadataItem,
-        })
-      : sourceFieldMetadataItem.label;
+    : isOwnerJunctionTraversal
+      ? sourceFieldMetadataItem.label
+      : isDefined(relationTargetFieldMetadataItem)
+        ? getRelationTargetFieldLabel({
+            sourceFieldMetadataItem,
+            relationTargetFieldMetadataItem,
+          })
+        : sourceFieldMetadataItem.label;
 
   return { type, label };
 };

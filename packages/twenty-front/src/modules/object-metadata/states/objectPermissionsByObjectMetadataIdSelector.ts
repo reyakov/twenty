@@ -25,8 +25,6 @@ export const objectPermissionsByObjectMetadataIdSelector =
             uneditableFields: objectRecordsPermissions.uneditableFields,
             ownerRestrictedFields:
               objectRecordsPermissions.ownerRestrictedFields ?? [],
-            ownerAndSupporterRestrictedFields:
-              objectRecordsPermissions.ownerAndSupporterRestrictedFields ?? [],
             rowLevelRecordsPermissions:
               objectRecordsPermissions.rowLevelRecordsPermissions,
             canReadSomeRecords: objectRecordsPermissions.canReadSomeRecords,

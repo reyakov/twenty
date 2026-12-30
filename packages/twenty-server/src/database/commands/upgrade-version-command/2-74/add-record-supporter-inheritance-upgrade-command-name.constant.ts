@@ -1,2 +1,0 @@
-export const ADD_RECORD_SUPPORTER_INHERITANCE_UPGRADE_COMMAND_NAME =
-  '2.74.0_AddRecordSupporterInheritanceFastInstanceCommand_1798099069701';

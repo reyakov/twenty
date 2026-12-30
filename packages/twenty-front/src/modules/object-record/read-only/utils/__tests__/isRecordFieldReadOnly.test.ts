@@ -20,7 +20,6 @@ const buildObjectPermissions = (
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
   ...overrides,
 });
 
@@ -194,7 +193,6 @@ describe('isRecordFieldReadOnly', () => {
           }),
         },
         isOwner: true,
-        isOwnerOrSupporter: true,
       }),
     ).toBe(false);
   });
@@ -209,52 +207,6 @@ describe('isRecordFieldReadOnly', () => {
           }),
         },
         isOwner: false,
-        isOwnerOrSupporter: false,
-      }),
-    ).toBe(true);
-  });
-
-  it('should keep an own restricted field read-only for a supporter', () => {
-    expect(
-      isRecordFieldReadOnly({
-        ...baseParams,
-        objectPermissionsByObjectMetadataId: {
-          [OBJECT_METADATA_ID]: buildObjectPermissions({
-            ownerRestrictedFields: [FIELD_METADATA_ID],
-          }),
-        },
-        isOwner: false,
-        isOwnerOrSupporter: true,
-      }),
-    ).toBe(true);
-  });
-
-  it('should return false for a supporter of a field restricted to its owner and supporters', () => {
-    expect(
-      isRecordFieldReadOnly({
-        ...baseParams,
-        objectPermissionsByObjectMetadataId: {
-          [OBJECT_METADATA_ID]: buildObjectPermissions({
-            ownerAndSupporterRestrictedFields: [FIELD_METADATA_ID],
-          }),
-        },
-        isOwner: false,
-        isOwnerOrSupporter: true,
-      }),
-    ).toBe(false);
-  });
-
-  it('should return true for a field restricted to its owner and supporters on a record of another member', () => {
-    expect(
-      isRecordFieldReadOnly({
-        ...baseParams,
-        objectPermissionsByObjectMetadataId: {
-          [OBJECT_METADATA_ID]: buildObjectPermissions({
-            ownerAndSupporterRestrictedFields: [FIELD_METADATA_ID],
-          }),
-        },
-        isOwner: false,
-        isOwnerOrSupporter: false,
       }),
     ).toBe(true);
   });
@@ -264,7 +216,6 @@ describe('isRecordFieldReadOnly', () => {
       isRecordFieldReadOnly({
         ...baseParams,
         isOwner: false,
-        isOwnerOrSupporter: false,
       }),
     ).toBe(false);
   });

@@ -30,7 +30,6 @@ export const TASK_DATA_SEED_COLUMNS: (keyof TaskDataSeed)[] = [
   'bodyV2Markdown',
   'status',
   'dueAt',
-  'assigneeId',
   'createdBySource',
   'createdByWorkspaceMemberId',
   'createdByName',

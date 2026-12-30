@@ -62,7 +62,6 @@ export type FieldRestrictionsManifest = {
   unreadableFields?: string[];
   uneditableFields?: string[];
   ownerRestrictedFields?: string[];
-  ownerAndSupporterRestrictedFields?: string[];
   fieldPermissionIdentifiers?: {
     fieldUniversalIdentifier: string;
     universalIdentifier: string;

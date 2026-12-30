@@ -23,9 +23,6 @@ export class FieldPermissionDTO {
   restrictFieldValueToOwner?: boolean | null;
 
   @Field(() => Boolean, { nullable: true })
-  restrictFieldValueToOwnerAndSupporter?: boolean | null;
-
-  @Field(() => Boolean, { nullable: true })
   canReadFieldValue?: boolean | null;
 
   @Field(() => Boolean, { nullable: true })

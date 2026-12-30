@@ -54,7 +54,6 @@ describe('fromUserWorkspacePermissionsToUserWorkspacePermissionsDto', () => {
         unreadableFields: ['hidden-field-id'],
         uneditableFields: ['hidden-field-id', 'locked-field-id'],
         ownerRestrictedFields: [],
-        ownerAndSupporterRestrictedFields: [],
       }),
     ).toMatchObject({
       unreadableFields: ['hidden-field-id'],

@@ -2,8 +2,8 @@ import { PermissionFlagType } from 'twenty-shared/constants';
 
 import { type AccessPolicy } from 'src/engine/guards/types/access-policy.type';
 
-// A supporter is always a signed-in member, so keys and applications get no access
-export const RECORD_SUPPORTER_ACCESS_POLICY: AccessPolicy = {
+// The stored owner field choices are read by every signed-in member, so keys and applications get no access
+export const RECORD_OWNER_FIELD_CHOICES_ACCESS_POLICY: AccessPolicy = {
   authPrincipals: {
     userSession: {
       standard: true,

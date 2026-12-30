@@ -27,16 +27,12 @@ const buildAllRecordsPermissions = ({
   unreadableFields = [],
   uneditableFields = [],
   ownerRestrictedFields = [],
-  ownerAndSupporterRestrictedFields = [],
   ...grants
 }: AllRecordsGrants &
   Partial<
     Pick<
       ObjectRecordsPermissions,
-      | 'unreadableFields'
-      | 'uneditableFields'
-      | 'ownerRestrictedFields'
-      | 'ownerAndSupporterRestrictedFields'
+      'unreadableFields' | 'uneditableFields' | 'ownerRestrictedFields'
     >
   >): ObjectRecordsPermissions => ({
   canCreateAllRecords: grants.canUpdate,
@@ -47,7 +43,6 @@ const buildAllRecordsPermissions = ({
   unreadableFields,
   uneditableFields,
   ownerRestrictedFields,
-  ownerAndSupporterRestrictedFields,
 });
 
 const buildRoleRecordsPermissions = (
@@ -547,5 +542,4 @@ describe('computePermissionIntersection', () => {
       expect(computePermissionIntersection([permissions])).toBe(permissions);
     });
   });
-
 });

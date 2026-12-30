@@ -135,7 +135,7 @@ describe('getRowLevelPermissionRuleLabel', () => {
         predicates: [
           buildPredicate({
             fieldMetadataId: 'workspace-member-field',
-            relationFieldMetadataId: 'supporters-field',
+            relationFieldMetadataId: 'account-owner-field',
             value: null,
             workspaceMemberFieldMetadataId: 'member-id-field',
           }),
@@ -144,8 +144,8 @@ describe('getRowLevelPermissionRuleLabel', () => {
           fields: [
             ...OBJECT_METADATA_ITEM.fields,
             {
-              id: 'supporters-field',
-              label: 'Supporters',
+              id: 'account-owner-field',
+              label: 'Account Owner',
               type: FieldMetadataType.RELATION,
             },
           ],
@@ -167,7 +167,7 @@ describe('getRowLevelPermissionRuleLabel', () => {
           ].map((field): [string, typeof field] => [field.id, field]),
         ),
       }),
-    ).toBe('Supporters → Workspace member is me');
+    ).toBe('Account Owner → Workspace member is me');
   });
 
   it('should name the member relation a dynamic value is reached through', () => {

@@ -76,7 +76,6 @@ const buildObjectPermissions = (
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 });
 
 const isReadable = ({

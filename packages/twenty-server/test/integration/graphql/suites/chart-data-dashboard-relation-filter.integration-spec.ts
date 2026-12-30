@@ -1,5 +1,6 @@
 import gql from 'graphql-tag';
 import { createManyOperationFactory } from 'test/integration/graphql/utils/create-many-operation-factory.util';
+import { createRecordOwner } from 'test/integration/graphql/utils/create-record-owner.util';
 import { deleteManyOperationFactory } from 'test/integration/graphql/utils/delete-many-operation-factory.util';
 import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
 import { setupPageLayoutFilterBindingTestFixture } from 'test/integration/metadata/suites/page-layout/utils/setup-page-layout-filter-binding-test-fixture.util';
@@ -31,7 +32,6 @@ describe('Dashboard relation filters on chart data', () => {
           {
             id: companyId,
             name: `${chartFilterValue} company`,
-            accountOwnerId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
             workPolicy: ['REMOTE_WORK'],
           },
         ],
@@ -50,21 +50,35 @@ describe('Dashboard relation filters on chart data', () => {
           {
             id: recordIds[0],
             name: ownedByMe,
-            ownerId: WORKSPACE_MEMBER_DATA_SEED_IDS.JANE,
             companyId,
           },
           {
             id: recordIds[1],
             name: ownedByJony,
-            ownerId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
           },
-          { id: recordIds[2], name: withoutOwner, ownerId: null },
+          { id: recordIds[2], name: withoutOwner },
         ],
         upsert: true,
       }),
     );
 
     expect(response.body.errors).toBeUndefined();
+
+    await createRecordOwner({
+      objectMetadataSingularName: 'company',
+      recordId: companyId,
+      workspaceMemberId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
+    });
+    await createRecordOwner({
+      objectMetadataSingularName: 'opportunity',
+      recordId: recordIds[0],
+      workspaceMemberId: WORKSPACE_MEMBER_DATA_SEED_IDS.JANE,
+    });
+    await createRecordOwner({
+      objectMetadataSingularName: 'opportunity',
+      recordId: recordIds[1],
+      workspaceMemberId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
+    });
   });
 
   afterAll(async () => {
@@ -95,6 +109,8 @@ describe('Dashboard relation filters on chart data', () => {
       ),
     getBinding = () => ({
       fieldMetadataId: fixture.opportunity.findFieldId('owner'),
+      relationTargetFieldMetadataId:
+        fixture.recordOwnerWorkspaceMemberFieldMetadataId,
     }),
   }: {
     operand: ViewFilterOperand;

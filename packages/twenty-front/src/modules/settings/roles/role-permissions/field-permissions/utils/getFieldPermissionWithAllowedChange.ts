@@ -22,9 +22,6 @@ export const getFieldPermissionWithAllowedChange = ({
       restrictFieldValueToOwner: isAllowed
         ? fieldPermission.restrictFieldValueToOwner
         : null,
-      restrictFieldValueToOwnerAndSupporter: isAllowed
-        ? fieldPermission.restrictFieldValueToOwnerAndSupporter
-        : null,
     };
   }
 
@@ -34,17 +31,15 @@ export const getFieldPermissionWithAllowedChange = ({
   };
 };
 
-export type FieldRestriction = 'owner' | 'ownerAndSupporter';
+export type FieldRestriction = 'owner';
 
 export const FIELD_RESTRICTION_FLAG: Record<
   FieldRestriction,
-  'restrictFieldValueToOwner' | 'restrictFieldValueToOwnerAndSupporter'
+  'restrictFieldValueToOwner'
 > = {
   owner: 'restrictFieldValueToOwner',
-  ownerAndSupporter: 'restrictFieldValueToOwnerAndSupporter',
 };
 
-// A field is held by one option at a time: picking it here releases it from the other one
 export const getFieldPermissionWithRestriction = ({
   fieldPermission,
   restriction,
@@ -55,15 +50,10 @@ export const getFieldPermissionWithRestriction = ({
   isRestricted: boolean;
 }): FieldPermission => {
   const flag = FIELD_RESTRICTION_FLAG[restriction];
-  const otherFlag =
-    restriction === 'owner'
-      ? FIELD_RESTRICTION_FLAG.ownerAndSupporter
-      : FIELD_RESTRICTION_FLAG.owner;
 
   return {
     ...fieldPermission,
     [flag]: isRestricted ? true : null,
-    ...(isRestricted ? { [otherFlag]: null } : {}),
   };
 };
 
@@ -78,7 +68,6 @@ export const getFieldPermissionWithRestrictionChoice = ({
     return {
       ...fieldPermission,
       restrictFieldValueToOwner: null,
-      restrictFieldValueToOwnerAndSupporter: null,
     };
   }
 

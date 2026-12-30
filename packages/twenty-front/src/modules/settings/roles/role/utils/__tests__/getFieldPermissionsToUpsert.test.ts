@@ -12,7 +12,6 @@ const buildFieldPermission = (
   canReadFieldValue: false,
   canUpdateFieldValue: null,
   restrictFieldValueToOwner: null,
-  restrictFieldValueToOwnerAndSupporter: null,
   rowLevelPermissionPredicateGroupId: null,
   ...overrides,
 });
@@ -100,36 +99,6 @@ describe('getFieldPermissionsToUpsert', () => {
         ],
       }),
     ).toHaveLength(0);
-  });
-
-  it('should send a field whose restriction just moved to the owner and supporters', () => {
-    expect(
-      getFieldPermissionsToUpsert({
-        dirtyFieldPermissions: [
-          buildFieldPermission({
-            restrictFieldValueToOwner: null,
-            restrictFieldValueToOwnerAndSupporter: true,
-          }),
-        ],
-        persistedFieldPermissions: [
-          buildFieldPermission({
-            restrictFieldValueToOwner: true,
-            restrictFieldValueToOwnerAndSupporter: null,
-          }),
-        ],
-      }),
-    ).toHaveLength(1);
-  });
-
-  it('should send a new field permission that restricts a field to supporters', () => {
-    expect(
-      getFieldPermissionsToUpsert({
-        dirtyFieldPermissions: [
-          buildFieldPermission({ restrictFieldValueToOwnerAndSupporter: true }),
-        ],
-        persistedFieldPermissions: [],
-      }),
-    ).toHaveLength(1);
   });
 
   it('should not send a new field permission that restricts nothing', () => {

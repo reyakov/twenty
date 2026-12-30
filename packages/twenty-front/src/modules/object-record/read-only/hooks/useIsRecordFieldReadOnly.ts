@@ -44,7 +44,7 @@ export const useIsRecordFieldReadOnly = ({
     objectMetadataId,
   });
 
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -60,6 +60,5 @@ export const useIsRecordFieldReadOnly = ({
     fieldDefinition,
     objectPermissionsByObjectMetadataId,
     isOwner,
-    isOwnerOrSupporter,
   });
 };

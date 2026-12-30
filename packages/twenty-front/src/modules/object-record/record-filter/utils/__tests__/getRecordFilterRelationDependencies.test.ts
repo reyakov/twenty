@@ -24,13 +24,13 @@ describe('getRecordFilterRelationDependencies', () => {
         or: [
           {
             people: {
-              city: { eq: 'Paris' },
+              jobTitle: { eq: 'Paris' },
               updatedAt: { ltField: 'company.updatedAt' },
             },
           },
           {
             people: {
-              city: { eq: 'Lyon' },
+              jobTitle: { eq: 'Lyon' },
               createdAt: { gteField: 'deletedAt' },
             },
           },
@@ -42,12 +42,12 @@ describe('getRecordFilterRelationDependencies', () => {
         {
           objectNameSingular: 'person',
           filter: {
-            or: [{ city: { eq: 'Paris' } }, { city: { eq: 'Lyon' } }],
+            or: [{ jobTitle: { eq: 'Paris' } }, { jobTitle: { eq: 'Lyon' } }],
           },
           fields: new Set([
             'company',
             'companyId',
-            'city',
+            'jobTitle',
             'updatedAt',
             'createdAt',
             'deletedAt',
@@ -63,7 +63,7 @@ describe('getRecordFilterRelationDependencies', () => {
     expect(
       getCompanyDependencies({
         or: [
-          { people: { city: { eq: 'Paris' } } },
+          { people: { jobTitle: { eq: 'Paris' } } },
           { people: { updatedAt: { ltField: 'company.updatedAt' } } },
         ],
       }).subscriptions,

@@ -18,7 +18,6 @@ type FieldRestriction = {
   canReadFieldValue: boolean | null;
   canUpdateFieldValue: boolean | null;
   restrictFieldValueToOwner: boolean | null;
-  restrictFieldValueToOwnerAndSupporter: boolean | null;
   universalIdentifier: string;
   applicationUniversalIdentifier: string;
   roleUniversalIdentifier: string;
@@ -45,16 +44,6 @@ const buildFieldLists = ({
         rowLevelPermissionRuleUniversalIdentifier,
       }) =>
         restrictFieldValueToOwner === true &&
-        rowLevelPermissionRuleUniversalIdentifier === null,
-    )
-    .map(({ fieldUniversalIdentifier }) => fieldUniversalIdentifier);
-  const ownerAndSupporterRestrictedFields = fieldRestrictions
-    .filter(
-      ({
-        restrictFieldValueToOwnerAndSupporter,
-        rowLevelPermissionRuleUniversalIdentifier,
-      }) =>
-        restrictFieldValueToOwnerAndSupporter === true &&
         rowLevelPermissionRuleUniversalIdentifier === null,
     )
     .map(({ fieldUniversalIdentifier }) => fieldUniversalIdentifier);
@@ -85,9 +74,6 @@ const buildFieldLists = ({
     ...(isNonEmptyArray(uneditableFields) ? { uneditableFields } : {}),
     ...(isNonEmptyArray(ownerRestrictedFields)
       ? { ownerRestrictedFields }
-      : {}),
-    ...(isNonEmptyArray(ownerAndSupporterRestrictedFields)
-      ? { ownerAndSupporterRestrictedFields }
       : {}),
     ...(isNonEmptyArray(fieldPermissionIdentifiers)
       ? { fieldPermissionIdentifiers }

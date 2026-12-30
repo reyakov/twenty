@@ -32,7 +32,6 @@ const noAccess: ObjectRecordsPermissions = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 const buildRoleRecordsPermissions = (
@@ -117,8 +116,7 @@ const workspaceMember: FlatWorkspaceMember = {
   timeFormat: 'SYSTEM',
   searchVector: '',
   numberFormat: 'SYSTEM',
-  assignedTasks: [],
-  accountOwnerForCompanies: [],
+  ownedRecords: [],
   authoredAttachments: [],
   messageParticipants: [],
   blocklist: [],
@@ -131,8 +129,6 @@ const workspaceMember: FlatWorkspaceMember = {
   inboxThreadParticipants: [],
   inboxMessageReactions: [],
   assignedInboxThreads: [],
-  ownedOpportunities: [],
-  supportedRecords: [],
 };
 
 describe('buildWorkspaceAccessGroups', () => {

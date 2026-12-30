@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   type ObjectRecord,
   type ObjectRecordsOperationType,
@@ -38,6 +39,8 @@ import { type RecordPermissionTransactionScope } from 'src/engine/permissions/ty
 import { NO_RECORD_READ_RESTRICTIONS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
 import { getColumnNameToFieldMetadataIdMap } from 'src/engine/metadata-modules/flat-field-metadata/utils/get-column-name-to-field-metadata-id.util';
+import { computeMorphOrRelationFieldJoinColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-morph-or-relation-field-join-column-name.util';
+import { getFlatFieldsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/utils/get-flat-fields-for-flat-object-metadata.util';
 import { formatData } from 'src/engine/twenty-orm/utils/format-data.util';
 import { formatResult } from 'src/engine/twenty-orm/utils/format-result.util';
 import { formatTwentyOrmEventToDatabaseBatchEvent } from 'src/engine/twenty-orm/utils/format-twenty-orm-event-to-database-batch-event.util';
@@ -2418,6 +2421,89 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         transactionScope: this.buildRecordPermissionTransactionScope(),
       }),
     });
+
+    await this.recomputeRecordOwnerSourceRecordsAccessGroups(args);
+  }
+
+  private async recomputeRecordOwnerSourceRecordsAccessGroups({
+    writtenRecordIds,
+    recordsBefore,
+  }: {
+    writtenRecordIds: string[];
+    recordsBefore: ObjectRecord[];
+  }): Promise<void> {
+    if (
+      this.options.flatObjectMetadata.universalIdentifier !==
+      STANDARD_OBJECTS.recordOwner.universalIdentifier
+    ) {
+      return;
+    }
+
+    const { recordAccessGroupWrite, workspaceId, flatFieldMetadataMaps } =
+      this.options.internalContext;
+    const morphTargetFields = getFlatFieldsFromFlatObjectMetadata(
+      this.options.flatObjectMetadata,
+      flatFieldMetadataMaps,
+    ).filter(
+      (fieldMetadata) =>
+        fieldMetadata.morphId ===
+          STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId &&
+        isDefined(fieldMetadata.relationTargetObjectMetadataId),
+    );
+
+    if (!isNonEmptyArray(morphTargetFields)) {
+      return;
+    }
+
+    const writtenRows =
+      writtenRecordIds.length > 0
+        ? await this.buildIdsEventSnapshotQueryBuilder(
+            writtenRecordIds,
+          ).getMany<Record<string, unknown>>({ noFormatting: true })
+        : [];
+    const sourceRecordIdsByObjectMetadataId = new Map<string, Set<string>>();
+
+    for (const row of [...recordsBefore, ...writtenRows]) {
+      for (const fieldMetadata of morphTargetFields) {
+        const recordId =
+          row[
+            computeMorphOrRelationFieldJoinColumnName({
+              name: fieldMetadata.name,
+            })
+          ];
+        const objectMetadataId = fieldMetadata.relationTargetObjectMetadataId;
+
+        if (
+          !isNonEmptyString(recordId) ||
+          !isNonEmptyString(objectMetadataId)
+        ) {
+          continue;
+        }
+        const sourceRecordIds =
+          sourceRecordIdsByObjectMetadataId.get(objectMetadataId) ??
+          new Set<string>();
+
+        sourceRecordIds.add(recordId);
+        sourceRecordIdsByObjectMetadataId.set(
+          objectMetadataId,
+          sourceRecordIds,
+        );
+      }
+    }
+
+    const transactionScope = this.buildRecordPermissionTransactionScope();
+
+    for (const [
+      objectMetadataId,
+      sourceRecordIds,
+    ] of sourceRecordIdsByObjectMetadataId) {
+      await recordAccessGroupWrite.recomputeRecords({
+        workspaceId,
+        objectMetadataId,
+        recordIds: [...sourceRecordIds],
+        transactionScope,
+      });
+    }
   }
 
   private buildRecordAccessGroupWriteTarget() {

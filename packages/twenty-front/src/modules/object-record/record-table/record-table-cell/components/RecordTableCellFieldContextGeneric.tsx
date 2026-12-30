@@ -47,7 +47,7 @@ export const RecordTableCellFieldContextGeneric = ({
   const { objectPermissionsByObjectMetadataId } =
     useRecordIndexContextOrThrow();
 
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -150,8 +150,6 @@ export const RecordTableCellFieldContextGeneric = ({
             fieldDefinition,
             objectPermissionsByObjectMetadataId,
             isOwner,
-
-            isOwnerOrSupporter,
           }),
         isForbidden: !hasObjectReadPermissions || isFieldRestricted,
         fieldValueKey,

@@ -372,29 +372,31 @@ export const buildNoteStandardFlatFieldMetadatas = ({
     twentyStandardApplicationId,
     now,
   }),
-  supporters: createStandardRelationFieldFlatMetadata({
+  accountOwner: createStandardRelationFieldFlatMetadata({
     objectName,
     workspaceId,
     context: {
       type: FieldMetadataType.RELATION,
       morphId: null,
-      fieldName: 'supporters',
+      fieldName: 'accountOwner',
       label: i18nLabel(
-        msg({ message: `Supporters`, context: 'fieldMetadata.label' }),
+        msg({ message: `Account Owner`, context: 'fieldMetadata.label' }),
       ),
       description: i18nLabel(
         msg({
-          message: `Members who support this record`,
+          message: `Workspace members responsible for this record`,
           context: 'fieldMetadata.description',
         }),
       ),
-      icon: 'IconUsers',
+      icon: 'IconUserCircle',
       isNullable: true,
-      targetObjectName: 'supporter',
+      targetObjectName: 'recordOwner',
       targetFieldName: 'targetNote',
       settings: {
         relationType: RelationType.ONE_TO_MANY,
       },
+      junctionTargetFieldUniversalIdentifier:
+        STANDARD_OBJECTS.recordOwner.fields.workspaceMember.universalIdentifier,
     },
     standardObjectMetadataRelatedEntityIds,
     dependencyFlatEntityMaps,

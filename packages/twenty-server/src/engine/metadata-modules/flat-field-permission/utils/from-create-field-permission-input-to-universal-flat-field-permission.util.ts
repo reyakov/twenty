@@ -82,8 +82,6 @@ export const fromCreateFieldPermissionInputToUniversalFlatFieldPermission = ({
     canUpdateFieldValue: fieldPermissionInput.canUpdateFieldValue ?? undefined,
     restrictFieldValueToOwner:
       fieldPermissionInput.restrictFieldValueToOwner ?? undefined,
-    restrictFieldValueToOwnerAndSupporter:
-      fieldPermissionInput.restrictFieldValueToOwnerAndSupporter ?? undefined,
     createdAt: now,
     updatedAt: now,
   };

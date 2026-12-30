@@ -10,5 +10,4 @@ export const getDefaultObjectPermissions = (): ObjectRecordsPermissions => ({
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 });

@@ -117,8 +117,6 @@ export const useSaveDraftRoleToDB = ({
               fieldPermission.rowLevelPermissionPredicateGroupId,
             restrictFieldValueToOwner:
               fieldPermission.restrictFieldValueToOwner,
-            restrictFieldValueToOwnerAndSupporter:
-              fieldPermission.restrictFieldValueToOwnerAndSupporter,
             canReadFieldValue: fieldPermission.canReadFieldValue,
             canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
           })),

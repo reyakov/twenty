@@ -962,16 +962,6 @@ export const STANDARD_OBJECT_FIELDS = {
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
       }),
     },
-    supporters: {
-      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
-        objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.company,
-        relationTargetObjectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
-      }),
-    },
   },
   dashboard: {
     ...buildStandardObjectSystemFields(
@@ -1301,14 +1291,8 @@ export const STANDARD_OBJECT_FIELDS = {
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
       }),
     },
-    supporters: {
-      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
-        objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.note,
-        relationTargetObjectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
-      }),
+    accountOwner: {
+      universalIdentifier: '27e7f546-7c65-475d-bdfd-9cd0fa1d7b87',
     },
   },
   noteTarget: {
@@ -1443,16 +1427,6 @@ export const STANDARD_OBJECT_FIELDS = {
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
       }),
     },
-    supporters: {
-      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
-        objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity,
-        relationTargetObjectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
-      }),
-    },
   },
   person: {
     ...buildStandardObjectSystemFields(
@@ -1556,14 +1530,8 @@ export const STANDARD_OBJECT_FIELDS = {
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
       }),
     },
-    supporters: {
-      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
-        objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person,
-        relationTargetObjectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
-      }),
+    accountOwner: {
+      universalIdentifier: '84b437b9-cb9d-42f5-8701-2a9f6bbfb156',
     },
     listMemberships: {
       universalIdentifier: '8b8d1be0-4c94-4413-a2c9-c7ede205a81d',
@@ -1615,27 +1583,28 @@ export const STANDARD_OBJECT_FIELDS = {
       universalIdentifier: '534a2244-9feb-4d21-afd9-c9a20052b300',
     },
   },
-  supporter: {
+  recordOwner: {
     ...buildStandardObjectSystemFields(
-      STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+      STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
     ),
+    position: { universalIdentifier: 'c6f3b1d8-3c57-4c7c-9e2d-0f4a6d9b2e18' },
     workspaceMember: {
       universalIdentifier: getSystemRelationFieldUniversalIdentifier({
         applicationUniversalIdentifier:
           TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
         objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember,
       }),
     },
-    target: { universalIdentifier: '9a941b2e-0b55-4e2b-afcf-944e4a8a4248' },
+    target: { universalIdentifier: 'b2c4647d-5a36-43ae-ac42-435cb1fa0ae9' },
     targetCompany: {
       universalIdentifier: getSystemRelationFieldUniversalIdentifier({
         applicationUniversalIdentifier:
           TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
         objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.company,
       }),
@@ -1645,7 +1614,7 @@ export const STANDARD_OBJECT_FIELDS = {
         applicationUniversalIdentifier:
           TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
         objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person,
       }),
@@ -1655,7 +1624,7 @@ export const STANDARD_OBJECT_FIELDS = {
         applicationUniversalIdentifier:
           TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
         objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity,
       }),
@@ -1665,7 +1634,7 @@ export const STANDARD_OBJECT_FIELDS = {
         applicationUniversalIdentifier:
           TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
         objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.note,
       }),
@@ -1675,7 +1644,7 @@ export const STANDARD_OBJECT_FIELDS = {
         applicationUniversalIdentifier:
           TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
         objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task,
       }),
@@ -1723,15 +1692,6 @@ export const STANDARD_OBJECT_FIELDS = {
         objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task,
         relationTargetObjectUniversalIdentifier:
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
-      }),
-    },
-    supporters: {
-      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
-        objectUniversalIdentifier: STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task,
-        relationTargetObjectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
       }),
     },
   },
@@ -1835,14 +1795,15 @@ export const STANDARD_OBJECT_FIELDS = {
     userId: {
       universalIdentifier: '20202020-75a9-4dfc-bf25-2e4b43e89820',
     },
-    assignedTasks: {
-      universalIdentifier: '20202020-61dc-4a1c-99e8-38ebf8d2bbeb',
-    },
-    ownedOpportunities: {
-      universalIdentifier: '20202020-9e4d-4b3a-8c1f-6d7e8f9a0b1c',
-    },
-    accountOwnerForCompanies: {
-      universalIdentifier: '20202020-dc29-4bd4-a3c1-29eafa324bee',
+    ownedRecords: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+      }),
     },
     messageParticipants: {
       universalIdentifier: '20202020-8f99-48bc-a5eb-edd33dd54188',
@@ -1864,16 +1825,6 @@ export const STANDARD_OBJECT_FIELDS = {
     },
     timelineActivities: {
       universalIdentifier: '20202020-e15b-47b8-94fe-8200e3c66615',
-    },
-    supportedRecords: {
-      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
-        objectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember,
-        relationTargetObjectUniversalIdentifier:
-          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.supporter,
-      }),
     },
     inboxMessages: {
       universalIdentifier: '211b2717-450a-4f5f-808f-39695c819319',

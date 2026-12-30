@@ -102,7 +102,6 @@ const fullAccess: ObjectRecordsPermissions = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
 };
 
 const accessThroughRlsRule: ObjectRecordsPermissions = {
@@ -294,5 +293,4 @@ describe('findAccessibleRecordIds', () => {
       recordIds: ['active-private', 'archived-shared'],
     });
   });
-
 });

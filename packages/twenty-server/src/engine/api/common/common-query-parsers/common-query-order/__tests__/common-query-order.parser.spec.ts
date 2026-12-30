@@ -227,7 +227,6 @@ describe('CommonQueryOrderFieldParser', () => {
           unreadableObjectMetadataIds: new Set(),
           unreadableFieldMetadataIds: new Set(['stage-id']),
           ownerRestrictedFieldMetadataIds: new Set(),
-          ownerAndSupporterRestrictedFieldMetadataIds: new Set(),
         },
       }),
     ).toThrow('does not have permission');

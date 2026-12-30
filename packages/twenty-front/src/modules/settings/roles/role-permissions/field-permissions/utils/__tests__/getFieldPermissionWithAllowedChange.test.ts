@@ -15,7 +15,6 @@ const buildFieldPermission = (
   canReadFieldValue: null,
   canUpdateFieldValue: null,
   restrictFieldValueToOwner: null,
-  restrictFieldValueToOwnerAndSupporter: null,
   ...overrides,
 });
 
@@ -29,7 +28,6 @@ describe('getFieldPermissionWithRestriction', () => {
       }),
     ).toMatchObject({
       restrictFieldValueToOwner: true,
-      restrictFieldValueToOwnerAndSupporter: null,
     });
   });
 
@@ -44,96 +42,36 @@ describe('getFieldPermissionWithRestriction', () => {
       }).restrictFieldValueToOwner,
     ).toBeNull();
   });
-
-  it('should restrict the field to its owner and supporters when selected', () => {
-    expect(
-      getFieldPermissionWithRestriction({
-        fieldPermission: buildFieldPermission(),
-        restriction: 'ownerAndSupporter',
-        isRestricted: true,
-      }).restrictFieldValueToOwnerAndSupporter,
-    ).toBe(true);
-  });
-
-  it('should clear the owner and supporter restriction when unselected', () => {
-    expect(
-      getFieldPermissionWithRestriction({
-        fieldPermission: buildFieldPermission({
-          restrictFieldValueToOwnerAndSupporter: true,
-        }),
-        restriction: 'ownerAndSupporter',
-        isRestricted: false,
-      }),
-    ).toMatchObject({
-      restrictFieldValueToOwner: null,
-      restrictFieldValueToOwnerAndSupporter: null,
-    });
-  });
-
-  it('should release the other option when the field changes option', () => {
-    expect(
-      getFieldPermissionWithRestriction({
-        fieldPermission: buildFieldPermission({
-          restrictFieldValueToOwner: true,
-        }),
-        restriction: 'ownerAndSupporter',
-        isRestricted: true,
-      }),
-    ).toMatchObject({
-      restrictFieldValueToOwner: null,
-      restrictFieldValueToOwnerAndSupporter: true,
-    });
-  });
-
-  it('should not bring back the other option when the field is only released', () => {
-    expect(
-      getFieldPermissionWithRestriction({
-        fieldPermission: buildFieldPermission({
-          restrictFieldValueToOwnerAndSupporter: null,
-        }),
-        restriction: 'ownerAndSupporter',
-        isRestricted: false,
-      }).restrictFieldValueToOwner,
-    ).toBeNull();
-  });
 });
 
 describe('getFieldPermissionWithRestrictionChoice', () => {
-  it('should restrict to the owner and release the supporter option', () => {
-    expect(
-      getFieldPermissionWithRestrictionChoice({
-        fieldPermission: buildFieldPermission({
-          restrictFieldValueToOwnerAndSupporter: true,
-        }),
-        restriction: 'owner',
-      }),
-    ).toMatchObject({
-      restrictFieldValueToOwner: true,
-      restrictFieldValueToOwnerAndSupporter: null,
-    });
-  });
-
-  it('should release both options when set to everyone', () => {
+  it('should release the restriction when choosing everyone', () => {
     expect(
       getFieldPermissionWithRestrictionChoice({
         fieldPermission: buildFieldPermission({
           restrictFieldValueToOwner: true,
         }),
         restriction: null,
-      }),
-    ).toMatchObject({
-      restrictFieldValueToOwner: null,
-      restrictFieldValueToOwnerAndSupporter: null,
-    });
+      }).restrictFieldValueToOwner,
+    ).toBeNull();
+  });
+
+  it('should restrict to the owner when choosing the owner option', () => {
+    expect(
+      getFieldPermissionWithRestrictionChoice({
+        fieldPermission: buildFieldPermission(),
+        restriction: 'owner',
+      }).restrictFieldValueToOwner,
+    ).toBe(true);
   });
 });
 
 describe('getFieldPermissionWithAllowedChange', () => {
-  it('should clear both restrictions when the field stops being readable', () => {
+  it('should release the restriction when read access is removed', () => {
     expect(
       getFieldPermissionWithAllowedChange({
         fieldPermission: buildFieldPermission({
-          restrictFieldValueToOwnerAndSupporter: true,
+          restrictFieldValueToOwner: true,
         }),
         mode: 'read',
         isAllowed: false,
@@ -142,7 +80,6 @@ describe('getFieldPermissionWithAllowedChange', () => {
       canReadFieldValue: false,
       canUpdateFieldValue: false,
       restrictFieldValueToOwner: null,
-      restrictFieldValueToOwnerAndSupporter: null,
     });
   });
 

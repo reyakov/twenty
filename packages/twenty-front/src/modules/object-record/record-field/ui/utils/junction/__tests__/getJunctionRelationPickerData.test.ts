@@ -215,7 +215,6 @@ describe('getJunctionRelationPickerData', () => {
                   unreadableFields: [],
                   uneditableFields: companyTargetUneditableFields,
                   ownerRestrictedFields: [],
-                  ownerAndSupporterRestrictedFields: [],
                 },
               }),
             }

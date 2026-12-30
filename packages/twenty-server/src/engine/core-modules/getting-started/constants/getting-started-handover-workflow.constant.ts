@@ -7,6 +7,8 @@ import { i18nLabel } from 'src/engine/workspace-manager/twenty-standard-applicat
 
 const FIND_ACCOUNT_STEP_UNIVERSAL_IDENTIFIER =
   '19eff5f8-356f-4cf2-a24f-309474f5b54e';
+const FIND_RECORD_OWNER_STEP_UNIVERSAL_IDENTIFIER =
+  '9fb600f9-0db1-47eb-87a7-982125d044d1';
 const FIND_ACCOUNT_OWNER_STEP_UNIVERSAL_IDENTIFIER =
   '9e9e0da4-017b-4ed0-be7d-e7c21239599a';
 const CREATE_KICKOFF_TASK_STEP_UNIVERSAL_IDENTIFIER =
@@ -67,7 +69,7 @@ export const GETTING_STARTED_HANDOVER_WORKFLOW: GettingStartedWorkflow = {
           universalIdentifier: FIND_ACCOUNT_STEP_UNIVERSAL_IDENTIFIER,
           name: 'Find account',
           type: 'FIND_RECORDS',
-          nextStepIds: [FIND_ACCOUNT_OWNER_STEP_UNIVERSAL_IDENTIFIER],
+          nextStepIds: [FIND_RECORD_OWNER_STEP_UNIVERSAL_IDENTIFIER],
           input: {
             objectUniversalIdentifier:
               STANDARD_OBJECTS.company.universalIdentifier,
@@ -80,6 +82,29 @@ export const GETTING_STARTED_HANDOVER_WORKFLOW: GettingStartedWorkflow = {
                     STANDARD_OBJECTS.company.fields.id.universalIdentifier,
                   operand: ViewFilterOperand.IS,
                   value: '["{{trigger.properties.after.companyId}}"]',
+                },
+              ],
+            },
+          },
+        },
+        {
+          universalIdentifier: FIND_RECORD_OWNER_STEP_UNIVERSAL_IDENTIFIER,
+          name: 'Find record owner',
+          type: 'FIND_RECORDS',
+          nextStepIds: [FIND_ACCOUNT_OWNER_STEP_UNIVERSAL_IDENTIFIER],
+          input: {
+            objectUniversalIdentifier:
+              STANDARD_OBJECTS.recordOwner.universalIdentifier,
+            limit: 1,
+            filter: {
+              recordFilters: [
+                {
+                  id: '958a7ac2-2184-4347-bd4f-da8e2a9680d8',
+                  fieldMetadataUniversalIdentifier:
+                    STANDARD_OBJECTS.recordOwner.fields.targetCompany
+                      .universalIdentifier,
+                  operand: ViewFilterOperand.IS,
+                  value: `["{{${FIND_ACCOUNT_STEP_UNIVERSAL_IDENTIFIER}.first.id}}"]`,
                 },
               ],
             },
@@ -102,7 +127,7 @@ export const GETTING_STARTED_HANDOVER_WORKFLOW: GettingStartedWorkflow = {
                     STANDARD_OBJECTS.workspaceMember.fields.id
                       .universalIdentifier,
                   operand: ViewFilterOperand.IS,
-                  value: `["{{${FIND_ACCOUNT_STEP_UNIVERSAL_IDENTIFIER}.first.accountOwnerId}}"]`,
+                  value: `["{{${FIND_RECORD_OWNER_STEP_UNIVERSAL_IDENTIFIER}.first.workspaceMemberId}}"]`,
                 },
               ],
             },
@@ -119,7 +144,6 @@ export const GETTING_STARTED_HANDOVER_WORKFLOW: GettingStartedWorkflow = {
             objectRecord: {
               title: 'Kick off {{trigger.properties.after.name}}',
               status: 'TODO',
-              assigneeId: `{{${FIND_ACCOUNT_OWNER_STEP_UNIVERSAL_IDENTIFIER}.first.id}}`,
             },
           },
         },

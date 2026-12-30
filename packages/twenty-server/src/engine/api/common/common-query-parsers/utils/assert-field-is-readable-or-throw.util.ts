@@ -24,9 +24,6 @@ export const assertFieldIsReadableOrThrow = ({
     ) ||
     recordReadRestrictions?.ownerRestrictedFieldMetadataIds.has(
       flatFieldMetadata.id,
-    ) ||
-    recordReadRestrictions?.ownerAndSupporterRestrictedFieldMetadataIds.has(
-      flatFieldMetadata.id,
     )
   ) {
     throw new PermissionsException(

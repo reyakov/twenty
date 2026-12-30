@@ -31,7 +31,6 @@ describe('commandMenuTargetObjectPermissionsSelector', () => {
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
         {
           objectMetadataId: getMockObjectMetadataItemOrThrow('opportunity').id,
@@ -43,7 +42,6 @@ describe('commandMenuTargetObjectPermissionsSelector', () => {
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
       ],
       isImpersonating: false,

@@ -91,7 +91,6 @@ const build = ({
   const recordReadRestrictions: RecordReadRestrictions = {
     unreadableFieldMetadataIds: new Set(unreadableFieldMetadataIds),
     ownerRestrictedFieldMetadataIds: new Set(),
-    ownerAndSupporterRestrictedFieldMetadataIds: new Set(),
     unreadableObjectMetadataIds: new Set(unreadableObjectMetadataIds),
   };
 
@@ -120,7 +119,6 @@ describe('buildComputedTableSource', () => {
         recordReadRestrictions: {
           unreadableFieldMetadataIds: new Set(),
           ownerRestrictedFieldMetadataIds: new Set(),
-          ownerAndSupporterRestrictedFieldMetadataIds: new Set(),
           unreadableObjectMetadataIds: new Set(),
         },
         permissions: undefined,
@@ -145,7 +143,6 @@ describe('buildComputedTableSource', () => {
         recordReadRestrictions: {
           unreadableFieldMetadataIds: new Set(),
           ownerRestrictedFieldMetadataIds: new Set(),
-          ownerAndSupporterRestrictedFieldMetadataIds: new Set(),
           unreadableObjectMetadataIds: new Set(),
         },
         permissions: undefined,

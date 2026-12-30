@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 
 import { COMPANY_GQL_FIELDS } from 'test/integration/constants/company-gql-fields.constants';
 import { createOneOperationFactory } from 'test/integration/graphql/utils/create-one-operation-factory.util';
+import { createRecordOwner } from 'test/integration/graphql/utils/create-record-owner.util';
 import { destroyOneOperationFactory } from 'test/integration/graphql/utils/destroy-one-operation-factory.util';
 import { findManyOperationFactory } from 'test/integration/graphql/utils/find-many-operation-factory.util';
 import { makeGraphqlApiRequest } from 'test/integration/graphql/utils/make-graphql-api-request.util';
@@ -43,25 +44,33 @@ describe('row-level permission predicates that compile to nothing', () => {
   let rlsRole: AccountOwnerRlsRoleSetup;
 
   beforeAll(async () => {
-    for (const { id, name, accountOwnerId } of [
+    for (const { id, name, workspaceMemberId } of [
       {
         id: OWNED_COMPANY_ID,
         name: OWNED_COMPANY_NAME,
-        accountOwnerId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
+        workspaceMemberId: WORKSPACE_MEMBER_DATA_SEED_IDS.JONY,
       },
       {
         id: FOREIGN_COMPANY_ID,
         name: FOREIGN_COMPANY_NAME,
-        accountOwnerId: WORKSPACE_MEMBER_DATA_SEED_IDS.TIM,
+        workspaceMemberId: WORKSPACE_MEMBER_DATA_SEED_IDS.TIM,
       },
     ]) {
-      await makeGraphqlApiRequest(
+      const response = await makeGraphqlApiRequest(
         createOneOperationFactory({
           objectMetadataSingularName: 'company',
           gqlFields: COMPANY_GQL_FIELDS,
-          data: { id, name, accountOwnerId },
+          data: { id, name },
         }),
       );
+
+      expect(response.body.errors).toBeUndefined();
+
+      await createRecordOwner({
+        objectMetadataSingularName: 'company',
+        recordId: id,
+        workspaceMemberId,
+      });
     }
 
     rlsRole = await setupAccountOwnerRlsRole({

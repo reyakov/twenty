@@ -49,7 +49,6 @@ type RoleDefinitionForRecordsPermissions = Pick<
     | 'canReadFieldValue'
     | 'canUpdateFieldValue'
     | 'restrictFieldValueToOwner'
-    | 'restrictFieldValueToOwnerAndSupporter'
   >[];
   rowLevelPermissionRules: Pick<
     RowLevelPermissionRuleEntity,
@@ -111,12 +110,18 @@ const resolveObjectRecordsAccess = ({
     );
   }
 
-  if (universalIdentifier === STANDARD_OBJECTS.supporter.universalIdentifier) {
+  if (
+    universalIdentifier === STANDARD_OBJECTS.recordOwner.universalIdentifier
+  ) {
+    const canWrite =
+      isPermissionFlagGranted(PermissionFlagType.DATA_MODEL) ||
+      roleDefinition.canUpdateAllObjectRecords;
+
     return {
-      canCreate: false,
+      canCreate: canWrite,
       canRead: true,
-      canUpdate: false,
-      canSoftDelete: false,
+      canUpdate: canWrite,
+      canSoftDelete: canWrite,
       canDestroy: false,
     };
   }
@@ -172,12 +177,10 @@ const buildRestrictedFields = ({
   unreadableFields: string[];
   uneditableFields: string[];
   ownerRestrictedFields: string[];
-  ownerAndSupporterRestrictedFields: string[];
 } => {
   const unreadableFields = new Set<string>();
   const uneditableFields = new Set<string>();
   const ownerRestrictedFields = new Set<string>();
-  const ownerAndSupporterRestrictedFields = new Set<string>();
 
   for (const fieldPermission of fieldPermissions) {
     const isUnreadable =
@@ -196,10 +199,6 @@ const buildRestrictedFields = ({
     const isOwnerRestricted =
       isRestrictionAllowed &&
       fieldPermission.restrictFieldValueToOwner === true;
-    const isOwnerAndSupporterRestricted =
-      isRestrictionAllowed &&
-      !isOwnerRestricted &&
-      fieldPermission.restrictFieldValueToOwnerAndSupporter === true;
 
     for (const restrictedFieldId of resolveMorphRelationPermissionFieldIds(
       fieldPermission.fieldMetadataId,
@@ -215,10 +214,6 @@ const buildRestrictedFields = ({
       if (isOwnerRestricted) {
         ownerRestrictedFields.add(restrictedFieldId);
       }
-
-      if (isOwnerAndSupporterRestricted) {
-        ownerAndSupporterRestrictedFields.add(restrictedFieldId);
-      }
     }
   }
 
@@ -226,7 +221,6 @@ const buildRestrictedFields = ({
     unreadableFields: [...unreadableFields],
     uneditableFields: [...uneditableFields],
     ownerRestrictedFields: [...ownerRestrictedFields],
-    ownerAndSupporterRestrictedFields: [...ownerAndSupporterRestrictedFields],
   };
 };
 
@@ -234,7 +228,6 @@ const NO_FIELDS = {
   unreadableFields: [],
   uneditableFields: [],
   ownerRestrictedFields: [],
-  ownerAndSupporterRestrictedFields: [],
   unreadableNestedFields: [],
 };
 
@@ -262,7 +255,6 @@ const buildObjectRecordsPermissions = ({
     | 'unreadableFields'
     | 'uneditableFields'
     | 'ownerRestrictedFields'
-    | 'ownerAndSupporterRestrictedFields'
     | 'unreadableNestedFields'
   >;
   rowLevelRecordsPermissions: RowLevelRecordsPermissions[];

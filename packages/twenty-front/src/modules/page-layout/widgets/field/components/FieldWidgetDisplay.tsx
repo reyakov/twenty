@@ -40,7 +40,7 @@ export const FieldWidgetDisplay = ({
 }: FieldWidgetDisplayProps) => {
   const widget = useCurrentWidget();
 
-  const { isOwner, isOwnerOrSupporter } = useRecordOwnerAccess({
+  const { isOwner } = useRecordOwnerAccess({
     recordId,
     objectMetadataItem,
   });
@@ -97,8 +97,6 @@ export const FieldWidgetDisplay = ({
                 fieldDefinition,
                 objectPermissionsByObjectMetadataId,
                 isOwner,
-
-                isOwnerOrSupporter,
               }),
               onMouseEnter: handleMouseEnter,
               anchorId: getRecordFieldInputInstanceId({

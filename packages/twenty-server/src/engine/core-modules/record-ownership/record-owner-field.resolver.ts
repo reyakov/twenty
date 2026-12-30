@@ -4,10 +4,14 @@ import { Args, Mutation, Query } from '@nestjs/graphql';
 import { MetadataResolver } from 'src/engine/api/graphql/graphql-config/decorators/metadata-resolver.decorator';
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
 import {
+  RecordOwnerFieldChoiceDTO,
   RecordOwnerFieldDTO,
   SetRecordOwnerFieldInput,
 } from 'src/engine/core-modules/record-ownership/dtos/record-ownership.dto';
-import { RECORD_OWNER_FIELD_SETTINGS_ACCESS_POLICY } from 'src/engine/core-modules/record-ownership/constants/record-ownership-access-policy.constant';
+import {
+  RECORD_OWNER_FIELD_CHOICES_ACCESS_POLICY,
+  RECORD_OWNER_FIELD_SETTINGS_ACCESS_POLICY,
+} from 'src/engine/core-modules/record-ownership/constants/record-ownership-access-policy.constant';
 import { RecordOwnershipException } from 'src/engine/core-modules/record-ownership/record-ownership.exception';
 import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership/services/record-ownership.service';
 import { recordOwnershipGraphqlApiExceptionHandler } from 'src/engine/core-modules/record-ownership/utils/record-ownership-graphql-api-exception-handler.util';
@@ -18,13 +22,13 @@ import { AccessPolicyGuard } from 'src/engine/guards/access-policy.guard';
 
 @MetadataResolver()
 @UsePipes(ResolverValidationPipe)
-@UseGuards(AccessPolicyGuard(RECORD_OWNER_FIELD_SETTINGS_ACCESS_POLICY))
 export class RecordOwnerFieldResolver {
   constructor(
     private readonly recordOwnershipService: RecordOwnershipService,
   ) {}
 
   @Query(() => RecordOwnerFieldDTO)
+  @UseGuards(AccessPolicyGuard(RECORD_OWNER_FIELD_SETTINGS_ACCESS_POLICY))
   async recordOwnerField(
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Args('objectMetadataId', { type: () => UUIDScalarType })
@@ -38,7 +42,26 @@ export class RecordOwnerFieldResolver {
     );
   }
 
+  @Query(() => [RecordOwnerFieldChoiceDTO])
+  @UseGuards(AccessPolicyGuard(RECORD_OWNER_FIELD_CHOICES_ACCESS_POLICY))
+  async recordOwnerFieldChoices(
+    @AuthWorkspace() workspace: WorkspaceEntity,
+  ): Promise<RecordOwnerFieldChoiceDTO[]> {
+    const ownerFieldMetadataIdByObjectMetadataId =
+      await this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
+        { workspaceId: workspace.id },
+      );
+
+    return Object.entries(ownerFieldMetadataIdByObjectMetadataId).map(
+      ([objectMetadataId, fieldMetadataId]) => ({
+        objectMetadataId,
+        fieldMetadataId,
+      }),
+    );
+  }
+
   @Mutation(() => RecordOwnerFieldDTO)
+  @UseGuards(AccessPolicyGuard(RECORD_OWNER_FIELD_SETTINGS_ACCESS_POLICY))
   async setRecordOwnerField(
     @AuthWorkspace() workspace: WorkspaceEntity,
     @Args('input') input: SetRecordOwnerFieldInput,

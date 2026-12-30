@@ -1,56 +1,47 @@
 import { isNonEmptyString } from '@sniptt/guards';
 import { type ObjectRecord } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
 
-import { computeMorphOrRelationFieldJoinColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-morph-or-relation-field-join-column-name.util';
-import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
-import { getRecordCreatorWorkspaceMemberId } from 'src/engine/permissions/internal/record-permission-repository/utils/get-record-creator-workspace-member-id.util';
+const getRecordCreatorWorkspaceMemberId = (
+  record: ObjectRecord,
+): string | null | undefined => {
+  const rawCreatorWorkspaceMemberId = record.createdByWorkspaceMemberId;
 
-// undefined when the object has no owner field, null when the owner field is empty
-export const getRecordOwnerWorkspaceMemberId = ({
-  record,
-  ownerFieldMetadata,
-}: {
-  record: ObjectRecord;
-  ownerFieldMetadata: OrmFlatFieldMetadata | undefined;
-}): string | null | undefined => {
-  if (!isDefined(ownerFieldMetadata)) {
+  if (isNonEmptyString(rawCreatorWorkspaceMemberId)) {
+    return rawCreatorWorkspaceMemberId;
+  }
+
+  const createdBy = record.createdBy;
+
+  if (
+    typeof createdBy !== 'object' ||
+    createdBy === null ||
+    !('workspaceMemberId' in createdBy)
+  ) {
     return undefined;
   }
 
-  const relationValue = record[ownerFieldMetadata.name];
-
-  if (
-    typeof relationValue === 'object' &&
-    relationValue !== null &&
-    'id' in relationValue &&
-    isNonEmptyString(relationValue.id)
-  ) {
-    return relationValue.id;
-  }
-
-  const rawOwnerWorkspaceMemberId =
-    record[
-      computeMorphOrRelationFieldJoinColumnName({
-        name: ownerFieldMetadata.name,
-      })
-    ];
-
-  return isNonEmptyString(rawOwnerWorkspaceMemberId)
-    ? rawOwnerWorkspaceMemberId
+  return typeof createdBy.workspaceMemberId === 'string'
+    ? createdBy.workspaceMemberId
     : null;
 };
 
-// A record without an owner falls back to its creator, so it never loses its only entitled viewer
+// A record with no owner falls back to its creator, so it never loses its only entitled viewer
 export const isRecordOwnedByWorkspaceMember = ({
+  ownerWorkspaceMemberIds,
   record,
-  ownerFieldMetadata,
   workspaceMemberId,
 }: {
+  ownerWorkspaceMemberIds: ReadonlySet<string>;
   record: ObjectRecord;
-  ownerFieldMetadata: OrmFlatFieldMetadata | undefined;
   workspaceMemberId: string | undefined;
-}): boolean =>
-  isNonEmptyString(workspaceMemberId) &&
-  (getRecordOwnerWorkspaceMemberId({ record, ownerFieldMetadata }) ??
-    getRecordCreatorWorkspaceMemberId(record)) === workspaceMemberId;
+}): boolean => {
+  if (!isNonEmptyString(workspaceMemberId)) {
+    return false;
+  }
+
+  if (ownerWorkspaceMemberIds.size > 0) {
+    return ownerWorkspaceMemberIds.has(workspaceMemberId);
+  }
+
+  return getRecordCreatorWorkspaceMemberId(record) === workspaceMemberId;
+};

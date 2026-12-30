@@ -14,6 +14,4 @@ export const fromFlatFieldPermissionToFieldPermissionDto = (
   canUpdateFieldValue: flatFieldPermission.canUpdateFieldValue ?? null,
   restrictFieldValueToOwner:
     flatFieldPermission.restrictFieldValueToOwner ?? null,
-  restrictFieldValueToOwnerAndSupporter:
-    flatFieldPermission.restrictFieldValueToOwnerAndSupporter ?? null,
 });

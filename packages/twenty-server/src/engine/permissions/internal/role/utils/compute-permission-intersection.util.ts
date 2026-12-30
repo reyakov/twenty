@@ -63,7 +63,6 @@ const intersectObjectRecordsPermissions = (
     }),
     ...mergeRestrictedFieldsAcrossRoles({
       objectRecordsPermissionsPerRole,
-      isStrictestKept: true,
     }),
   };
 

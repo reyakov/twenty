@@ -156,7 +156,6 @@ const buildMetadataMaps = ({
               unreadableFields: [],
               uneditableFields: [],
               ownerRestrictedFields: [],
-              ownerAndSupporterRestrictedFields: [],
               rowLevelRecordsPermissions: [],
             },
           ]),

@@ -174,7 +174,6 @@ export const getCallRecordingWidgetStoryDecorator =
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
         },
       ],
     });

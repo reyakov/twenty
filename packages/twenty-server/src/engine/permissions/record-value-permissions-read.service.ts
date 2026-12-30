@@ -17,7 +17,6 @@ import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
-import { NO_SUPPORTED_RECORD_KEYS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
@@ -48,22 +47,16 @@ export class RecordValuePermissionsReadService {
     selection,
     flatObjectMetadata,
     recordReadRestrictions,
-    workspaceId,
     flatObjectMetadataMaps,
     flatFieldMetadataMaps,
   }: {
     selection: TSelection;
     flatObjectMetadata: FlatObjectMetadata;
     recordReadRestrictions: RestrictedFieldMetadataIds;
-    workspaceId: string;
     flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
     flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   }): Promise<TSelection> {
-    if (
-      recordReadRestrictions.ownerRestrictedFieldMetadataIds.size === 0 &&
-      recordReadRestrictions.ownerAndSupporterRestrictedFieldMetadataIds
-        .size === 0
-    ) {
+    if (recordReadRestrictions.ownerRestrictedFieldMetadataIds.size === 0) {
       return selection;
     }
 
@@ -71,10 +64,6 @@ export class RecordValuePermissionsReadService {
       selection,
       flatObjectMetadata,
       recordReadRestrictions,
-      ownerFieldMetadataIdByObjectMetadataId:
-        await this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
-          { workspaceId },
-        ),
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
     });
@@ -97,15 +86,9 @@ export class RecordValuePermissionsReadService {
     authContext: WorkspaceAuthContext;
     recordReadRestrictions: RecordReadRestrictions;
   }): Promise<void> {
-    const {
-      ownerRestrictedFieldMetadataIds,
-      ownerAndSupporterRestrictedFieldMetadataIds,
-    } = recordReadRestrictions;
+    const { ownerRestrictedFieldMetadataIds } = recordReadRestrictions;
 
-    if (
-      ownerRestrictedFieldMetadataIds.size === 0 &&
-      ownerAndSupporterRestrictedFieldMetadataIds.size === 0
-    ) {
+    if (ownerRestrictedFieldMetadataIds.size === 0) {
       return;
     }
 
@@ -120,16 +103,11 @@ export class RecordValuePermissionsReadService {
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
       ownerRestrictedFieldMetadataIds,
-      ownerAndSupporterRestrictedFieldMetadataIds,
-      ownerFieldMetadataIdByObjectMetadataId:
-        await this.recordOwnershipService.findOwnerFieldMetadataIdByObjectMetadataId(
-          { workspaceId: authContext.workspace.id },
-        ),
-      findSupportedRecordKeys: (objectMetadataId, recordIds) =>
-        this.recordOwnershipService.findSupportedRecordKeys({
+      findOwnerWorkspaceMemberIdsByRecordId: (objectMetadataId, recordIds) =>
+        this.recordOwnershipService.findRecordOwnerWorkspaceMemberIds({
           workspaceId: authContext.workspace.id,
-          workspaceMemberId: currentWorkspaceMemberId,
-          recordReferences: [{ objectMetadataId, recordIds }],
+          objectMetadataId,
+          recordIds,
         }),
       currentWorkspaceMemberId,
     });

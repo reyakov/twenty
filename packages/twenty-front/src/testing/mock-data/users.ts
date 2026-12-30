@@ -248,7 +248,6 @@ export const mockedUserData: MockedUser = {
         unreadableFields: [],
         uneditableFields: [],
         ownerRestrictedFields: [],
-        ownerAndSupporterRestrictedFields: [],
         restrictedFields: {},
       }),
     ),
@@ -283,7 +282,6 @@ export const mockedLimitedPermissionsUserData: MockedUser = {
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
           restrictedFields: {},
         };
       },
@@ -322,7 +320,6 @@ export const mockedOnboardingUserData = (
           unreadableFields: [],
           uneditableFields: [],
           ownerRestrictedFields: [],
-          ownerAndSupporterRestrictedFields: [],
           restrictedFields: {},
         }),
       ),

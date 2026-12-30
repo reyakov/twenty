@@ -17,6 +17,10 @@ export const computeStandardTaskViewFilters = (
         viewName: 'assignedToMe',
         viewFilterName: 'assigneeIsMe',
         fieldName: 'assignee',
+        relationTargetField: {
+          objectName: 'recordOwner',
+          fieldName: 'workspaceMember',
+        },
         operand: ViewFilterOperand.IS,
         value: JSON.stringify({
           isCurrentWorkspaceMemberSelected: true,

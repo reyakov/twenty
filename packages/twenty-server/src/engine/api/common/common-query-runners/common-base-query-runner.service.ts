@@ -327,7 +327,6 @@ export abstract class CommonBaseQueryRunnerService<
               flatObjectMetadata: queryRunnerContext.flatObjectMetadata,
               recordReadRestrictions:
                 extendedQueryRunnerContext.recordReadRestrictions,
-              workspaceId: queryRunnerContext.authContext.workspace.id,
               flatObjectMetadataMaps: queryRunnerContext.flatObjectMetadataMaps,
               flatFieldMetadataMaps: queryRunnerContext.flatFieldMetadataMaps,
             },
