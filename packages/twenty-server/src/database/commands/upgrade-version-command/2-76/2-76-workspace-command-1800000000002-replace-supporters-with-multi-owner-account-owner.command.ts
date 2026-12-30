@@ -171,9 +171,9 @@ const isLegacyOwnerField = ({
 const quoteTable = (schemaName: string, tableName: string): string =>
   `${escapeIdentifier(schemaName)}.${escapeIdentifier(tableName)}`;
 
-@RegisteredWorkspaceCommand('2.74.0', 1800000000002)
+@RegisteredWorkspaceCommand('2.76.0', 1800000000002)
 @Command({
-  name: 'upgrade:2-74:replace-supporters-with-multi-owner-account-owner',
+  name: 'upgrade:2-76:replace-supporters-with-multi-owner-account-owner',
   description:
     'Replace the Supporter junction object with the multi-owner recordOwner junction object and convert legacy owner and supporter data',
 })

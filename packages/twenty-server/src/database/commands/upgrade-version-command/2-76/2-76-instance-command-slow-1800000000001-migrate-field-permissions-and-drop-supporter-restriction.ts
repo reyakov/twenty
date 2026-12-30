@@ -3,7 +3,7 @@ import { type DataSource, type QueryRunner } from 'typeorm';
 import { RegisteredInstanceCommand } from 'src/engine/core-modules/upgrade/decorators/registered-instance-command.decorator';
 import { type SlowInstanceCommand } from 'src/engine/core-modules/upgrade/interfaces/slow-instance-command.interface';
 
-@RegisteredInstanceCommand('2.74.0', 1800000000001, { type: 'slow' })
+@RegisteredInstanceCommand('2.76.0', 1800000000001, { type: 'slow' })
 export class MigrateFieldPermissionsAndDropSupporterRestrictionSlowInstanceCommand implements SlowInstanceCommand {
   async runDataMigration(dataSource: DataSource): Promise<void> {
     const columns: { columnName: string }[] = await dataSource.query(

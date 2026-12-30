@@ -4,7 +4,7 @@ import { RegisteredInstanceCommand } from 'src/engine/core-modules/upgrade/decor
 import { type FastInstanceCommand } from 'src/engine/core-modules/upgrade/interfaces/fast-instance-command.interface';
 
 // recordSupporter rows still have to be converted by the workspace command, so the table is only dropped once it is empty.
-@RegisteredInstanceCommand('2.74.0', 1800000000000)
+@RegisteredInstanceCommand('2.76.0', 1800000000000)
 export class DropSupporterTablesFastInstanceCommand implements FastInstanceCommand {
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

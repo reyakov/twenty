@@ -404,8 +404,8 @@ import { AddTextPageLayoutFilterTypeFastInstanceCommand } from 'src/database/com
 import { AddBooleanPageLayoutFilterTypeFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-73/2-73-instance-command-fast-1797356699456-add-boolean-page-layout-filter-type';
 import { RemoveWorkspaceMemberGroupsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-73/2-73-instance-command-fast-1797580627716-remove-workspace-member-groups';
 import { AddRecordSupporterInheritanceFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-instance-command-fast-1798099069701-add-record-supporter-inheritance';
-import { DropSupporterTablesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-instance-command-fast-1800000000000-drop-supporter-tables';
-import { MigrateFieldPermissionsAndDropSupporterRestrictionSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-instance-command-slow-1800000000001-migrate-field-permissions-and-drop-supporter-restriction';
+import { DropSupporterTablesFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-instance-command-fast-1800000000000-drop-supporter-tables';
+import { MigrateFieldPermissionsAndDropSupporterRestrictionSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-instance-command-slow-1800000000001-migrate-field-permissions-and-drop-supporter-restriction';
 import { AddApplicationBillingColumnsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-75/2-75-instance-command-fast-1797859652981-add-application-billing-columns';
 import { BackfillApplicationRegistrationBillingPricesSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-75/2-75-instance-command-slow-1797860480661-backfill-application-registration-billing-prices';
 import { AddIntegrityToApplicationRegistrationVersionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-75/2-75-instance-command-fast-1797932970008-add-integrity-to-application-registration-version';
