@@ -101,6 +101,6 @@ describe('useColumnDefinitionsFromObjectMetadata', () => {
 
     const { columnDefinitions } = result.current;
 
-    expect(columnDefinitions.length).toBe(24);
+    expect(columnDefinitions.length).toBe(26);
   });
 });

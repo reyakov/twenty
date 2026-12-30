@@ -1,4 +1,6 @@
+import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
+import { getRecordOwnerTargetFieldMetadataItem } from '@/record-ownership/utils/getRecordOwnerTargetFieldMetadataItem';
 import { getDefaultAdvancedFilterOperand } from '@/object-record/advanced-filter/utils/getDefaultAdvancedFilterOperand';
 import { useGetInitialFilterValue } from '@/object-record/object-filter-dropdown/hooks/useGetInitialFilterValue';
 import { fieldMetadataItemIdUsedInDropdownComponentState } from '@/object-record/object-filter-dropdown/states/fieldMetadataItemIdUsedInDropdownComponentState';
@@ -52,14 +54,21 @@ export const useApplyAdvancedFilterSourceField = () => {
 
   const { upsertRecordFilter } = useUpsertRecordFilter();
   const { getInitialFilterValue } = useGetInitialFilterValue();
+  const { objectMetadataItems } = useObjectMetadataItems();
 
   const applyAdvancedFilterSourceField = ({
     sourceFieldMetadataItem,
     recordFilterId,
   }: ApplyAdvancedFilterSourceFieldParams) => {
     setFieldMetadataItemIdUsedInDropdown(sourceFieldMetadataItem.id);
+    const ownerTargetFieldMetadataItem = getRecordOwnerTargetFieldMetadataItem({
+      fieldMetadataItem: sourceFieldMetadataItem,
+      objectMetadataItems,
+    });
 
-    const filterType = getFilterTypeFromFieldType(sourceFieldMetadataItem.type);
+    const filterType = getFilterTypeFromFieldType(
+      (ownerTargetFieldMetadataItem ?? sourceFieldMetadataItem).type,
+    );
 
     const defaultOperand = getDefaultAdvancedFilterOperand({
       filterType,
@@ -95,11 +104,13 @@ export const useApplyAdvancedFilterSourceField = () => {
       type: filterType,
       label: sourceFieldMetadataItem.label,
       subFieldName: null,
-      relationTargetFieldMetadataId: null,
+      relationTargetFieldMetadataId: ownerTargetFieldMetadataItem?.id ?? null,
     } satisfies RecordFilter;
 
     setSubFieldNameUsedInDropdown(null);
-    setRelationTargetFieldMetadataIdUsedInDropdown(null);
+    setRelationTargetFieldMetadataIdUsedInDropdown(
+      ownerTargetFieldMetadataItem?.id ?? null,
+    );
 
     setObjectFilterDropdownSearchInput('');
 

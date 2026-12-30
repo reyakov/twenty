@@ -44,6 +44,7 @@ import { ProcessAggregateHelper } from 'src/engine/api/common/utils/process-aggr
 import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type WorkspaceSelectQueryBuilder } from 'src/engine/twenty-orm/query-builder/workspace-select-query-builder';
 import { buildColumnsToSelect } from 'src/engine/api/common/utils/build-columns-to-select';
+import { applyReadValidationExemptions } from 'src/engine/api/common/common-query-runners/utils/apply-read-validation-exemptions.util';
 import { buildOrderByColumnsToSelect } from 'src/engine/api/common/utils/build-order-by-columns-to-select';
 import { getCursor } from 'src/engine/api/common/utils/cursors.util';
 import { buildOrderByValuesByRecordId } from 'src/engine/api/utils/build-order-by-values-by-record-id.util';
@@ -82,6 +83,11 @@ export class CommonFindManyQueryRunnerService extends CommonBaseQueryRunnerServi
 
     const queryBuilder: WorkspaceSelectQueryBuilder =
       readRepository.createQueryBuilder(flatObjectMetadata.nameSingular);
+
+    applyReadValidationExemptions({
+      queryBuilder,
+      selection: args.selectedFieldsResult,
+    });
 
     const aggregateQueryBuilder = queryBuilder.clone();
 

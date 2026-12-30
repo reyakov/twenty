@@ -46,6 +46,20 @@ export const getRuleWithConditionFilters = ({
     objectUniversalIdentifier,
     rowLevelPermissionRuleUniversalIdentifier: rule.universalIdentifier,
   };
+  const recordFilterRelationPairs = new Set(
+    recordFilters.map((filter) => {
+      const relationFieldUniversalIdentifier =
+        fieldUniversalIdentifierById.get(filter.fieldMetadataId) ??
+        filter.fieldMetadataId;
+      const targetFieldMetadataId =
+        filter.relationTargetFieldMetadataId ?? filter.fieldMetadataId;
+      const fieldUniversalIdentifier =
+        fieldUniversalIdentifierById.get(targetFieldMetadataId) ??
+        targetFieldMetadataId;
+
+      return `${relationFieldUniversalIdentifier}::${fieldUniversalIdentifier}`;
+    }),
+  );
   const predicatesNotManagedByFilters = flattenRowLevelPermissionRuleManifests({
     rules: [
       {
@@ -57,8 +71,13 @@ export const getRuleWithConditionFilters = ({
     ],
   }).predicates.filter(
     ({ fieldUniversalIdentifier, relationFieldUniversalIdentifier }) =>
-      isDefined(relationFieldUniversalIdentifier) ||
-      !filterableFieldUniversalIdentifiers.includes(fieldUniversalIdentifier),
+      isDefined(relationFieldUniversalIdentifier)
+        ? !recordFilterRelationPairs.has(
+            `${relationFieldUniversalIdentifier}::${fieldUniversalIdentifier}`,
+          )
+        : !filterableFieldUniversalIdentifiers.includes(
+            fieldUniversalIdentifier,
+          ),
   );
 
   const [

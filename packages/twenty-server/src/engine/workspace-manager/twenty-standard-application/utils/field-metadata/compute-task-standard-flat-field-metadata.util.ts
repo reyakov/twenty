@@ -4,7 +4,6 @@ import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   DateDisplayFormat,
   FieldMetadataType,
-  RelationOnDeleteAction,
   RelationType,
 } from 'twenty-shared/types';
 
@@ -426,13 +425,13 @@ export const buildTaskStandardFlatFieldMetadatas = ({
       ),
       icon: 'IconUserCircle',
       isNullable: true,
-      targetObjectName: 'workspaceMember',
-      targetFieldName: 'assignedTasks',
+      targetObjectName: 'recordOwner',
+      targetFieldName: 'targetTask',
       settings: {
-        relationType: RelationType.MANY_TO_ONE,
-        onDelete: RelationOnDeleteAction.SET_NULL,
-        joinColumnName: 'assigneeId',
+        relationType: RelationType.ONE_TO_MANY,
       },
+      junctionTargetFieldUniversalIdentifier:
+        STANDARD_OBJECTS.recordOwner.fields.workspaceMember.universalIdentifier,
     },
     standardObjectMetadataRelatedEntityIds,
     dependencyFlatEntityMaps,

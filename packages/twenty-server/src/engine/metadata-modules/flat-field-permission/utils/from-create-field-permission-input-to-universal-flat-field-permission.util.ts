@@ -80,6 +80,8 @@ export const fromCreateFieldPermissionInputToUniversalFlatFieldPermission = ({
     sourceFieldMetadataUniversalIdentifier: null,
     canReadFieldValue: fieldPermissionInput.canReadFieldValue ?? undefined,
     canUpdateFieldValue: fieldPermissionInput.canUpdateFieldValue ?? undefined,
+    restrictFieldValueToOwner:
+      fieldPermissionInput.restrictFieldValueToOwner ?? undefined,
     createdAt: now,
     updatedAt: now,
   };

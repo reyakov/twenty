@@ -17,18 +17,6 @@ export const buildTaskStandardFlatIndexMetadatas = ({
   AllStandardObjectIndexName<'task'>,
   FlatIndexMetadata
 > => ({
-  assigneeIdIndex: createStandardIndexFlatMetadata({
-    objectName,
-    workspaceId,
-    context: {
-      indexName: 'assigneeIdIndex',
-      relatedFieldNames: ['assignee'],
-    },
-    standardObjectMetadataRelatedEntityIds,
-    dependencyFlatEntityMaps,
-    twentyStandardApplicationId,
-    now,
-  }),
   searchVectorGinIndex: createStandardIndexFlatMetadata({
     objectName,
     workspaceId,

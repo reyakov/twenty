@@ -3,6 +3,9 @@
 import { isNonEmptyString } from '@sniptt/guards';
 import { useEffect, useMemo, useState } from 'react';
 
+import { fieldMetadataItemByIdMapSelector } from '@/object-metadata/states/fieldMetadataItemByIdMapSelector';
+import { objectMetadataItemsByIdMapSelector } from '@/object-metadata/states/objectMetadataItemsByIdMapSelector';
+import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { type RecordFilterGroup } from '@/object-record/record-filter-group/types/RecordFilterGroup';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
@@ -17,6 +20,7 @@ type UseRuleConditionFilterInitializationProps = {
   rowLevelPermissionRuleId: string;
   objectUniversalIdentifier: string;
   settingsDraftRole: RoleManifest;
+  objectMetadataItem: Pick<EnrichedObjectMetadataItem, 'readableFields'>;
   filterableFieldMetadataItems: FieldMetadataItem[];
   setCurrentRecordFilters: (filters: RecordFilter[]) => void;
   setCurrentRecordFilterGroups: (groups: RecordFilterGroup[]) => void;
@@ -30,6 +34,7 @@ export const useRuleConditionFilterInitialization = ({
   rowLevelPermissionRuleId,
   objectUniversalIdentifier,
   settingsDraftRole,
+  objectMetadataItem,
   filterableFieldMetadataItems,
   setCurrentRecordFilters,
   setCurrentRecordFilterGroups,
@@ -45,6 +50,12 @@ export const useRuleConditionFilterInitialization = ({
 
   const fieldMetadataIdByUniversalIdentifier = useAtomStateValue(
     fieldMetadataIdByUniversalIdentifierSelector,
+  );
+  const fieldMetadataItemByIdMap = useAtomStateValue(
+    fieldMetadataItemByIdMapSelector,
+  );
+  const objectMetadataItemsByIdMap = useAtomStateValue(
+    objectMetadataItemsByIdMapSelector,
   );
 
   const rule = getRoleRule({
@@ -63,12 +74,18 @@ export const useRuleConditionFilterInitialization = ({
         objectUniversalIdentifier,
         fieldMetadataIdByUniversalIdentifier,
         filterableFieldMetadataItems,
+        objectMetadataItem,
+        fieldMetadataItemByIdMap,
+        objectMetadataItemsByIdMap,
       }),
     [
       rule,
       objectUniversalIdentifier,
       fieldMetadataIdByUniversalIdentifier,
       filterableFieldMetadataItems,
+      objectMetadataItem,
+      fieldMetadataItemByIdMap,
+      objectMetadataItemsByIdMap,
     ],
   );
 

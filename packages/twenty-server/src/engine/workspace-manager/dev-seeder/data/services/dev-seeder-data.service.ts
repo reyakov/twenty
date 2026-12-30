@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { isNonEmptyString } from '@sniptt/guards';
 
 import { readFile } from 'fs/promises';
 import { join } from 'path';
+import { v4 as uuidv4 } from 'uuid';
 
 import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import { FeatureFlagKey, FileFolder } from 'twenty-shared/types';
@@ -149,6 +151,75 @@ type RecordSeedConfig = {
   recordSeeds: Record<string, unknown>[];
 };
 
+const buildRecordOwnerSeed = ({
+  workspaceMemberId,
+  targetColumnName,
+  targetRecordId,
+}: {
+  workspaceMemberId: string | undefined;
+  targetColumnName: 'targetCompanyId' | 'targetOpportunityId' | 'targetTaskId';
+  targetRecordId: string;
+}): Record<string, unknown>[] =>
+  isNonEmptyString(workspaceMemberId)
+    ? [
+        {
+          id: uuidv4(),
+          workspaceMemberId,
+          targetCompanyId: null,
+          targetOpportunityId: null,
+          targetTaskId: null,
+          [targetColumnName]: targetRecordId,
+          position: 0,
+        },
+      ]
+    : [];
+
+const omitSeedProperties = (
+  record: Record<string, unknown>,
+  propertyNames: string[],
+): Record<string, unknown> => {
+  const copy = { ...record };
+
+  for (const propertyName of propertyNames) {
+    delete copy[propertyName];
+  }
+
+  return copy;
+};
+
+const getRecordOwnerDataSeeds = (): Record<string, unknown>[] => [
+  ...COMPANY_DATA_SEEDS.flatMap(({ id, accountOwnerId }) =>
+    buildRecordOwnerSeed({
+      workspaceMemberId: accountOwnerId,
+      targetColumnName: 'targetCompanyId',
+      targetRecordId: id,
+    }),
+  ),
+  ...OPPORTUNITY_DATA_SEEDS.flatMap(({ id, ownerId }) =>
+    buildRecordOwnerSeed({
+      workspaceMemberId: ownerId,
+      targetColumnName: 'targetOpportunityId',
+      targetRecordId: id,
+    }),
+  ),
+  ...TASK_DATA_SEEDS.flatMap(({ id, assigneeId }) =>
+    buildRecordOwnerSeed({
+      workspaceMemberId: assigneeId,
+      targetColumnName: 'targetTaskId',
+      targetRecordId: id,
+    }),
+  ),
+];
+
+const RECORD_OWNER_DATA_SEED_COLUMNS = [
+  'id',
+  'workspaceMemberId',
+  'targetCompanyId',
+  'targetOpportunityId',
+  'targetTaskId',
+  'position',
+];
+
 const getRecordSeedsBatches = ({
   workspaceId,
   attachmentSeeds,
@@ -196,7 +267,11 @@ const getRecordSeedsBatches = ({
     {
       tableName: 'company',
       pgColumns: COMPANY_DATA_SEED_COLUMNS,
-      recordSeeds: COMPANY_DATA_SEEDS,
+      recordSeeds: COMPANY_DATA_SEEDS.map((record) =>
+        omitSeedProperties(record as Record<string, unknown>, [
+          'accountOwnerId',
+        ]),
+      ),
     },
     {
       tableName: 'dashboard',
@@ -222,7 +297,9 @@ const getRecordSeedsBatches = ({
     {
       tableName: 'opportunity',
       pgColumns: OPPORTUNITY_DATA_SEED_COLUMNS,
-      recordSeeds: OPPORTUNITY_DATA_SEEDS,
+      recordSeeds: OPPORTUNITY_DATA_SEEDS.map((record) =>
+        omitSeedProperties(record as Record<string, unknown>, ['ownerId']),
+      ),
     },
     {
       tableName: 'note',
@@ -232,7 +309,9 @@ const getRecordSeedsBatches = ({
     {
       tableName: 'task',
       pgColumns: TASK_DATA_SEED_COLUMNS,
-      recordSeeds: TASK_DATA_SEEDS,
+      recordSeeds: TASK_DATA_SEEDS.map((record) =>
+        omitSeedProperties(record as Record<string, unknown>, ['assigneeId']),
+      ),
     },
     {
       tableName: 'calendarEvent',
@@ -272,6 +351,11 @@ const getRecordSeedsBatches = ({
   ];
 
   const batch5: RecordSeedConfig[] = [
+    {
+      tableName: 'recordOwner',
+      pgColumns: RECORD_OWNER_DATA_SEED_COLUMNS,
+      recordSeeds: getRecordOwnerDataSeeds(),
+    },
     {
       tableName: 'noteTarget',
       pgColumns: NOTE_TARGET_DATA_SEED_COLUMNS,

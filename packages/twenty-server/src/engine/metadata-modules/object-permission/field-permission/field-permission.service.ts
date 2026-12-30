@@ -37,6 +37,7 @@ type DesiredFieldPermission = {
   rowLevelPermissionPredicateGroupId: string | null;
   canReadFieldValue?: boolean | null;
   canUpdateFieldValue?: boolean | null;
+  restrictFieldValueToOwner?: boolean | null;
 };
 
 const keyFrom = ({
@@ -148,13 +149,16 @@ export class FieldPermissionService {
         flatRole,
       });
 
+      const restrictFieldValueToOwner =
+        fieldPermission.restrictFieldValueToOwner === true ? true : null;
+
       const bothNull =
         (fieldPermission.canReadFieldValue === null ||
           fieldPermission.canReadFieldValue === undefined) &&
         (fieldPermission.canUpdateFieldValue === null ||
           fieldPermission.canUpdateFieldValue === undefined);
 
-      if (bothNull) {
+      if (bothNull && restrictFieldValueToOwner === null) {
         continue;
       }
 
@@ -165,6 +169,7 @@ export class FieldPermissionService {
           fieldPermission.rowLevelPermissionPredicateGroupId ?? null,
         canReadFieldValue: fieldPermission.canReadFieldValue,
         canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
+        restrictFieldValueToOwner,
       });
     }
 
@@ -199,8 +204,14 @@ export class FieldPermissionService {
       if (!isDefined(current)) {
         const canReadFieldValue = desired.canReadFieldValue ?? null;
         const canUpdateFieldValue = desired.canUpdateFieldValue ?? null;
+        const restrictFieldValueToOwner =
+          desired.restrictFieldValueToOwner === true ? true : null;
 
-        if (!isDefined(canReadFieldValue) && !isDefined(canUpdateFieldValue)) {
+        if (
+          !isDefined(canReadFieldValue) &&
+          !isDefined(canUpdateFieldValue) &&
+          restrictFieldValueToOwner === null
+        ) {
           continue;
         }
 
@@ -213,6 +224,7 @@ export class FieldPermissionService {
                 desired.rowLevelPermissionPredicateGroupId,
               canReadFieldValue,
               canUpdateFieldValue,
+              restrictFieldValueToOwner,
             },
             roleId: input.roleId,
             flatApplication: workspaceCustomFlatApplication,
@@ -231,8 +243,18 @@ export class FieldPermissionService {
           desired.canUpdateFieldValue !== undefined
             ? desired.canUpdateFieldValue
             : current.canUpdateFieldValue;
+        const effectiveRestrictFieldValueToOwner =
+          desired.restrictFieldValueToOwner === undefined
+            ? (current.restrictFieldValueToOwner ?? null)
+            : desired.restrictFieldValueToOwner === true
+              ? true
+              : null;
 
-        if (!isDefined(effectiveCanRead) && !isDefined(effectiveCanUpdate)) {
+        if (
+          !isDefined(effectiveCanRead) &&
+          !isDefined(effectiveCanUpdate) &&
+          effectiveRestrictFieldValueToOwner === null
+        ) {
           // The mirror pass only owns rows it could have written itself; another application's row is left alone
           const isForeignMirroredRow =
             mirroredFieldKeys.has(key) &&
@@ -251,7 +273,9 @@ export class FieldPermissionService {
 
         const changed =
           effectiveCanRead !== current.canReadFieldValue ||
-          effectiveCanUpdate !== current.canUpdateFieldValue;
+          effectiveCanUpdate !== current.canUpdateFieldValue ||
+          effectiveRestrictFieldValueToOwner !==
+            (current.restrictFieldValueToOwner ?? null);
 
         if (changed) {
           const now = new Date().toISOString();
@@ -272,6 +296,7 @@ export class FieldPermissionService {
               current.sourceFieldMetadataUniversalIdentifier,
             canReadFieldValue: effectiveCanRead,
             canUpdateFieldValue: effectiveCanUpdate,
+            restrictFieldValueToOwner: effectiveRestrictFieldValueToOwner,
             createdAt: current.createdAt,
             updatedAt: now,
           });
@@ -419,6 +444,46 @@ export class FieldPermissionService {
         PermissionsExceptionCode.FIELD_METADATA_NOT_FOUND,
         {
           userFriendlyMessage: msg`The field you are trying to set permissions for could not be found. It may have been deleted.`,
+        },
+      );
+    }
+
+    const isRestrictedToRecordAccess =
+      fieldPermission.restrictFieldValueToOwner === true;
+
+    if (
+      isRestrictedToRecordAccess &&
+      isDefined(fieldPermission.rowLevelPermissionPredicateGroupId)
+    ) {
+      throw new PermissionsException(
+        'Field permissions on a row level permission rule cannot be restricted to the record owner',
+        PermissionsExceptionCode.INVALID_SETTING,
+        {
+          userFriendlyMessage: msg`Fields restricted to the record owner cannot be set on a row level permission rule.`,
+        },
+      );
+    }
+
+    if (isRestrictedToRecordAccess && flatFieldMetadata.isSystem === true) {
+      throw new PermissionsException(
+        `System field ${flatFieldMetadata.name} cannot be restricted to the record owner`,
+        PermissionsExceptionCode.INVALID_SETTING,
+        {
+          userFriendlyMessage: msg`System fields cannot be restricted to the record owner.`,
+        },
+      );
+    }
+
+    if (
+      isRestrictedToRecordAccess &&
+      flatObjectMetadata.labelIdentifierFieldMetadataId ===
+        fieldPermission.fieldMetadataId
+    ) {
+      throw new PermissionsException(
+        `Field ${flatFieldMetadata.name} is the label identifier and cannot be restricted to the record owner`,
+        PermissionsExceptionCode.INVALID_SETTING,
+        {
+          userFriendlyMessage: msg`The label identifier field cannot be restricted to the record owner.`,
         },
       );
     }

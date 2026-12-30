@@ -74,13 +74,15 @@ describe('Page layout relation filters', () => {
       {
         pageLayoutWidgetId: opportunityWidget.id,
         fieldMetadataId: fixture.opportunity.findFieldId('owner'),
-        relationTargetFieldMetadataId: null,
+        relationTargetFieldMetadataId:
+          fixture.recordOwnerWorkspaceMemberFieldMetadataId,
         subFieldName: null,
       },
       {
         pageLayoutWidgetId: taskWidget.id,
         fieldMetadataId: fixture.task.findFieldId('assignee'),
-        relationTargetFieldMetadataId: null,
+        relationTargetFieldMetadataId:
+          fixture.recordOwnerWorkspaceMemberFieldMetadataId,
         subFieldName: null,
       },
     ];

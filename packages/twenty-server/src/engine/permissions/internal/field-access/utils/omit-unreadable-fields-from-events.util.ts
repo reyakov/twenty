@@ -15,12 +15,16 @@ export const omitUnreadableFieldsFromEvents = <
   recordsPermissions,
   metadataMaps,
   unreadableFieldsOnMatchingRecords,
+  ownerWorkspaceMemberIdsByRecordId,
+  currentWorkspaceMemberId,
 }: {
   events: TEvent[];
   objectMetadata: FlatObjectMetadata;
   recordsPermissions: Pick<RoleRecordsPermissions, 'objects'>;
   metadataMaps: PermissionsMetadataMaps;
   unreadableFieldsOnMatchingRecords: UnreadableFieldsOnMatchingRecords[];
+  ownerWorkspaceMemberIdsByRecordId: ReadonlyMap<string, ReadonlySet<string>>;
+  currentWorkspaceMemberId: string | undefined;
 }): TEvent[] =>
   events
     .map((event) =>
@@ -30,6 +34,8 @@ export const omitUnreadableFieldsFromEvents = <
         recordsPermissions,
         metadataMaps,
         unreadableFieldsOnMatchingRecords,
+        ownerWorkspaceMemberIdsByRecordId,
+        currentWorkspaceMemberId,
       }),
     )
     .filter((event) => !isUpdateOfHiddenFieldsOnly(event));

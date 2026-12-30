@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { msg } from '@lingui/core/macro';
 import { type RoleManifest } from 'twenty-shared/application';
-import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import { Repository } from 'typeorm';
 
 import { ApiKeyRoleService } from 'src/engine/core-modules/api-key/services/api-key-role.service';
@@ -43,10 +43,6 @@ import {
   validateRoleDeletionDoesNotLockOutActorOrThrow,
   validateRoleUpdateDoesNotLockOutActorOrThrow,
 } from 'src/engine/metadata-modules/role/utils/validate-role-mutation-does-not-lock-out-actor.util';
-import {
-  RowLevelPermissionPredicateException,
-  RowLevelPermissionPredicateExceptionCode,
-} from 'src/engine/metadata-modules/row-level-permission-predicate/exceptions/row-level-permission-predicate.exception';
 import { RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
 import { fromCreateRoleTargetInputToFlatRoleTargetToCreate } from 'src/engine/metadata-modules/role-target/utils/from-create-role-target-input-to-flat-role-target-to-create.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -211,10 +207,7 @@ export class RoleService {
         flatEntityMaps: flatEntityMaps.flatRoleMaps,
       }),
       flatEntityMaps,
-      hasRowLevelPermissionFeature:
-        await this.rowLevelPermissionPredicateService.hasRowLevelPermissionFeature(
-          workspaceId,
-        ),
+      hasRowLevelPermissionFeature: true,
     });
   }
 
@@ -429,23 +422,6 @@ export class RoleService {
       flatFieldMetadataMaps: dependencyFlatEntityMaps.flatFieldMetadataMaps,
     });
 
-    const canWriteRowLevelPermissions =
-      await this.rowLevelPermissionPredicateService.hasRowLevelPermissionFeature(
-        workspaceId,
-      );
-
-    const hasRowLevelPermissions = roleManifest.recordsPermissions.objects.some(
-      ({ rowLevelRecordsPermissions }) =>
-        isNonEmptyArray(rowLevelRecordsPermissions),
-    );
-
-    if (!canWriteRowLevelPermissions && hasRowLevelPermissions) {
-      throw new RowLevelPermissionPredicateException(
-        'Row level permission predicate feature is disabled',
-        RowLevelPermissionPredicateExceptionCode.ROW_LEVEL_PERMISSION_FEATURE_DISABLED,
-      );
-    }
-
     const result =
       await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunWorkspaceMigrationFromTo(
         {
@@ -462,7 +438,7 @@ export class RoleService {
             flatEntityMaps: dependencyFlatEntityMaps,
             workspaceCustomApplicationUniversalIdentifier:
               workspaceCustomFlatApplication.universalIdentifier,
-            canWriteRowLevelPermissions,
+            canWriteRowLevelPermissions: true,
             now: new Date().toISOString(),
           }),
           // The builder mutates these maps, so it must not get the cache's own

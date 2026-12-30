@@ -172,6 +172,41 @@ export const CompositeFieldPage: Story = {
   },
 };
 
+export const RelationTraversalToMe: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(await canvas.findByRole('button', { name: 'Name' }));
+    const fieldDialog = await body.findByRole('dialog', {
+      name: 'Select a filter field',
+    });
+    const fieldDropdown = within(fieldDialog);
+
+    await userEvent.click(
+      await fieldDropdown.findByRole('button', { name: 'Account Owner' }),
+    );
+    await userEvent.click(
+      await fieldDropdown.findByRole('button', { name: 'Workspace member' }),
+    );
+
+    await waitFor(() => expect(fieldDialog).not.toBeInTheDocument());
+    expect(
+      await canvas.findByText('Account Owner → Workspace member'),
+    ).toBeVisible();
+
+    await userEvent.click(
+      await canvas.findByRole('button', {
+        name: 'Select a current user field',
+      }),
+    );
+    await userEvent.click(
+      await body.findByRole('button', { name: 'Me (User ID)' }),
+    );
+    expect(await canvas.findByText('Me')).toBeVisible();
+  },
+};
+
 export const MePickerSurvivesRerender: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

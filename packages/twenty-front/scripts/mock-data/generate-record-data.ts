@@ -22,8 +22,24 @@ const OBJECTS_TO_GENERATE = [
 
 // Production query builders omit __typename on connection/edge wrappers
 // since Apollo Client injects them automatically. Raw fetch needs them explicit.
-const addTypenamesToSelections = (query: string): string =>
-  query.replace(/\{(?!\s*__typename\b)/g, '{\n__typename');
+const addTypenamesToSelections = (query: string): string => {
+  const withTypenames = query.replace(
+    /\{(?!\s*__typename\b)/g,
+    '{\n__typename',
+  );
+  const operationSelectionStart = withTypenames.indexOf('{');
+
+  if (operationSelectionStart === -1) {
+    return withTypenames;
+  }
+
+  return (
+    withTypenames.slice(0, operationSelectionStart + 1) +
+    withTypenames
+      .slice(operationSelectionStart + 1)
+      .replace(/^\s*__typename\s*/, '')
+  );
+};
 
 const toObjectMetadataItems = (rawMetadata: {
   objects: { edges: { node: Record<string, unknown> }[] };

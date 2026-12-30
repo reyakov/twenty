@@ -7,6 +7,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { MAIN_CONTEXT_STORE_INSTANCE_ID } from '@/context-store/constants/MainContextStoreInstanceId';
 import { isMinimalMetadataReadyState } from '@/metadata-store/states/isMinimalMetadataReadyState';
 import { ApolloCoreClientContext } from '@/object-metadata/contexts/ApolloCoreClientContext';
+import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { recordStoreFamilyState } from '@/object-record/record-store/states/recordStoreFamilyState';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { PageLayoutContentProvider } from '@/page-layout/contexts/PageLayoutContentContext';
@@ -24,9 +26,12 @@ import { LayoutRenderingProvider } from '@/ui/layout/contexts/LayoutRenderingCon
 import { WorkspaceSurfaceContext } from '@/ui/layout/contexts/WorkspaceSurfaceContext';
 import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
 import { type ViewWithRelations } from '@/views/types/ViewWithRelations';
-import { StandardObjectNameSingular } from 'twenty-shared/types';
+import { type ReactNode } from 'react';
+import { RelationType, StandardObjectNameSingular } from 'twenty-shared/types';
+import { isDefined } from 'twenty-shared/utils';
 import { ComponentDecorator } from 'twenty-ui/testing';
 import {
+  FieldMetadataType,
   PageLayoutTabLayoutMode,
   PageLayoutType,
   ViewType,
@@ -255,9 +260,13 @@ const SIDE_PANEL_SURFACE_INSTANCE_ID = 'fields-widget-story-side-panel';
 const FieldsWidgetStoryRenderer = ({
   view,
   surfaceType = 'main',
+  Wrapper = JestMetadataAndApolloMocksWrapper,
+  objectMetadataItems = getTestEnrichedObjectMetadataItemsMock(),
 }: {
   view: ViewWithRelations;
   surfaceType?: 'main' | 'side-panel';
+  Wrapper?: (props: { children: ReactNode }) => ReactNode;
+  objectMetadataItems?: EnrichedObjectMetadataItem[];
 }) => {
   const widget = createFieldsWidget(FIELDS_VIEW_ID);
 
@@ -266,10 +275,7 @@ const FieldsWidgetStoryRenderer = ({
     companyObjectMetadataItem.id,
   );
 
-  setTestObjectMetadataItemsInMetadataStore(
-    jotaiStore,
-    getTestEnrichedObjectMetadataItemsMock(),
-  );
+  setTestObjectMetadataItemsInMetadataStore(jotaiStore, objectMetadataItems);
   jotaiStore.set(isMinimalMetadataReadyState.atom, true);
   setTestViewsInMetadataStore(jotaiStore, [view]);
   jotaiStore.set(
@@ -288,7 +294,7 @@ const FieldsWidgetStoryRenderer = ({
 
   return (
     <div style={{ width: '400px', padding: '20px' }}>
-      <JestMetadataAndApolloMocksWrapper>
+      <Wrapper>
         <CoreClientProviderWrapper>
           <PageLayoutTestWrapper store={jotaiStore}>
             <LayoutRenderingProvider
@@ -328,7 +334,7 @@ const FieldsWidgetStoryRenderer = ({
             </LayoutRenderingProvider>
           </PageLayoutTestWrapper>
         </CoreClientProviderWrapper>
-      </JestMetadataAndApolloMocksWrapper>
+      </Wrapper>
     </div>
   );
 };

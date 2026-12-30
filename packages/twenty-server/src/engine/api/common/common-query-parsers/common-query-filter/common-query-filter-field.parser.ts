@@ -206,7 +206,18 @@ export class CommonQueryFilterFieldParser {
     isFirst: boolean;
     isToManyRelation: boolean;
   }): void {
-    if (this.depth >= MAX_RELATION_FILTER_DEPTH) {
+    const isNestedOwnerJunctionFilter =
+      this.depth === MAX_RELATION_FILTER_DEPTH &&
+      isToManyRelation &&
+      parentAlias !== outerQueryBuilder.alias &&
+      isDefined(fieldMetadata.settings) &&
+      'junctionTargetFieldId' in fieldMetadata.settings &&
+      isDefined(fieldMetadata.settings.junctionTargetFieldId);
+
+    if (
+      this.depth >= MAX_RELATION_FILTER_DEPTH &&
+      !isNestedOwnerJunctionFilter
+    ) {
       throw new CommonQueryRunnerException(
         `Relation filter nesting deeper than ${MAX_RELATION_FILTER_DEPTH} hop is not supported`,
         CommonQueryRunnerExceptionCode.INVALID_QUERY_INPUT,
@@ -260,8 +271,10 @@ export class CommonQueryFilterFieldParser {
 
     // A to-many join would duplicate root rows, which the find-many runner rejects, so match through a correlated EXISTS
     if (isToManyRelation) {
-      // The EXISTS is correlated with the root alias, so through a joined to-one it would match the wrong rows
-      if (parentAlias !== outerQueryBuilder.alias) {
+      if (
+        parentAlias !== outerQueryBuilder.alias &&
+        !isNestedOwnerJunctionFilter
+      ) {
         throw new CommonQueryRunnerException(
           `To-many relation filter on "${fieldMetadata.name}" must apply to the root object`,
           CommonQueryRunnerExceptionCode.INVALID_QUERY_INPUT,
@@ -273,6 +286,12 @@ export class CommonQueryFilterFieldParser {
 
       const existsToken = outerQueryBuilder.addRelationExistsFilter({
         relationFieldName: fieldMetadata.name,
+        ...(parentAlias !== outerQueryBuilder.alias
+          ? {
+              parentAlias,
+              parentObjectMetadataId: this.flatObjectMetadata.id,
+            }
+          : {}),
         applyWhere: (nestedQueryBuilder) => {
           nestedQueryBuilder.where(
             new Brackets((subQb) => {

@@ -3051,6 +3051,7 @@ export type FieldPermission = {
   fieldMetadataId: Scalars['UUID']['output'];
   id: Scalars['UUID']['output'];
   objectMetadataId: Scalars['UUID']['output'];
+  restrictFieldValueToOwner?: Maybe<Scalars['Boolean']['output']>;
   roleId: Scalars['UUID']['output'];
   rowLevelPermissionPredicateGroupId?: Maybe<Scalars['UUID']['output']>;
 };
@@ -3060,6 +3061,7 @@ export type FieldPermissionInput = {
   canUpdateFieldValue?: InputMaybe<Scalars['Boolean']['input']>;
   fieldMetadataId: Scalars['UUID']['input'];
   objectMetadataId: Scalars['UUID']['input'];
+  restrictFieldValueToOwner?: InputMaybe<Scalars['Boolean']['input']>;
   rowLevelPermissionPredicateGroupId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
@@ -3816,6 +3818,7 @@ export type MarketplaceAppRoleFieldPermission = {
   canUpdateFieldValue?: Maybe<Scalars['Boolean']['output']>;
   fieldUniversalIdentifier: Scalars['String']['output'];
   objectUniversalIdentifier: Scalars['String']['output'];
+  restrictFieldValueToOwner?: Maybe<Scalars['Boolean']['output']>;
   universalIdentifier: Scalars['String']['output'];
 };
 
@@ -4336,6 +4339,7 @@ export type Mutation = {
   setEnterpriseKey: EnterpriseLicenseInfoDto;
   setInboxAttentionPreferences: UserWorkspace;
   setMetadataShare: MetadataSharingDto;
+  setRecordOwnerField: RecordOwnerField;
   setRecordPrivate: RecordSharingDto;
   setRecordShare: RecordSharingDto;
   setResourceCreditSubscriptionPrice: BillingUpdate;
@@ -5547,6 +5551,11 @@ export type MutationSetMetadataShareArgs = {
 };
 
 
+export type MutationSetRecordOwnerFieldArgs = {
+  input: SetRecordOwnerFieldInput;
+};
+
+
 export type MutationSetRecordPrivateArgs = {
   isPrivate: Scalars['Boolean']['input'];
   target: RecordTargetInput;
@@ -6367,6 +6376,7 @@ export type ObjectRecordsPermissions = {
   canSoftDeleteAllRecords: Scalars['Boolean']['output'];
   canUpdateAllRecords: Scalars['Boolean']['output'];
   objectMetadataId: Scalars['UUID']['output'];
+  ownerRestrictedFields: Array<Scalars['UUID']['output']>;
   /** @deprecated Use unreadableFields and uneditableFields */
   restrictedFields: Scalars['JSON']['output'];
   rowLevelRecordsPermissions?: Maybe<Array<RowLevelRecordsPermissions>>;
@@ -6941,6 +6951,8 @@ export type Query = {
   previewMessageCampaignSend: PreviewMessageCampaignSendOutputDto;
   publicMarketplaceAppDetail: MarketplaceAppDetail;
   publicMarketplaceApps: Array<MarketplaceApp>;
+  recordOwnerField: RecordOwnerField;
+  recordOwnerFieldChoices: Array<RecordOwnerFieldChoice>;
   recordPermissions: Array<RecordPermissionsResult>;
   recordSharing: RecordSharingDto;
   relatedRecordPaths: Array<RelatedRecordPath>;
@@ -7512,6 +7524,11 @@ export type QueryPublicMarketplaceAppDetailArgs = {
 };
 
 
+export type QueryRecordOwnerFieldArgs = {
+  objectMetadataId: Scalars['UUID']['input'];
+};
+
+
 export type QueryRecordPermissionsArgs = {
   targets: Array<RecordTargetInput>;
 };
@@ -7581,6 +7598,20 @@ export type RecordIdentifier = {
   id: Scalars['UUID']['output'];
   imageIdentifier?: Maybe<Scalars['String']['output']>;
   labelIdentifier: Scalars['String']['output'];
+};
+
+export type RecordOwnerField = {
+  __typename?: 'RecordOwnerField';
+  candidateFieldMetadataIds: Array<Scalars['UUID']['output']>;
+  isCustomized: Scalars['Boolean']['output'];
+  objectMetadataId: Scalars['UUID']['output'];
+  ownerFieldMetadataId?: Maybe<Scalars['UUID']['output']>;
+};
+
+export type RecordOwnerFieldChoice = {
+  __typename?: 'RecordOwnerFieldChoice';
+  fieldMetadataId: Scalars['UUID']['output'];
+  objectMetadataId: Scalars['UUID']['output'];
 };
 
 export type RecordPermissionsDto = {
@@ -8132,6 +8163,11 @@ export type SetAppKeyValueInput = {
 
 export type SetInboxAttentionPreferencesInput = {
   preferences: Array<InboxPreferenceInput>;
+};
+
+export type SetRecordOwnerFieldInput = {
+  objectMetadataId: Scalars['UUID']['input'];
+  ownerFieldMetadataId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 export enum SettingsFormAiFormType {
@@ -9375,7 +9411,6 @@ export type UsageQuotaDefinitions = {
   __typename?: 'UsageQuotaDefinitions';
   definitions: Array<UsageQuotaDefinition>;
   hasAllowancePeriod: Scalars['Boolean']['output'];
-  isIntraWorkspaceLimitEntitled: Scalars['Boolean']['output'];
 };
 
 export type UsageQuotaOperatorOnlyScope = {
@@ -9406,7 +9441,6 @@ export type UsageQuotaWithConsumption = {
   __typename?: 'UsageQuotaWithConsumption';
   consumedValue?: Maybe<Scalars['BigInt']['output']>;
   id: Scalars['UUID']['output'];
-  isEnforced: Scalars['Boolean']['output'];
   limitValue: Scalars['BigInt']['output'];
   operationType: UsageOperationType;
   periodEnd?: Maybe<Scalars['DateTime']['output']>;

@@ -2,6 +2,9 @@
 
 import { Injectable } from '@nestjs/common';
 
+import { msg } from '@lingui/core/macro';
+import { isNonEmptyString } from '@sniptt/guards';
+
 import { type PermissionsAuthContext } from 'src/engine/permissions/principal/types/permissions-auth-context.type';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 
@@ -11,8 +14,11 @@ import {
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
+import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership/services/record-ownership.service';
+import { assertRestrictedColumnsAreNotUpdatedOrThrow } from 'src/engine/permissions/internal/field-access/utils/assert-restricted-columns-are-not-updated-or-throw.util';
 import { assertUpdatedColumnsAreEditableOrThrow } from 'src/engine/permissions/internal/field-access/utils/assert-updated-columns-are-editable-or-throw.util';
 import { arePrincipalsRestrictedByRlsRule } from 'src/engine/permissions/internal/rls/utils/are-principals-restricted-by-rls-rule.util';
+import { getPermissionsPrincipalsRecordsPermissions } from 'src/engine/permissions/internal/role/utils/get-permissions-principals-records-permissions.util';
 import { validateOperationIsPermittedOrThrow } from 'src/engine/permissions/internal/role/utils/validate-operation-is-permitted-or-throw.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
@@ -44,14 +50,16 @@ import {
 } from 'src/engine/permissions/internal/record-access/services/record-access.service';
 import { PermissionsMetadataMapsService } from 'src/engine/permissions/internal/combine/services/permissions-metadata-maps.service';
 import { type RecordPermissionsDTO } from 'src/engine/permissions/internal/record-permissions/dtos/record-permissions.dto';
-import { isNonEmptyString } from '@sniptt/guards';
 import { findAccessibleRecordIds } from 'src/engine/permissions/internal/combine/utils/find-accessible-record-ids.util';
 import { type PrivateRecordState } from 'src/engine/permissions/internal/private-record/types/private-record-state.type';
 import { type RecordShareGrant } from 'src/engine/permissions/internal/record-share/types/record-share-grant.type';
 import { buildRecordReadRestrictions } from 'src/engine/permissions/internal/role/utils/build-record-read-restrictions.util';
 import { findRelationTargetRecordIdsByObjectMetadataId } from 'src/engine/permissions/internal/rls/utils/find-relation-target-record-ids-by-object-metadata-id.util';
 import { validateRlsPredicatesForRecords } from 'src/engine/permissions/internal/rls/utils/validate-rls-predicates-for-records.util';
-import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
+import {
+  type RecordReadRestrictions,
+  type RestrictedFieldMetadataIds,
+} from 'src/engine/permissions/types/record-read-restrictions.type';
 
 @Injectable()
 export class RecordPermissionsReadService {
@@ -62,6 +70,7 @@ export class RecordPermissionsReadService {
     private readonly recordRuleReadRepository: RecordRuleReadRepository,
     private readonly recordShareRepository: RecordShareRepository,
     private readonly privateRecordRepository: PrivateRecordRepository,
+    private readonly recordOwnershipService: RecordOwnershipService,
   ) {}
 
   async findRecordsPermissions({
@@ -227,6 +236,12 @@ export class RecordPermissionsReadService {
       throw new PermissionsException(
         PermissionsExceptionMessage.PERMISSION_DENIED,
         PermissionsExceptionCode.PERMISSION_DENIED,
+        {
+          userFriendlyMessage:
+            operationType === 'read'
+              ? msg`You do not have permission to read "${flatObjectMetadata.nameSingular}" records. Ask an administrator to grant it to your role.`
+              : msg`You do not have permission to change "${flatObjectMetadata.nameSingular}" records. Ask an administrator to grant it to your role.`,
+        },
       );
     }
 
@@ -327,6 +342,38 @@ export class RecordPermissionsReadService {
         objectMetadataId,
         operationType: 'update',
       });
+
+    const restrictedFieldMetadataIds: RestrictedFieldMetadataIds = {
+      ownerRestrictedFieldMetadataIds: new Set(
+        getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps })
+          .objects[objectMetadataId]?.ownerRestrictedFields ?? [],
+      ),
+    };
+    const currentWorkspaceMemberId =
+      principals.mainPrincipal.type === 'workspaceMember'
+        ? principals.mainPrincipal.workspaceMemberId
+        : undefined;
+    const isFieldRestricted =
+      restrictedFieldMetadataIds.ownerRestrictedFieldMetadataIds.size > 0;
+    const ownerWorkspaceMemberIdsByRecordId = isFieldRestricted
+      ? await this.recordOwnershipService.findRecordOwnerWorkspaceMemberIds({
+          workspaceId: principals.workspaceId,
+          objectMetadataId,
+          recordIds: updates
+            .map(({ rawRecordBefore }) => rawRecordBefore.id)
+            .filter(isNonEmptyString),
+        })
+      : new Map<string, Set<string>>();
+
+    assertRestrictedColumnsAreNotUpdatedOrThrow({
+      updates,
+      flatObjectMetadata,
+      flatFieldMetadataMaps: metadataMaps.flatFieldMetadataMaps,
+      ...restrictedFieldMetadataIds,
+      ownerWorkspaceMemberIdsByRecordId,
+      formatRecords,
+      currentWorkspaceMemberId,
+    });
 
     await this.assertRelationTargetRecordsReadableOrThrow({
       principals,

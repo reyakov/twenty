@@ -61,6 +61,7 @@ type GenerateMorphOrRelationFlatFieldMetadataPairArgs = {
   applicationUniversalIdentifier: string;
   targetFieldName?: string;
   junctionTargetFlatFieldMetadata?: FlatFieldMetadata;
+  junctionTargetFieldUniversalIdentifier?: string;
   sourceFieldUniversalIdentifier?: string;
   targetFieldUniversalIdentifier?: string;
   isSystemSideEffect?: boolean;
@@ -81,6 +82,8 @@ export const generateMorphOrRelationFlatFieldMetadataPair = ({
   morphId = null,
   targetFieldName,
   junctionTargetFlatFieldMetadata,
+  junctionTargetFieldUniversalIdentifier:
+    providedJunctionTargetFieldUniversalIdentifier,
   sourceFieldUniversalIdentifier: providedSourceFieldUniversalIdentifier,
   targetFieldUniversalIdentifier: providedTargetFieldUniversalIdentifier,
   isSystemSideEffect = false,
@@ -94,7 +97,8 @@ export const generateMorphOrRelationFlatFieldMetadataPair = ({
       joinColumnName: sourceFlatObjectMetadataJoinColumnName,
       relationType: relationCreationPayload.type,
       junctionTargetFieldUniversalIdentifier:
-        junctionTargetFlatFieldMetadata?.universalIdentifier,
+        junctionTargetFlatFieldMetadata?.universalIdentifier ??
+        providedJunctionTargetFieldUniversalIdentifier,
     });
   const sourceFieldUniversalIdentifier =
     providedSourceFieldUniversalIdentifier ?? v4();

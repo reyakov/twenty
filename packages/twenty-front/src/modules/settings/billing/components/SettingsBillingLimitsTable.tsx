@@ -11,20 +11,15 @@ import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 import { SettingsBillingLimitSpenderCell } from '@/settings/billing/components/SettingsBillingLimitSpenderCell';
 import { SettingsBillingLimitsFilterDropdown } from '@/settings/billing/components/SettingsBillingLimitsFilterDropdown';
 import { SettingsBillingLimitAmount } from '@/settings/billing/components/internal/SettingsBillingLimitAmount';
-import { useBillingEntitlementPlanLabel } from '@/settings/billing/hooks/useBillingEntitlementPlanLabel';
 import { useUsageLimitRows } from '@/settings/billing/hooks/useUsageLimitRows';
 import { type UsageLimitRow } from '@/settings/billing/types/UsageLimitRow';
 import { type UsageQuotaWithConsumption } from '@/settings/billing/types/UsageQuotaWithConsumption';
 import { filterUsageLimitRows } from '@/settings/billing/utils/filterUsageLimitRows';
 import { getUsageLimitRingColor } from '@/settings/billing/utils/getUsageLimitRingColor';
 import { SettingsEmptyPlaceholder } from '@/settings/components/SettingsEmptyPlaceholder';
-import { SettingsNameCellSecondaryLabel } from '@/settings/components/SettingsNameCellSecondaryLabel';
 import { SettingsTableListSection } from '@/settings/components/SettingsTableListSection';
 import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
-import {
-  BillingEntitlementKey,
-  type UsageResourceType,
-} from '~/generated-metadata/graphql';
+import { type UsageResourceType } from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 
 const GRID_AUTO_COLUMNS = '1.2fr 1fr 120px 96px';
@@ -87,11 +82,6 @@ const StyledTooltipRow = styled.div`
 const NameCell = ({ item }: { item: UsageLimitRow }) => {
   const { t } = useLingui();
   const theme = useTheme();
-  const usageLimitPlanLabel = useBillingEntitlementPlanLabel(
-    BillingEntitlementKey.USAGE_LIMIT,
-  );
-
-  const deactivatedAnchorId = `usage-limit-deactivated-${item.id}`;
 
   return (
     <StyledCell>
@@ -103,18 +93,6 @@ const NameCell = ({ item }: { item: UsageLimitRow }) => {
       </StyledNameIcon>
       <StyledNameContainer>
         <StyledName>{item.name}</StyledName>
-        {!item.isEnforced && (
-          <Tooltip
-            content={t`Limits on members, API keys and apps require the ${usageLimitPlanLabel} plan.`}
-            side="top"
-            delay={TooltipDelay.shortDelay}
-            positionMethod="fixed"
-          >
-            <SettingsNameCellSecondaryLabel id={deactivatedAnchorId}>
-              {t`Deactivated`}
-            </SettingsNameCellSecondaryLabel>
-          </Tooltip>
-        )}
       </StyledNameContainer>
     </StyledCell>
   );

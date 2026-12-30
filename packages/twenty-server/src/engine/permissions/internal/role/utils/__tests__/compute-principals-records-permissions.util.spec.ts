@@ -65,6 +65,7 @@ const agentRolePermissions = buildRoleRecordsPermissions({
     canDestroyAllRecords: false,
     unreadableFields: [],
     uneditableFields: [],
+    ownerRestrictedFields: [],
   },
 });
 
@@ -77,6 +78,7 @@ const defaultRolePermissions = buildRoleRecordsPermissions({
     canDestroyAllRecords: false,
     unreadableFields: [],
     uneditableFields: [],
+    ownerRestrictedFields: [],
   },
 });
 
@@ -224,6 +226,7 @@ describe('computePrincipalsRecordsPermissions', () => {
       canDestroyAllRecords: false,
       unreadableFields: [],
       uneditableFields: [],
+      ownerRestrictedFields: [],
     };
 
     const recordsPermissions = computePrincipalsRecordsPermissions({
@@ -288,6 +291,7 @@ describe('computePrincipalsRecordsPermissions', () => {
       canDestroyAllRecords: false,
       unreadableFields: [],
       uneditableFields: [],
+      ownerRestrictedFields: [],
       rowLevelRecordsPermissions: [
         {
           ruleId: 'rule-id',
@@ -562,6 +566,7 @@ const FULL_ACCESS: ObjectRecordsPermissions = {
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
 };
 
 const flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata> =
@@ -937,6 +942,7 @@ describe('computePrincipalsRecordsPermissions with a scope', () => {
         canDestroyAllRecords: false,
         unreadableFields: [],
         uneditableFields: [],
+        ownerRestrictedFields: [],
         rowLevelRecordsPermissions: [
           {
             ruleId: 'rule-id',

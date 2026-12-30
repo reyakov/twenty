@@ -1,0 +1,2 @@
+export const CREATOR_RESTRICTED_FIELD_PERMISSIONS_UPGRADE_COMMAND_NAME =
+  '2.64.0_CreatorRestrictedFieldPermissionsFastInstanceCommand_1795621549321';

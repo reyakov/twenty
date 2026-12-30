@@ -176,6 +176,7 @@ export const setupPageLayoutFilterBindingTestFixture = () => {
   let opportunity: ReturnType<typeof buildDateTarget>;
   let task: ReturnType<typeof buildDateTarget>;
   let company: ReturnType<typeof buildDateTarget>;
+  let recordOwnerWorkspaceMemberFieldMetadataId: string;
   let objectMetadataIdByNameSingular: Record<string, string>;
 
   const getOpportunityWidget = (pageLayoutTabId = tabId) =>
@@ -234,6 +235,20 @@ export const setupPageLayoutFilterBindingTestFixture = () => {
       textFieldName: 'name',
       selectFieldName: 'workPolicy',
     });
+    const recordOwner = objects.find(
+      (object) => object.nameSingular === 'recordOwner',
+    );
+
+    jestExpectToBeDefined(recordOwner);
+
+    const recordOwnerWorkspaceMemberField = recordOwner.fieldsList?.find(
+      (field) => field.name === 'workspaceMember',
+    );
+
+    jestExpectToBeDefined(recordOwnerWorkspaceMemberField);
+
+    recordOwnerWorkspaceMemberFieldMetadataId =
+      recordOwnerWorkspaceMemberField.id;
     objectMetadataIdByNameSingular = Object.fromEntries(
       objects.map(({ id, nameSingular }) => [nameSingular, id]),
     );
@@ -259,6 +274,9 @@ export const setupPageLayoutFilterBindingTestFixture = () => {
     },
     get company() {
       return company;
+    },
+    get recordOwnerWorkspaceMemberFieldMetadataId() {
+      return recordOwnerWorkspaceMemberFieldMetadataId;
     },
     get objectMetadataIdByNameSingular() {
       return objectMetadataIdByNameSingular;

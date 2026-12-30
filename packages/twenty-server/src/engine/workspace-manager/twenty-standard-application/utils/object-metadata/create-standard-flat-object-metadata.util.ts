@@ -1567,6 +1567,51 @@ export const STANDARD_FLAT_OBJECT_METADATA_BUILDERS_BY_OBJECT_NAME = {
       twentyStandardApplicationId,
       now,
     }),
+  recordOwner: ({
+    now,
+    workspaceId,
+    standardObjectMetadataRelatedEntityIds,
+    twentyStandardApplicationId,
+    dependencyFlatEntityMaps,
+  }: Omit<CreateStandardObjectArgs<'recordOwner'>, 'context' | 'objectName'>) =>
+    createStandardObjectFlatMetadata({
+      objectName: 'recordOwner',
+      dependencyFlatEntityMaps,
+      context: {
+        universalIdentifier: STANDARD_OBJECTS.recordOwner.universalIdentifier,
+        nameSingular: 'recordOwner',
+        namePlural: 'recordOwners',
+        labelSingular: i18nLabel(
+          msg({
+            message: `Record Owner`,
+            context: 'objectMetadata.labelSingular',
+          }),
+        ),
+        labelPlural: i18nLabel(
+          msg({
+            message: `Record Owners`,
+            context: 'objectMetadata.labelPlural',
+          }),
+        ),
+        description: i18nLabel(
+          msg({
+            message: `Links a workspace member as an owner of a record`,
+            context: 'objectMetadata.description',
+          }),
+        ),
+        icon: 'IconUserCircle',
+        isSystem: true,
+        isSearchable: false,
+        isAuditLogged: true,
+        isUIEditable: false,
+        isUICreatable: false,
+        labelIdentifierFieldMetadataName: 'id',
+      },
+      workspaceId,
+      standardObjectMetadataRelatedEntityIds,
+      twentyStandardApplicationId,
+      now,
+    }),
   shortLink: ({
     now,
     workspaceId,

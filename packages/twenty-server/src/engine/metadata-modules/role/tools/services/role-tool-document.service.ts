@@ -9,7 +9,6 @@ import { type SaveRoleInput } from 'src/engine/metadata-modules/role/tools/schem
 import { type RoleToolFlatEntityMaps } from 'src/engine/metadata-modules/role/tools/types/role-tool-flat-entity-maps.type';
 import { toRoleDetails } from 'src/engine/metadata-modules/role/tools/utils/to-role-details.util';
 import { fromFlatRoleToRoleManifest } from 'src/engine/metadata-modules/role/utils/from-flat-role-to-role-manifest.util';
-import { RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
 export type RoleToolDocuments = {
@@ -21,29 +20,24 @@ export type RoleToolDocuments = {
 
 @Injectable()
 export class RoleToolDocumentService {
-  constructor(
-    private readonly workspaceCacheService: WorkspaceCacheService,
-    private readonly rowLevelPermissionPredicateService: RowLevelPermissionPredicateService,
-  ) {}
+  constructor(private readonly workspaceCacheService: WorkspaceCacheService) {}
 
   async load(workspaceId: string): Promise<RoleToolDocuments> {
-    const [flatEntityMaps, hasRowLevelPermissionFeature] = await Promise.all([
-      this.workspaceCacheService.getOrRecompute(workspaceId, [
+    const flatEntityMaps = await this.workspaceCacheService.getOrRecompute(
+      workspaceId,
+      [
         ...ROLE_DOCUMENT_DEPENDENCY_FLAT_ENTITY_MAPS_KEYS,
         'flatObjectMetadataMaps',
         'flatFieldMetadataMaps',
         'flatPermissionFlagMaps',
         'flatApplicationMaps',
-      ]),
-      this.rowLevelPermissionPredicateService.hasRowLevelPermissionFeature(
-        workspaceId,
-      ),
-    ]);
+      ],
+    );
     const toManifest = (flatRole: FlatRole) =>
       fromFlatRoleToRoleManifest({
         flatRole,
         flatEntityMaps,
-        hasRowLevelPermissionFeature,
+        hasRowLevelPermissionFeature: true,
       });
 
     return {

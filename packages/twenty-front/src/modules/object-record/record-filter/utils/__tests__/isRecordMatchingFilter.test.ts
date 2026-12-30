@@ -203,20 +203,20 @@ describe('isRecordMatchingFilter', () => {
       ).toBe(false);
     });
 
-    it('matches a record with a boolean filter on idealCustomerProfile', () => {
+    it('matches a record with a boolean filter on visaSponsorship', () => {
       const companyIdealCustomerProfileTrue = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
       };
 
       const companyIdealCustomerProfileFalse = {
         ...companiesMock[0],
-        idealCustomerProfile: false,
+        visaSponsorship: false,
       };
 
       const filter = {
-        idealCustomerProfile: {
-          eq: companyIdealCustomerProfileTrue.idealCustomerProfile,
+        visaSponsorship: {
+          eq: companyIdealCustomerProfileTrue.visaSponsorship,
         },
       };
 
@@ -227,7 +227,7 @@ describe('isRecordMatchingFilter', () => {
           objectMetadataItem: companyMockObjectMetadataItem,
           objectMetadataItems,
         }),
-      ).toBe(companyIdealCustomerProfileTrue.idealCustomerProfile);
+      ).toBe(companyIdealCustomerProfileTrue.visaSponsorship);
       expect(
         isRecordMatchingFilter({
           record: companyIdealCustomerProfileFalse,
@@ -235,7 +235,7 @@ describe('isRecordMatchingFilter', () => {
           objectMetadataItem: companyMockObjectMetadataItem,
           objectMetadataItems,
         }),
-      ).toBe(companyIdealCustomerProfileFalse.idealCustomerProfile);
+      ).toBe(companyIdealCustomerProfileFalse.visaSponsorship);
     });
   });
 
@@ -243,13 +243,13 @@ describe('isRecordMatchingFilter', () => {
     it('matches record with a combination of and + or filters', () => {
       const companyMockInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
         employees: 100,
       };
 
       const companyMockNotInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: false,
+        visaSponsorship: false,
         employees: 0,
       };
 
@@ -270,8 +270,8 @@ describe('isRecordMatchingFilter', () => {
                 },
               },
               {
-                idealCustomerProfile: {
-                  eq: companyMockInFilter.idealCustomerProfile,
+                visaSponsorship: {
+                  eq: companyMockInFilter.visaSponsorship,
                 },
               },
             ],
@@ -301,13 +301,13 @@ describe('isRecordMatchingFilter', () => {
     it('matches record with nested not filter', () => {
       const companyMockInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
         employees: 100,
       };
 
       const companyMockNotInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: false,
+        visaSponsorship: false,
         name: companyMockInFilter.name + 'Different',
       };
 
@@ -316,8 +316,8 @@ describe('isRecordMatchingFilter', () => {
           and: [
             { name: { eq: companyMockInFilter.name } },
             {
-              idealCustomerProfile: {
-                eq: companyMockInFilter.idealCustomerProfile,
+              visaSponsorship: {
+                eq: companyMockInFilter.visaSponsorship,
               },
             },
           ],
@@ -346,7 +346,7 @@ describe('isRecordMatchingFilter', () => {
     it('matches record with deep nesting of and, or, and not filters', () => {
       const companyMockInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
         employees: 100,
       };
 
@@ -400,12 +400,12 @@ describe('isRecordMatchingFilter', () => {
     it('matches record with and filter at root level', () => {
       const companyMockInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
       };
 
       const companyMockNotInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: false,
+        visaSponsorship: false,
         name: companyMockInFilter.name + 'Different',
       };
 
@@ -413,8 +413,8 @@ describe('isRecordMatchingFilter', () => {
         and: [
           { name: { eq: companyMockInFilter.name } },
           {
-            idealCustomerProfile: {
-              eq: companyMockInFilter.idealCustomerProfile,
+            visaSponsorship: {
+              eq: companyMockInFilter.visaSponsorship,
             },
           },
         ],
@@ -442,13 +442,13 @@ describe('isRecordMatchingFilter', () => {
     it('matches record with or filter at root level including a not condition', () => {
       const companyMockInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
         employees: 100,
       };
 
       const companyMockNotInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: false,
+        visaSponsorship: false,
         name: companyMockInFilter.name + 'Different',
         employees: companyMockInFilter.employees - 1,
       };
@@ -484,13 +484,13 @@ describe('isRecordMatchingFilter', () => {
     it('matches record with implicit and of multiple operators within the same field', () => {
       const companyMockInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: true,
+        visaSponsorship: true,
         employees: 100,
       };
 
       const companyMockNotInFilter = {
         ...companiesMock[0],
-        idealCustomerProfile: false,
+        visaSponsorship: false,
         name: companyMockInFilter.name + 'Different',
         employees: companyMockInFilter.employees + 100,
       };

@@ -17,7 +17,13 @@ describe('companiesResolver (e2e)', () => {
                 createdAt
                 updatedAt
                 deletedAt
-                accountOwnerId
+                accountOwner {
+                  edges {
+                    node {
+                      id
+                    }
+                  }
+                }
                 tagline
                 workPolicy
                 visaSponsorship
@@ -55,7 +61,7 @@ describe('companiesResolver (e2e)', () => {
           expect(companies).toHaveProperty('createdAt');
           expect(companies).toHaveProperty('updatedAt');
           expect(companies).toHaveProperty('deletedAt');
-          expect(companies).toHaveProperty('accountOwnerId');
+          expect(companies).toHaveProperty('accountOwner');
           expect(companies).toHaveProperty('tagline');
           expect(companies).toHaveProperty('workPolicy');
           expect(companies).toHaveProperty('visaSponsorship');

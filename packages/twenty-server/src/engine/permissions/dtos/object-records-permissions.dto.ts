@@ -39,6 +39,9 @@ export class ObjectRecordsPermissionsDTO {
   @Field(() => [UUIDScalarType])
   uneditableFields: string[];
 
+  @Field(() => [UUIDScalarType])
+  ownerRestrictedFields: string[];
+
   @Field(() => [RowLevelRecordsPermissionsDTO], { nullable: true })
   rowLevelRecordsPermissions?: RowLevelRecordsPermissionsDTO[] | null;
 

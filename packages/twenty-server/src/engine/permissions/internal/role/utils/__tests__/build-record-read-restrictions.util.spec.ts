@@ -12,6 +12,7 @@ const buildObjectRecordsPermissions = (
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
   ...overrides,
 });
 
@@ -22,6 +23,7 @@ describe('buildRecordReadRestrictions', () => {
     ).toEqual({
       unreadableObjectMetadataIds: new Set(),
       unreadableFieldMetadataIds: new Set(),
+      ownerRestrictedFieldMetadataIds: new Set(),
     });
   });
 
@@ -76,5 +78,42 @@ describe('buildRecordReadRestrictions', () => {
         recordsPermissions: { objects: { 'object-id': cachedEntry } },
       }).unreadableFieldMetadataIds.size,
     ).toBe(0);
+  });
+
+  it('should merge the creator restricted fields of every cached object', () => {
+    const { ownerRestrictedFieldMetadataIds } = buildRecordReadRestrictions({
+      recordsPermissions: {
+        objects: {
+          person: buildObjectRecordsPermissions({
+            ownerRestrictedFields: ['annualRevenue'],
+          }),
+          company: buildObjectRecordsPermissions({
+            ownerRestrictedFields: ['industry', 'annualRevenue'],
+          }),
+        },
+      },
+    });
+
+    expect(ownerRestrictedFieldMetadataIds).toEqual(
+      new Set(['annualRevenue', 'industry']),
+    );
+  });
+
+  it('should default the creator restricted fields of a legacy cache entry to empty', () => {
+    const legacyEntry = {
+      canCreateAllRecords: true,
+      canReadAllRecords: true,
+      canUpdateAllRecords: true,
+      canSoftDeleteAllRecords: true,
+      canDestroyAllRecords: true,
+      unreadableFields: ['secret'],
+      uneditableFields: [],
+    } as unknown as ObjectRecordsPermissions;
+
+    const { ownerRestrictedFieldMetadataIds } = buildRecordReadRestrictions({
+      recordsPermissions: { objects: { 'object-id': legacyEntry } },
+    });
+
+    expect(ownerRestrictedFieldMetadataIds.size).toBe(0);
   });
 });

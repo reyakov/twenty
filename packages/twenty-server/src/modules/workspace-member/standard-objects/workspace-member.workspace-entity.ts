@@ -13,11 +13,9 @@ import { type AttachmentWorkspaceEntity } from 'src/modules/attachment/standard-
 import { type BlocklistWorkspaceEntity } from 'src/modules/blocklist/standard-objects/blocklist.workspace-entity';
 import { type CalendarChannelEventAssociationWorkspaceEntity } from 'src/modules/calendar/common/standard-objects/calendar-channel-event-association.workspace-entity';
 import { type CalendarEventParticipantWorkspaceEntity } from 'src/modules/calendar/common/standard-objects/calendar-event-participant.workspace-entity';
-import { type CompanyWorkspaceEntity } from 'src/modules/company/standard-objects/company.workspace-entity';
 import { type MessageChannelMessageAssociationWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-channel-message-association.workspace-entity';
 import { type MessageParticipantWorkspaceEntity } from 'src/modules/messaging/common/standard-objects/message-participant.workspace-entity';
-import { type OpportunityWorkspaceEntity } from 'src/modules/opportunity/standard-objects/opportunity.workspace-entity';
-import { type TaskWorkspaceEntity } from 'src/modules/task/standard-objects/task.workspace-entity';
+import { type RecordOwnerWorkspaceEntity } from 'src/modules/record-owner/standard-objects/record-owner.workspace-entity';
 import { type TimelineActivityWorkspaceEntity } from 'src/modules/timeline/standard-objects/timeline-activity.workspace-entity';
 
 export enum WorkspaceMemberDateFormatEnum {
@@ -72,8 +70,6 @@ export class WorkspaceMemberWorkspaceEntity extends BaseWorkspaceEntity {
   timeZone: string;
   dateFormat: string;
   timeFormat: string;
-  assignedTasks: Relation<TaskWorkspaceEntity[]>;
-  accountOwnerForCompanies: Relation<CompanyWorkspaceEntity[]>;
   authoredAttachments: Relation<AttachmentWorkspaceEntity[]>;
   messageParticipants: Relation<MessageParticipantWorkspaceEntity[]>;
   blocklist: Relation<BlocklistWorkspaceEntity[]>;
@@ -93,7 +89,7 @@ export class WorkspaceMemberWorkspaceEntity extends BaseWorkspaceEntity {
   assignedInboxThreads: Relation<InboxThreadWorkspaceEntity[]>;
   inboxThreadParticipants: Relation<InboxThreadParticipantWorkspaceEntity[]>;
   inboxMessageReactions: Relation<InboxMessageReactionWorkspaceEntity[]>;
-  ownedOpportunities: Relation<OpportunityWorkspaceEntity[]>;
+  ownedRecords: Relation<RecordOwnerWorkspaceEntity[]>;
   searchVector: string;
   numberFormat: string;
 }

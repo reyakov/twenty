@@ -14,6 +14,7 @@ type StandardObjectNameWithTargetMorphField =
   | 'callTarget'
   | 'messageThreadTarget'
   | 'noteTarget'
+  | 'recordOwner'
   | 'taskTarget'
   | 'timelineActivity';
 

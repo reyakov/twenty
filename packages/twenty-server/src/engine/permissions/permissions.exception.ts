@@ -29,7 +29,6 @@ export enum PermissionsExceptionCode {
   RECORD_NOT_EDITABLE = 'RECORD_NOT_EDITABLE',
   DEFAULT_ROLE_CANNOT_BE_DELETED = 'DEFAULT_ROLE_CANNOT_BE_DELETED',
   MEMBER_ROLE_CANNOT_BE_DELETED = 'MEMBER_ROLE_CANNOT_BE_DELETED',
-  CUSTOM_ROLES_NOT_ENTITLED = 'CUSTOM_ROLES_NOT_ENTITLED',
   CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT = 'CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT',
   CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT = 'CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT',
   CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION = 'CANNOT_GIVE_WRITING_PERMISSION_WITHOUT_READING_PERMISSION',
@@ -104,8 +103,6 @@ const getPermissionsExceptionUserFriendlyMessage = (
       return msg`The default role cannot be deleted.`;
     case PermissionsExceptionCode.MEMBER_ROLE_CANNOT_BE_DELETED:
       return msg`The Member role cannot be deleted.`;
-    case PermissionsExceptionCode.CUSTOM_ROLES_NOT_ENTITLED:
-      return msg`Custom roles are part of the Organization plan.`;
     case PermissionsExceptionCode.CANNOT_ADD_OBJECT_PERMISSION_ON_SYSTEM_OBJECT:
       return msg`Cannot add permissions on system objects.`;
     case PermissionsExceptionCode.CANNOT_GIVE_WRITING_PERMISSION_ON_NON_READABLE_OBJECT:

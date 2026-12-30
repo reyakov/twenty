@@ -1,6 +1,7 @@
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { getRelationObjectMetadataNameSingular } from '@/object-metadata/utils/formatFieldMetadataItemsAsFilterDefinitions';
+import { getRecordOwnerTargetFieldMetadataItem } from '@/record-ownership/utils/getRecordOwnerTargetFieldMetadataItem';
 import { getFieldMetadataItemById } from '@/object-metadata/utils/getFieldMetadataItemById';
 import { CURRENT_WORKSPACE_MEMBER_SELECTABLE_ITEM_ID } from '@/object-record/object-filter-dropdown/constants/CurrentWorkspaceMemberSelectableItemId';
 import { useApplyObjectFilterDropdownFilterValue } from '@/object-record/object-filter-dropdown/hooks/useApplyObjectFilterDropdownFilterValue';
@@ -241,17 +242,24 @@ export const ObjectFilterDropdownRecordSelect = ({
 
   // Nested relation filters pick records from the leaf relation's target object
   // (company → accountOwner ⇒ WorkspaceMember); direct filters use the source.
+  const ownerTargetFieldMetadataItem = getRecordOwnerTargetFieldMetadataItem({
+    fieldMetadataItem: fieldMetadataItemUsedInFilterDropdown,
+    objectMetadataItems,
+  });
+  const effectiveRelationTargetFieldMetadataId =
+    relationTargetFieldMetadataIdUsedInDropdown ??
+    ownerTargetFieldMetadataItem?.id;
   const relationTargetFieldMetadataItem = isDefined(
-    relationTargetFieldMetadataIdUsedInDropdown,
+    effectiveRelationTargetFieldMetadataId,
   )
-    ? getFieldMetadataItemById({
-        fieldMetadataId: relationTargetFieldMetadataIdUsedInDropdown,
+    ? (getFieldMetadataItemById({
+        fieldMetadataId: effectiveRelationTargetFieldMetadataId,
         objectMetadataItems,
-      }).fieldMetadataItem
+      }).fieldMetadataItem ?? ownerTargetFieldMetadataItem)
     : undefined;
 
   const effectiveFieldMetadataItem = isDefined(
-    relationTargetFieldMetadataIdUsedInDropdown,
+    effectiveRelationTargetFieldMetadataId,
   )
     ? relationTargetFieldMetadataItem
     : fieldMetadataItemUsedInFilterDropdown;

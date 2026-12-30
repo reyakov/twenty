@@ -48,6 +48,8 @@ export const getRoleWithObjectFieldAllowedChange = ({
               fieldRestrictions: object,
               fieldUniversalIdentifier,
               ...fieldRestriction,
+              isOwnerRestricted:
+                mode === 'read' && !isAllowed ? false : undefined,
             }),
         }),
       role,

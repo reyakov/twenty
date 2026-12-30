@@ -112,6 +112,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   private explicitSelection?: string[];
   private readonly aliasesWithRowLevelPermissionApplied = new Set<string>();
   private readonly aliasesWithUnreadableColumnsApplied = new Set<string>();
+  private readonly readValidationExemptColumns = new Set<string>();
   private readonly unreadableColumnConditions: UnreadableColumnConditions = {};
   private readonly unreadableColumnPlaceholders: UnreadableColumnPlaceholders =
     {};
@@ -182,6 +183,10 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
 
     for (const alias of this.aliasesWithRowLevelPermissionApplied) {
       cloned.aliasesWithRowLevelPermissionApplied.add(alias);
+    }
+
+    for (const columnName of this.readValidationExemptColumns) {
+      cloned.readValidationExemptColumns.add(columnName);
     }
 
     cloned.shouldReadStoredColumnsOnly = this.shouldReadStoredColumnsOnly;
@@ -924,6 +929,18 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return true;
   }
 
+  addReadValidationExemptColumns(columnNames: string[]): this {
+    for (const columnName of columnNames) {
+      this.readValidationExemptColumns.add(columnName);
+    }
+
+    return this;
+  }
+
+  isReadValidationExemptColumn(columnName: string): boolean {
+    return this.readValidationExemptColumns.has(columnName);
+  }
+
   getReferencedColumnNamesByAlias(): Record<string, string[]> {
     const state = this.toSelectStatementState();
     const aliases = collectStatementAliases(state);
@@ -1146,16 +1163,23 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
   addRelationExistsFilter({
     relationFieldName,
     applyWhere,
+    parentAlias = this.alias,
+    parentObjectMetadataId,
   }: {
     relationFieldName: string;
     applyWhere: (nestedBuilder: WorkspaceSelectQueryBuilder) => void;
+    parentAlias?: string;
+    parentObjectMetadataId?: string;
   }): string {
+    const sourceTableShape = isDefined(parentObjectMetadataId)
+      ? this.context.tableShapeByObjectMetadataId(parentObjectMetadataId)
+      : this.tableShape;
     const relationShape =
-      this.tableShape.relationShapeByFieldName[relationFieldName];
+      sourceTableShape.relationShapeByFieldName[relationFieldName];
 
     if (!isDefined(relationShape)) {
       throw new TwentyOrmException(
-        `Unknown relation "${relationFieldName}" on "${this.tableShape.nameSingular}"`,
+        `Unknown relation "${relationFieldName}" on "${sourceTableShape.nameSingular}"`,
         TwentyOrmExceptionCode.UNKNOWN_RELATION,
       );
     }
@@ -1167,6 +1191,8 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       relationShape,
       applyWhere,
       parameters,
+      sourceTableShape,
+      sourceAlias: parentAlias,
     });
 
     this.setParameters(parameters);
@@ -1179,22 +1205,26 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     relationShape,
     applyWhere,
     parameters,
+    sourceTableShape = this.tableShape,
+    sourceAlias = this.alias,
   }: {
     relationFieldName: string;
     relationShape: WorkspaceTableShape['relationShapeByFieldName'][string];
     applyWhere: (nestedBuilder: WorkspaceSelectQueryBuilder) => void;
     parameters: Record<string, unknown>;
+    sourceTableShape?: WorkspaceTableShape;
+    sourceAlias?: string;
   }): string {
     const targetTableShape = this.context.tableShapeByObjectMetadataId(
       relationShape.targetObjectMetadataId,
     );
 
-    const alias = this.buildExistsFilterAlias(relationFieldName);
+    const alias = this.buildExistsFilterAlias(relationFieldName, sourceAlias);
 
     const correlationCondition = isDefined(relationShape.joinColumnName)
-      ? `${this.quoteColumn(this.alias, relationShape.joinColumnName)} = ${this.quoteColumn(alias, 'id')}`
+      ? `${this.quoteColumn(sourceAlias, relationShape.joinColumnName)} = ${this.quoteColumn(alias, 'id')}`
       : this.buildToManyJoin({
-          parentAlias: this.alias,
+          parentAlias: sourceAlias,
           alias,
           targetTableShape,
           targetFieldMetadataId: relationShape.targetFieldMetadataId,
@@ -1202,7 +1232,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
 
     if (!isDefined(correlationCondition)) {
       throw new TwentyOrmException(
-        `Relation "${relationFieldName}" on "${this.tableShape.nameSingular}" cannot be filtered on because its inverse foreign key could not be resolved`,
+        `Relation "${relationFieldName}" on "${sourceTableShape.nameSingular}" cannot be filtered on because its inverse foreign key could not be resolved`,
         TwentyOrmExceptionCode.UNKNOWN_RELATION,
       );
     }
@@ -1222,7 +1252,7 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
       {
         token,
         alias,
-        parentAlias: this.alias,
+        parentAlias: sourceAlias,
         relationFieldName,
         targetTableShape,
         correlationCondition,
@@ -1235,11 +1265,15 @@ export class WorkspaceSelectQueryBuilder implements WhereExpressionLike {
     return token;
   }
 
-  private buildExistsFilterAlias(relationFieldName: string): string {
-    const baseAlias = `${this.alias}_${relationFieldName}_filter`;
+  private buildExistsFilterAlias(
+    relationFieldName: string,
+    parentAlias: string = this.alias,
+  ): string {
+    const baseAlias = `${parentAlias}_${relationFieldName}_filter`;
 
     const takenAliases = new Set([
       this.alias,
+      parentAlias,
       ...this.joinClauses.map((joinClause) => joinClause.alias),
       ...this.existsFilterClauses.map(
         (existsFilterClause) => existsFilterClause.alias,

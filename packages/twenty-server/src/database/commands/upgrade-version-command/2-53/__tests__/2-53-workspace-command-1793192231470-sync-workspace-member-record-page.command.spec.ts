@@ -131,7 +131,7 @@ describe('SyncWorkspaceMemberRecordPageCommand', () => {
   const addRelation = (overrides: Partial<FlatFieldMetadata> = {}) => {
     const field = getFlatFieldMetadataMock({
       ...maps.flatFieldMetadataMaps.byUniversalIdentifier[
-        MEMBER.fields.assignedTasks.universalIdentifier
+        MEMBER.fields.ownedRecords.universalIdentifier
       ]!,
       id: '20202020-4444-4444-8444-444444444444',
       universalIdentifier: '20202020-5555-4555-8555-555555555555',
@@ -191,7 +191,7 @@ describe('SyncWorkspaceMemberRecordPageCommand', () => {
     const relation = addRelation();
     const viewField = {
       ...maps.flatViewFieldMaps.byUniversalIdentifier[
-        VIEW.viewFields.assignedTasks.universalIdentifier
+        VIEW.viewFields.ownedRecords.universalIdentifier
       ]!,
       universalIdentifier: '20202020-7777-4777-8777-777777777777',
       fieldMetadataUniversalIdentifier: relation.universalIdentifier,
@@ -263,7 +263,7 @@ describe('SyncWorkspaceMemberRecordPageCommand', () => {
         : '20202020-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
       maps.flatViewFieldMaps.byUniversalIdentifier[universalIdentifier] = {
         ...maps.flatViewFieldMaps.byUniversalIdentifier[
-          VIEW.viewFields.assignedTasks.universalIdentifier
+          VIEW.viewFields.ownedRecords.universalIdentifier
         ]!,
         universalIdentifier,
         fieldMetadataUniversalIdentifier: relation.universalIdentifier,
@@ -293,7 +293,7 @@ describe('SyncWorkspaceMemberRecordPageCommand', () => {
   );
 
   it('preserves an existing standard field with another identifier', async () => {
-    const identifier = VIEW.viewFields.assignedTasks.universalIdentifier;
+    const identifier = VIEW.viewFields.ownedRecords.universalIdentifier;
     const existingField =
       maps.flatViewFieldMaps.byUniversalIdentifier[identifier]!;
     maps.flatViewFieldMaps.byUniversalIdentifier = removePropertiesFromRecord(
@@ -426,7 +426,7 @@ describe('SyncWorkspaceMemberRecordPageCommand', () => {
     });
     maps.flatViewFieldMaps.byUniversalIdentifier[identifier] = {
       ...maps.flatViewFieldMaps.byUniversalIdentifier[
-        VIEW.viewFields.assignedTasks.universalIdentifier
+        VIEW.viewFields.ownedRecords.universalIdentifier
       ]!,
       universalIdentifier: identifier,
       fieldMetadataUniversalIdentifier: head.universalIdentifier,
@@ -439,7 +439,7 @@ describe('SyncWorkspaceMemberRecordPageCommand', () => {
     addRelation();
     const inactiveField =
       maps.flatViewFieldMaps.byUniversalIdentifier[
-        VIEW.viewFields.assignedTasks.universalIdentifier
+        VIEW.viewFields.ownedRecords.universalIdentifier
       ]!;
     inactiveField.isActive = false;
     inactiveField.position = 100;

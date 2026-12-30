@@ -292,7 +292,13 @@ export class FilterArgProcessorService {
       throwUseJoinColumnInstead(key);
     }
 
-    if (depth >= MAX_RELATION_FILTER_DEPTH) {
+    const isOwnerJunctionFilter =
+      depth === MAX_RELATION_FILTER_DEPTH &&
+      isDefined(fieldMetadata.settings) &&
+      'junctionTargetFieldId' in fieldMetadata.settings &&
+      isDefined(fieldMetadata.settings.junctionTargetFieldId);
+
+    if (depth >= MAX_RELATION_FILTER_DEPTH && !isOwnerJunctionFilter) {
       throw new CommonQueryRunnerException(
         `Relation filter nesting deeper than ${MAX_RELATION_FILTER_DEPTH} hop is not supported`,
         CommonQueryRunnerExceptionCode.INVALID_ARGS_FILTER,

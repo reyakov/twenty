@@ -15,6 +15,7 @@ export const objectRecordsPermissionsGrantSchema =
     objectUniversalIdentifier: z.string(),
     unreadableFields: z.array(z.string()).optional(),
     uneditableFields: z.array(z.string()).optional(),
+    ownerRestrictedFields: z.array(z.string()).optional(),
   });
 
 export const roleRecordsPermissionsGrantSchema =

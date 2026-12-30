@@ -19,6 +19,8 @@ export type AccountOwnerRlsRoleSetup = {
   originalMemberRoleId: string;
   companyObjectMetadataId: string;
   accountOwnerFieldMetadataId: string;
+  recordOwnerWorkspaceMemberFieldMetadataId: string;
+  workspaceMemberIdFieldMetadataId: string;
 };
 
 export const setupAccountOwnerRlsRole = async ({
@@ -79,6 +81,32 @@ export const setupAccountOwnerRlsRole = async ({
 
   jestExpectToBeDefined(accountOwnerFieldMetadata);
 
+  const recordOwnerObjectMetadata = objects.find(
+    (object) => object.nameSingular === 'recordOwner',
+  );
+
+  jestExpectToBeDefined(recordOwnerObjectMetadata);
+
+  const recordOwnerWorkspaceMemberFieldMetadata =
+    recordOwnerObjectMetadata.fieldsList?.find(
+      (field) => field.name === 'workspaceMember',
+    );
+
+  jestExpectToBeDefined(recordOwnerWorkspaceMemberFieldMetadata);
+
+  const workspaceMemberObjectMetadata = objects.find(
+    (object) => object.nameSingular === 'workspaceMember',
+  );
+
+  jestExpectToBeDefined(workspaceMemberObjectMetadata);
+
+  const workspaceMemberIdFieldMetadata =
+    workspaceMemberObjectMetadata.fieldsList?.find(
+      (field) => field.name === 'id',
+    );
+
+  jestExpectToBeDefined(workspaceMemberIdFieldMetadata);
+
   await revokeObjectRecordsPermissions({
     roleId: customRoleId,
     objectMetadataId: companyObjectMetadata.id,
@@ -97,6 +125,9 @@ export const setupAccountOwnerRlsRole = async ({
     originalMemberRoleId: memberRole.id,
     companyObjectMetadataId: companyObjectMetadata.id,
     accountOwnerFieldMetadataId: accountOwnerFieldMetadata.id,
+    recordOwnerWorkspaceMemberFieldMetadataId:
+      recordOwnerWorkspaceMemberFieldMetadata.id,
+    workspaceMemberIdFieldMetadataId: workspaceMemberIdFieldMetadata.id,
   };
 };
 
@@ -110,8 +141,14 @@ export const upsertAccountOwnerRlsPredicate = async ({
   predicateId: string;
   value: RowLevelPermissionPredicateValue;
   expectToFail?: boolean;
-}) =>
-  upsertRowLevelPermissionRules({
+}) => {
+  const isCurrentWorkspaceMemberSelected =
+    typeof value === 'object' &&
+    value !== null &&
+    'isCurrentWorkspaceMemberSelected' in value &&
+    value.isCurrentWorkspaceMemberSelected === true;
+
+  return upsertRowLevelPermissionRules({
     expectToFail,
     input: {
       roleId: setup.customRoleId,
@@ -124,7 +161,14 @@ export const upsertAccountOwnerRlsPredicate = async ({
           predicates: [
             {
               id: predicateId,
-              fieldMetadataId: setup.accountOwnerFieldMetadataId,
+              relationFieldMetadataId: setup.accountOwnerFieldMetadataId,
+              fieldMetadataId: setup.recordOwnerWorkspaceMemberFieldMetadataId,
+              ...(isCurrentWorkspaceMemberSelected
+                ? {
+                    workspaceMemberFieldMetadataId:
+                      setup.workspaceMemberIdFieldMetadataId,
+                  }
+                : {}),
               operand: RowLevelPermissionPredicateOperand.IS,
               value,
             },
@@ -133,6 +177,7 @@ export const upsertAccountOwnerRlsPredicate = async ({
       ],
     },
   });
+};
 
 export const cleanupAccountOwnerRlsRole = async (
   setup: Partial<AccountOwnerRlsRoleSetup> = {},

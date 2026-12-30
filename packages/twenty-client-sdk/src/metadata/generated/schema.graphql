@@ -2899,6 +2899,7 @@ type FieldPermission {
   fieldMetadataId: UUID!
   id: UUID!
   objectMetadataId: UUID!
+  restrictFieldValueToOwner: Boolean
   roleId: UUID!
   rowLevelPermissionPredicateGroupId: UUID
 }
@@ -2908,6 +2909,7 @@ input FieldPermissionInput {
   canUpdateFieldValue: Boolean
   fieldMetadataId: UUID!
   objectMetadataId: UUID!
+  restrictFieldValueToOwner: Boolean
   rowLevelPermissionPredicateGroupId: UUID
 }
 
@@ -3618,6 +3620,7 @@ type MarketplaceAppRoleFieldPermission {
   canUpdateFieldValue: Boolean
   fieldUniversalIdentifier: String!
   objectUniversalIdentifier: String!
+  restrictFieldValueToOwner: Boolean
   universalIdentifier: String!
 }
 
@@ -4117,6 +4120,7 @@ type Mutation {
   setEnterpriseKey(enterpriseKey: String!): EnterpriseLicenseInfoDTO!
   setInboxAttentionPreferences(input: SetInboxAttentionPreferencesInput!): UserWorkspace!
   setMetadataShare(metadata: ShareableMetadataInput!, principal: RecordSharePrincipalInput!): MetadataSharingDTO!
+  setRecordOwnerField(input: SetRecordOwnerFieldInput!): RecordOwnerField!
   setRecordPrivate(isPrivate: Boolean!, target: RecordTargetInput!): RecordSharingDTO!
   setRecordShare(accessLevel: RecordShareAccessLevel!, principal: RecordSharePrincipalInput!, target: RecordTargetInput!): RecordSharingDTO!
   setResourceCreditSubscriptionPrice(priceId: String!): BillingUpdate!
@@ -4457,6 +4461,7 @@ type ObjectRecordsPermissions {
   canSoftDeleteAllRecords: Boolean!
   canUpdateAllRecords: Boolean!
   objectMetadataId: UUID!
+  ownerRestrictedFields: [UUID!]!
   restrictedFields: JSON! @deprecated(reason: "Use unreadableFields and uneditableFields")
   rowLevelRecordsPermissions: [RowLevelRecordsPermissions!]
   uneditableFields: [UUID!]!
@@ -5022,6 +5027,8 @@ type Query {
   previewMessageCampaignSend(input: PreviewMessageCampaignSendInput!): PreviewMessageCampaignSendOutputDTO!
   publicMarketplaceAppDetail(universalIdentifier: String!): MarketplaceAppDetail!
   publicMarketplaceApps: [MarketplaceApp!]!
+  recordOwnerField(objectMetadataId: UUID!): RecordOwnerField!
+  recordOwnerFieldChoices: [RecordOwnerFieldChoice!]!
   recordPermissions(targets: [RecordTargetInput!]!): [RecordPermissionsResult!]!
   recordSharing(target: RecordTargetInput!): RecordSharingDTO!
   relatedRecordPaths: [RelatedRecordPath!]!
@@ -5062,6 +5069,18 @@ type RecordIdentifier {
   id: UUID!
   imageIdentifier: String
   labelIdentifier: String!
+}
+
+type RecordOwnerField {
+  candidateFieldMetadataIds: [UUID!]!
+  isCustomized: Boolean!
+  objectMetadataId: UUID!
+  ownerFieldMetadataId: UUID
+}
+
+type RecordOwnerFieldChoice {
+  fieldMetadataId: UUID!
+  objectMetadataId: UUID!
 }
 
 type RecordPermissionsDTO {
@@ -5589,6 +5608,11 @@ input SetAppKeyValueInput {
 
 input SetInboxAttentionPreferencesInput {
   preferences: [InboxPreferenceInput!]!
+}
+
+input SetRecordOwnerFieldInput {
+  objectMetadataId: UUID!
+  ownerFieldMetadataId: UUID
 }
 
 enum SettingsFormAiFormType {
@@ -6813,7 +6837,6 @@ type UsageQuotaDefinition {
 type UsageQuotaDefinitions {
   definitions: [UsageQuotaDefinition!]!
   hasAllowancePeriod: Boolean!
-  isIntraWorkspaceLimitEntitled: Boolean!
 }
 
 type UsageQuotaOperatorOnlyScope {
@@ -6841,7 +6864,6 @@ input UsageQuotaScopeInput {
 type UsageQuotaWithConsumption {
   consumedValue: BigInt
   id: UUID!
-  isEnforced: Boolean!
   limitValue: BigInt!
   operationType: UsageOperationType!
   periodEnd: DateTime

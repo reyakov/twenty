@@ -31,6 +31,9 @@ export const getPredicateFromManifest = ({
       fieldMetadataIdByUniversalIdentifier.get(
         predicateManifest.fieldUniversalIdentifier,
       ) ?? predicateManifest.fieldUniversalIdentifier,
+    relationFieldMetadataId: toFieldMetadataId(
+      predicateManifest.relationFieldUniversalIdentifier,
+    ),
     operand: predicateManifest.operand,
     value: predicateManifest.value,
     subFieldName: predicateManifest.subFieldName,

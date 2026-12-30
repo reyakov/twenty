@@ -11,7 +11,6 @@ import {
   UsageLimitExceptionCode,
 } from 'src/engine/core-modules/usage-limit/exceptions/usage-limit.exception';
 import { UsageLimitDefaultValueService } from 'src/engine/core-modules/usage-limit/services/usage-limit-default-value.service';
-import { UsageLimitEntitlementService } from 'src/engine/core-modules/usage-limit/services/usage-limit-entitlement.service';
 import { type SpeedBucketOutcome } from 'src/engine/core-modules/usage-limit/types/speed-bucket-outcome.type';
 import { type SpeedBucketRequest } from 'src/engine/core-modules/usage-limit/types/speed-bucket-request.type';
 import { type SpeedLimitDefaultDefinition } from 'src/engine/core-modules/usage-limit/types/speed-limit-default-definition.type';
@@ -33,7 +32,6 @@ export class UsageLimitSpeedService {
     private readonly throttlerService: ThrottlerService,
     private readonly workspaceCacheService: WorkspaceCacheService,
     private readonly twentyConfigService: TwentyConfigService,
-    private readonly usageLimitEntitlementService: UsageLimitEntitlementService,
     private readonly usageLimitDefaultValueService: UsageLimitDefaultValueService,
   ) {}
 
@@ -232,10 +230,7 @@ export class UsageLimitSpeedService {
 
       return buildSpeedBuckets({
         speedLimitDefaults,
-        limits: await this.usageLimitEntitlementService.findEnforceableLimits({
-          workspaceId,
-          limits: usageLimits.byResourceType[resourceType] ?? [],
-        }),
+        limits: usageLimits.byResourceType[resourceType] ?? [],
         authContext,
         resourceType,
         operationType,

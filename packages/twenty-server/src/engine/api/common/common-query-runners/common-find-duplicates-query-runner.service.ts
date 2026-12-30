@@ -29,6 +29,7 @@ import {
 import { CommonSelectedFieldsResult } from 'src/engine/api/common/types/common-selected-fields-result.type';
 import { getPageInfo } from 'src/engine/api/common/utils/get-page-info.util';
 import { buildColumnsToSelect } from 'src/engine/api/common/utils/build-columns-to-select';
+import { applyReadValidationExemptions } from 'src/engine/api/common/common-query-runners/utils/apply-read-validation-exemptions.util';
 import { buildDuplicateSourceColumnsToSelect } from 'src/engine/api/common/common-query-runners/utils/build-duplicate-source-columns-to-select.util';
 import { buildDuplicateConditions } from 'src/engine/api/utils/build-duplicate-conditions.util';
 import { buildFieldMapsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-field-metadata/utils/build-field-maps-from-flat-object-metadata.util';
@@ -58,6 +59,11 @@ export class CommonFindDuplicatesQueryRunnerService extends CommonBaseQueryRunne
     const existingRecordsQueryBuilder = readRepository.createQueryBuilder(
       flatObjectMetadata.nameSingular,
     );
+
+    applyReadValidationExemptions({
+      queryBuilder: existingRecordsQueryBuilder,
+      selection: args.selectedFieldsResult,
+    });
 
     let objectRecords: Partial<ObjectRecord>[] = [];
 
@@ -122,6 +128,11 @@ export class CommonFindDuplicatesQueryRunnerService extends CommonBaseQueryRunne
 
           const duplicateRecordsQueryBuilder =
             readRepository.createQueryBuilder(flatObjectMetadata.nameSingular);
+
+          applyReadValidationExemptions({
+            queryBuilder: duplicateRecordsQueryBuilder,
+            selection: args.selectedFieldsResult,
+          });
 
           commonQueryParser.applyFilterToBuilder({
             queryBuilder: duplicateRecordsQueryBuilder,

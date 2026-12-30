@@ -8,10 +8,6 @@ import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/bil
 import { BILLING_ENTITLEMENT_STATE_LOCK_OPTIONS } from 'src/engine/core-modules/billing/constants/billing-entitlement-state-lock-options.constant';
 import { buildBillingEntitlementStateLockKey } from 'src/engine/core-modules/billing/utils/build-billing-entitlement-state-lock-key.util';
 import { buildBillingEntitlementsFromLookupKeys } from 'src/engine/core-modules/billing/utils/build-billing-entitlements-from-lookup-keys.util';
-import { UsageLimitQuotaService } from 'src/engine/core-modules/usage-limit/services/usage-limit-quota.service';
-import { UsageLimitStockService } from 'src/engine/core-modules/usage-limit/services/usage-limit-stock.service';
-import { ChannelVisibilityRoleWideAccessRevokeService } from 'src/engine/permissions/channel-visibility/services/channel-visibility-role-wide-access-revoke.service';
-import { RowLevelPermissionRuleService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-rule.service';
 import { InjectWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/inject-workspace-scoped-repository.decorator';
 import { WorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/workspace-scoped-repository';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -30,10 +26,6 @@ export class BillingEntitlementSyncService {
   constructor(
     @InjectWorkspaceScopedRepository(BillingEntitlementEntity)
     private readonly billingEntitlementRepository: WorkspaceScopedRepository<BillingEntitlementEntity>,
-    private readonly rowLevelPermissionRuleService: RowLevelPermissionRuleService,
-    private readonly channelVisibilityRoleWideAccessRevokeService: ChannelVisibilityRoleWideAccessRevokeService,
-    private readonly usageLimitQuotaService: UsageLimitQuotaService,
-    private readonly usageLimitStockService: UsageLimitStockService,
     private readonly cacheLockService: CacheLockService,
     private readonly workspaceCacheService: WorkspaceCacheService,
   ) {}
@@ -90,35 +82,11 @@ export class BillingEntitlementSyncService {
     stripeCustomerId,
     activeLookupKeys,
   }: EntitlementTransitionArgs): Promise<SyncedEntitlement[]> {
-    const storedEntitlements =
-      await this.billingEntitlementRepository.find(workspaceId);
-
-    const wasGranted = (key: BillingEntitlementKey) =>
-      storedEntitlements.find((entitlement) => entitlement.key === key)
-        ?.value === true;
-
     const billingEntitlements = buildBillingEntitlementsFromLookupKeys({
       workspaceId,
       stripeCustomerId,
       activeLookupKeys,
     });
-
-    const isGranted = (key: BillingEntitlementKey) =>
-      billingEntitlements.find((entitlement) => entitlement.key === key)
-        ?.value === true;
-
-    // Unenforced counters would be charged on enable; reset before committing so a failed reset is retried
-    if (
-      !wasGranted(BillingEntitlementKey.USAGE_LIMIT) &&
-      isGranted(BillingEntitlementKey.USAGE_LIMIT)
-    ) {
-      await this.usageLimitQuotaService.dropIntraWorkspaceLimitCounters(
-        workspaceId,
-      );
-      await this.usageLimitStockService.dropIntraWorkspaceLimitCounters(
-        workspaceId,
-      );
-    }
 
     await this.billingEntitlementRepository.upsert(
       workspaceId,
@@ -132,19 +100,6 @@ export class BillingEntitlementSyncService {
     await this.workspaceCacheService.invalidateAndRecompute(workspaceId, [
       'billingEntitlements',
     ]);
-
-    // After the commit so a failure fails closed (rows stay filtered); checked every pass so a failed cleanup retries
-    if (!isGranted(BillingEntitlementKey.RLS)) {
-      await this.rowLevelPermissionRuleService.replaceRulesWithObjectPermissions(
-        {
-          workspaceId,
-          keptRuleIds:
-            await this.channelVisibilityRoleWideAccessRevokeService.findChannelRecordRuleIds(
-              workspaceId,
-            ),
-        },
-      );
-    }
 
     return billingEntitlements.map(({ key, value }) => ({ key, value }));
   }

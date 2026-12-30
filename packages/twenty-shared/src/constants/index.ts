@@ -98,6 +98,7 @@ export { MULTI_ITEM_FIELD_DEFAULT_MAX_VALUES } from './MultiItemFieldDefaultMaxV
 export { MULTI_ITEM_FIELD_MIN_MAX_VALUES } from './MultiItemFieldMinMaxValues';
 export { MUTATION_MAX_MERGE_RECORDS } from './MutationMaxMergeRecords';
 export { OBJECTS_WITH_CHANNEL_VISIBILITY_CONSTRAINTS } from './ObjectsWithChannelVisibilityConstraints';
+export { OWNER_FIELD_NAME_BY_STANDARD_OBJECT_NAME_SINGULAR } from './OwnerFieldNameByStandardObjectNameSingular';
 export { PAGE_LAYOUT_FILTER_FIELD_TYPES } from './PageLayoutFilterFieldTypes';
 export { PAGE_LAYOUT_FILTER_TYPES } from './PageLayoutFilterTypes';
 export { PARTNER_PATTERN } from './PartnerPattern';

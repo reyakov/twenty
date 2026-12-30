@@ -17,18 +17,6 @@ export const buildCompanyStandardFlatIndexMetadatas = ({
   AllStandardObjectIndexName<'company'>,
   FlatIndexMetadata
 > => ({
-  accountOwnerIdIndex: createStandardIndexFlatMetadata({
-    objectName,
-    workspaceId,
-    context: {
-      indexName: 'accountOwnerIdIndex',
-      relatedFieldNames: ['accountOwner'],
-    },
-    standardObjectMetadataRelatedEntityIds,
-    dependencyFlatEntityMaps,
-    twentyStandardApplicationId,
-    now,
-  }),
   domainNameUniqueIndex: createStandardIndexFlatMetadata({
     objectName,
     workspaceId,

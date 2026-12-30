@@ -14,6 +14,7 @@ import {
 import { getFilterTypeFromFieldType, isDefined } from 'twenty-shared/utils';
 
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
+import { getRelationTargetFieldLabel } from '@/object-metadata/utils/getRelationTargetFieldLabel';
 import { type RecordFilterGroup } from '@/object-record/record-filter-group/types/RecordFilterGroup';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import { type CompositeFieldSubFieldName } from '@/settings/data-model/types/CompositeFieldSubFieldName';
@@ -99,8 +100,15 @@ export const getPredicateValueString = (
 export const convertPredicateToRecordFilter = (
   predicate: RulePredicate,
   fieldMetadataItem: FieldMetadataItem | undefined,
+  sourceFieldMetadataItem?: FieldMetadataItem,
 ): RecordFilter | null => {
   if (!isDefined(fieldMetadataItem)) {
+    return null;
+  }
+
+  const hasRelationPath = isDefined(predicate.relationFieldMetadataId);
+
+  if (hasRelationPath && !isDefined(sourceFieldMetadataItem)) {
     return null;
   }
 
@@ -110,12 +118,24 @@ export const convertPredicateToRecordFilter = (
 
   return {
     id: predicate.id,
-    fieldMetadataId: predicate.fieldMetadataId,
+    fieldMetadataId:
+      hasRelationPath && isDefined(sourceFieldMetadataItem)
+        ? sourceFieldMetadataItem.id
+        : predicate.fieldMetadataId,
+    relationTargetFieldMetadataId: hasRelationPath
+      ? predicate.fieldMetadataId
+      : null,
     value: valueString,
     displayValue: valueString,
     type: filterType,
     operand: PREDICATE_OPERAND_TO_VIEW_FILTER_OPERAND[predicate.operand],
-    label: fieldMetadataItem.label,
+    label:
+      hasRelationPath && isDefined(sourceFieldMetadataItem)
+        ? getRelationTargetFieldLabel({
+            sourceFieldMetadataItem,
+            relationTargetFieldMetadataItem: fieldMetadataItem,
+          })
+        : fieldMetadataItem.label,
     subFieldName: predicate.subFieldName as
       | CompositeFieldSubFieldName
       | null
@@ -162,15 +182,26 @@ export const convertRecordFilterToPredicateManifest = ({
   fieldUniversalIdentifierById: Map<string, string>;
 } & RuleReference): FlattenedRowLevelPermissionPredicateManifest => {
   const dynamicValue = filter.rlsDynamicValue;
+  const relationFieldMetadataId = isDefined(
+    filter.relationTargetFieldMetadataId,
+  )
+    ? filter.fieldMetadataId
+    : null;
+  const targetFieldMetadataId = isDefined(filter.relationTargetFieldMetadataId)
+    ? filter.relationTargetFieldMetadataId
+    : filter.fieldMetadataId;
 
   return {
     ...rule,
     universalIdentifier: filter.id,
     predicateGroupUniversalIdentifier: filter.recordFilterGroupId ?? null,
     fieldUniversalIdentifier:
-      fieldUniversalIdentifierById.get(filter.fieldMetadataId) ??
-      filter.fieldMetadataId,
-    relationFieldUniversalIdentifier: null,
+      fieldUniversalIdentifierById.get(targetFieldMetadataId) ??
+      targetFieldMetadataId,
+    relationFieldUniversalIdentifier: isDefined(relationFieldMetadataId)
+      ? (fieldUniversalIdentifierById.get(relationFieldMetadataId) ??
+        relationFieldMetadataId)
+      : null,
     operand: VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND[filter.operand],
     value: isDefined(dynamicValue) ? null : filter.value || null,
     subFieldName: filter.subFieldName ?? null,

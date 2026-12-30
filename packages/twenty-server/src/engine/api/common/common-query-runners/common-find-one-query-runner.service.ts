@@ -20,6 +20,7 @@ import {
   FindOneQueryArgs,
 } from 'src/engine/api/common/types/common-query-args.type';
 import { buildColumnsToSelect } from 'src/engine/api/common/utils/build-columns-to-select';
+import { applyReadValidationExemptions } from 'src/engine/api/common/common-query-runners/utils/apply-read-validation-exemptions.util';
 
 @Injectable()
 export class CommonFindOneQueryRunnerService extends CommonRecordQueryRunnerService<
@@ -45,6 +46,11 @@ export class CommonFindOneQueryRunnerService extends CommonRecordQueryRunnerServ
     const queryBuilder = readRepository.createQueryBuilder(
       flatObjectMetadata.nameSingular,
     );
+
+    applyReadValidationExemptions({
+      queryBuilder,
+      selection: args.selectedFieldsResult,
+    });
 
     commonQueryParser.applyFilterToBuilder({
       queryBuilder,

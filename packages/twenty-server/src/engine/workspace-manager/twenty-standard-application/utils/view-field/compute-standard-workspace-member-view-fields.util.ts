@@ -64,43 +64,15 @@ export const computeStandardWorkspaceMemberViewFields = (
           viewFieldGroupName: 'system',
         },
       }),
-    workspaceMemberRecordPageFieldsAssignedTasks:
+    workspaceMemberRecordPageFieldsOwnedRecords:
       createStandardViewFieldFlatMetadata({
         ...args,
         objectName: 'workspaceMember',
         context: {
           viewName: 'workspaceMemberRecordPageFields',
-          viewFieldName: 'assignedTasks',
-          fieldName: 'assignedTasks',
+          viewFieldName: 'ownedRecords',
+          fieldName: 'ownedRecords',
           position: 0,
-          isVisible: true,
-          size: 150,
-          viewFieldGroupName: 'relations',
-        },
-      }),
-    workspaceMemberRecordPageFieldsAccountOwnerForCompanies:
-      createStandardViewFieldFlatMetadata({
-        ...args,
-        objectName: 'workspaceMember',
-        context: {
-          viewName: 'workspaceMemberRecordPageFields',
-          viewFieldName: 'accountOwnerForCompanies',
-          fieldName: 'accountOwnerForCompanies',
-          position: 1,
-          isVisible: true,
-          size: 150,
-          viewFieldGroupName: 'relations',
-        },
-      }),
-    workspaceMemberRecordPageFieldsOwnedOpportunities:
-      createStandardViewFieldFlatMetadata({
-        ...args,
-        objectName: 'workspaceMember',
-        context: {
-          viewName: 'workspaceMemberRecordPageFields',
-          viewFieldName: 'ownedOpportunities',
-          fieldName: 'ownedOpportunities',
-          position: 2,
           isVisible: true,
           size: 150,
           viewFieldGroupName: 'relations',
@@ -130,26 +102,14 @@ export const computeStandardWorkspaceMemberViewFields = (
         size: 150,
       },
     }),
-    allWorkspaceMembersOwnedOpportunities: createStandardViewFieldFlatMetadata({
+    allWorkspaceMembersOwnedRecords: createStandardViewFieldFlatMetadata({
       ...args,
       objectName: 'workspaceMember',
       context: {
         viewName: 'allWorkspaceMembers',
-        viewFieldName: 'ownedOpportunities',
-        fieldName: 'ownedOpportunities',
+        viewFieldName: 'ownedRecords',
+        fieldName: 'ownedRecords',
         position: 2,
-        isVisible: true,
-        size: 150,
-      },
-    }),
-    allWorkspaceMembersAssignedTasks: createStandardViewFieldFlatMetadata({
-      ...args,
-      objectName: 'workspaceMember',
-      context: {
-        viewName: 'allWorkspaceMembers',
-        viewFieldName: 'assignedTasks',
-        fieldName: 'assignedTasks',
-        position: 3,
         isVisible: true,
         size: 150,
       },

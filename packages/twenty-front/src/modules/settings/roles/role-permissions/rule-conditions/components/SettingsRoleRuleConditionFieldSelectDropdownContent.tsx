@@ -7,6 +7,7 @@ import { Dropdown } from 'twenty-ui/components/navigation';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { SettingsRoleRuleConditionFieldSelectFieldMenu } from '@/settings/roles/role-permissions/rule-conditions/components/SettingsRoleRuleConditionFieldSelectFieldMenu';
 import { SettingsRoleRuleConditionFieldSelectSubFieldMenu } from '@/settings/roles/role-permissions/rule-conditions/components/SettingsRoleRuleConditionFieldSelectSubFieldMenu';
+import { SettingsRoleRuleConditionRelationTargetFieldSelectMenu } from '@/settings/roles/role-permissions/rule-conditions/components/SettingsRoleRuleConditionRelationTargetFieldSelectMenu';
 
 type SettingsRoleRuleConditionFieldSelectDropdownContentProps = {
   recordFilterId: string;
@@ -34,6 +35,14 @@ export const SettingsRoleRuleConditionFieldSelectDropdownContent = ({
           <SettingsRoleRuleConditionFieldSelectSubFieldMenu
             recordFilterId={recordFilterId}
             fieldMetadataItem={subPageFieldMetadataItem}
+          />
+        )}
+      </Dropdown.Page>
+      <Dropdown.Page id="relation-target">
+        {isDefined(subPageFieldMetadataItem) && (
+          <SettingsRoleRuleConditionRelationTargetFieldSelectMenu
+            recordFilterId={recordFilterId}
+            sourceFieldMetadataItem={subPageFieldMetadataItem}
           />
         )}
       </Dropdown.Page>

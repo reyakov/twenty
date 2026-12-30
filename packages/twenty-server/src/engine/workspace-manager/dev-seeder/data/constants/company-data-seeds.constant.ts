@@ -25,7 +25,6 @@ export const COMPANY_DATA_SEED_COLUMNS: (keyof CompanyDataSeed)[] = [
   'createdBySource',
   'createdByWorkspaceMemberId',
   'createdByName',
-  'accountOwnerId',
   'updatedBySource',
   'updatedByWorkspaceMemberId',
   'updatedByName',

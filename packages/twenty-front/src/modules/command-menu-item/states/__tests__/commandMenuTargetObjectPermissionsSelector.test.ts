@@ -30,6 +30,7 @@ describe('commandMenuTargetObjectPermissionsSelector', () => {
           canDestroyAllRecords: false,
           unreadableFields: [],
           uneditableFields: [],
+          ownerRestrictedFields: [],
         },
         {
           objectMetadataId: getMockObjectMetadataItemOrThrow('opportunity').id,
@@ -40,6 +41,7 @@ describe('commandMenuTargetObjectPermissionsSelector', () => {
           canDestroyAllRecords: false,
           unreadableFields: [],
           uneditableFields: [],
+          ownerRestrictedFields: [],
         },
       ],
       isImpersonating: false,

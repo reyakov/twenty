@@ -1292,6 +1292,9 @@ export const STANDARD_OBJECT_FIELDS = {
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
       }),
     },
+    accountOwner: {
+      universalIdentifier: '27e7f546-7c65-475d-bdfd-9cd0fa1d7b87',
+    },
   },
   noteTarget: {
     target: { universalIdentifier: '20202020-f635-435d-ab8d-e1168b375c70' },
@@ -1528,6 +1531,9 @@ export const STANDARD_OBJECT_FIELDS = {
           STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.timelineActivity,
       }),
     },
+    accountOwner: {
+      universalIdentifier: '84b437b9-cb9d-42f5-8701-2a9f6bbfb156',
+    },
     listMemberships: {
       universalIdentifier: '8b8d1be0-4c94-4413-a2c9-c7ede205a81d',
     },
@@ -1576,6 +1582,73 @@ export const STANDARD_OBJECT_FIELDS = {
     },
     sourceId: {
       universalIdentifier: '534a2244-9feb-4d21-afd9-c9a20052b300',
+    },
+  },
+  recordOwner: {
+    ...buildStandardObjectSystemFields(
+      STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+    ),
+    position: { universalIdentifier: 'c6f3b1d8-3c57-4c7c-9e2d-0f4a6d9b2e18' },
+    workspaceMember: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember,
+      }),
+    },
+    target: { universalIdentifier: 'b2c4647d-5a36-43ae-ac42-435cb1fa0ae9' },
+    targetCompany: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.company,
+      }),
+    },
+    targetPerson: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person,
+      }),
+    },
+    targetOpportunity: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.opportunity,
+      }),
+    },
+    targetNote: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.note,
+      }),
+    },
+    targetTask: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task,
+      }),
     },
   },
   shortLink: {
@@ -1723,14 +1796,15 @@ export const STANDARD_OBJECT_FIELDS = {
     userId: {
       universalIdentifier: '20202020-75a9-4dfc-bf25-2e4b43e89820',
     },
-    assignedTasks: {
-      universalIdentifier: '20202020-61dc-4a1c-99e8-38ebf8d2bbeb',
-    },
-    ownedOpportunities: {
-      universalIdentifier: '20202020-9e4d-4b3a-8c1f-6d7e8f9a0b1c',
-    },
-    accountOwnerForCompanies: {
-      universalIdentifier: '20202020-dc29-4bd4-a3c1-29eafa324bee',
+    ownedRecords: {
+      universalIdentifier: getSystemRelationFieldUniversalIdentifier({
+        applicationUniversalIdentifier:
+          TWENTY_STANDARD_APPLICATION_UNIVERSAL_IDENTIFIER,
+        objectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.workspaceMember,
+        relationTargetObjectUniversalIdentifier:
+          STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.recordOwner,
+      }),
     },
     messageParticipants: {
       universalIdentifier: '20202020-8f99-48bc-a5eb-edd33dd54188',

@@ -96,4 +96,67 @@ describe('rowLevelPermissionPredicateConversion', () => {
       ).toEqual(predicateManifest);
     },
   );
+
+  it('round-trips a relation traversal condition through the record filter shape', () => {
+    const ownerField = getMockFieldMetadataItemOrThrow({
+      objectMetadataItem: getMockObjectMetadataItemOrThrow('opportunity'),
+      fieldName: 'owner',
+    });
+    const workspaceMemberObject =
+      getMockObjectMetadataItemOrThrow('workspaceMember');
+    const workspaceMemberField = workspaceMemberObject.fields.find(
+      (field) => field.name === 'id',
+    );
+
+    expect(workspaceMemberField).toBeDefined();
+
+    const predicateManifest: FlattenedRowLevelPermissionPredicateManifest = {
+      ...VALUE_PREDICATE,
+      fieldUniversalIdentifier: workspaceMemberField!.universalIdentifier,
+      relationFieldUniversalIdentifier: ownerField.universalIdentifier,
+      operand: RowLevelPermissionPredicateOperand.IS,
+      value: null,
+      workspaceMemberFieldUniversalIdentifier:
+        workspaceMemberField!.universalIdentifier,
+      workspaceMemberRelationFieldUniversalIdentifier: null,
+      workspaceMemberRelationFilterFieldUniversalIdentifier: null,
+      workspaceMemberRelationFilterValues: null,
+    };
+    const fieldIds = new Map(FIELD_IDS);
+
+    fieldIds.set(ownerField.universalIdentifier, ownerField.id);
+    fieldIds.set(
+      workspaceMemberField!.universalIdentifier,
+      workspaceMemberField!.id,
+    );
+
+    const filter = convertPredicateToRecordFilter(
+      getPredicateFromManifest({
+        predicateManifest,
+        fieldMetadataIdByUniversalIdentifier: fieldIds,
+      }),
+      workspaceMemberField,
+      ownerField,
+    );
+
+    expect(filter).not.toBeNull();
+    expect(filter?.fieldMetadataId).toBe(ownerField.id);
+    expect(filter?.relationTargetFieldMetadataId).toBe(
+      workspaceMemberField!.id,
+    );
+
+    expect(
+      isDefined(filter) &&
+        convertRecordFilterToPredicateManifest({
+          filter,
+          fieldUniversalIdentifierById: new Map(
+            [...fieldIds.entries()].map(([universalIdentifier, id]) => [
+              id,
+              universalIdentifier,
+            ]),
+          ),
+          ...RULE,
+        }),
+    ).toEqual(predicateManifest);
+  });
 });

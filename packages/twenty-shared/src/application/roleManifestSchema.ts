@@ -14,6 +14,7 @@ import { RowLevelPermissionPredicateOperand } from '@/types/RowLevelPermissionPr
 const fieldRestrictionsManifestSchema = z.strictObject({
   unreadableFields: z.array(z.string()).optional(),
   uneditableFields: z.array(z.string()).optional(),
+  ownerRestrictedFields: z.array(z.string()).optional(),
   fieldPermissionIdentifiers: z
     .array(
       z.strictObject({

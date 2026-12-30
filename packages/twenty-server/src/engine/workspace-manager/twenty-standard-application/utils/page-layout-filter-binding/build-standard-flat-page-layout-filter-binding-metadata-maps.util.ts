@@ -36,6 +36,9 @@ export const buildStandardFlatPageLayoutFilterBindingMetadataMaps = ({
   const opportunityFieldIds =
     standardObjectMetadataRelatedEntityIds.opportunity.fields;
   const opportunityFields = STANDARD_OBJECTS.opportunity.fields;
+  const recordOwnerFieldIds =
+    standardObjectMetadataRelatedEntityIds.recordOwner.fields;
+  const recordOwnerFields = STANDARD_OBJECTS.recordOwner.fields;
   const widgetIds =
     standardPageLayoutMetadataRelatedEntityIds.myFirstDashboard.tabs.tab1
       .widgets;
@@ -48,12 +51,17 @@ export const buildStandardFlatPageLayoutFilterBindingMetadataMaps = ({
       fieldMetadataId: opportunityFieldIds.owner.id,
       fieldMetadataUniversalIdentifier:
         opportunityFields.owner.universalIdentifier,
+      relationTargetFieldMetadataId: recordOwnerFieldIds.workspaceMember.id,
+      relationTargetFieldMetadataUniversalIdentifier:
+        recordOwnerFields.workspaceMember.universalIdentifier,
     },
     {
       filterDefinition: myFirstDashboard.filters.closeDate,
       fieldMetadataId: opportunityFieldIds.closeDate.id,
       fieldMetadataUniversalIdentifier:
         opportunityFields.closeDate.universalIdentifier,
+      relationTargetFieldMetadataId: null,
+      relationTargetFieldMetadataUniversalIdentifier: null,
     },
   ];
 
@@ -63,6 +71,8 @@ export const buildStandardFlatPageLayoutFilterBindingMetadataMaps = ({
     filterDefinition,
     fieldMetadataId,
     fieldMetadataUniversalIdentifier,
+    relationTargetFieldMetadataId,
+    relationTargetFieldMetadataUniversalIdentifier,
   } of boundFilters) {
     const filter = findFlatEntityByUniversalIdentifierOrThrow({
       flatEntityMaps: flatPageLayoutFilterMaps,
@@ -87,8 +97,8 @@ export const buildStandardFlatPageLayoutFilterBindingMetadataMaps = ({
             widgetDefinitions[widgetName].universalIdentifier,
           fieldMetadataId,
           fieldMetadataUniversalIdentifier,
-          relationTargetFieldMetadataId: null,
-          relationTargetFieldMetadataUniversalIdentifier: null,
+          relationTargetFieldMetadataId,
+          relationTargetFieldMetadataUniversalIdentifier,
           subFieldName: null,
           isActive: true,
           overrides: null,

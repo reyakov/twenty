@@ -33,6 +33,7 @@ const readOnlyPermissions: ObjectRecordsPermissions = {
   canDestroyAllRecords: false,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
 };
 
 const readOnlyPrincipals: PermissionsPrincipalsWithRolesContext = {

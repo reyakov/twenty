@@ -6,12 +6,15 @@ import { AddInboxUnassignedViewCommand } from 'src/database/commands/upgrade-ver
 import { CompleteInboxChannelViewsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797502810955-complete-inbox-channel-views.command';
 import { RemoveFavoriteChatsSectionsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797520425836-remove-favorite-chats-sections.command';
 import { RequireCallDirectionAndParticipantRoleCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797525462798-require-call-direction-and-participant-role.command';
+import { ReplaceSupportersWithMultiOwnerAccountOwnerCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1800000000002-replace-supporters-with-multi-owner-account-owner.command';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
+import { AccessGroupComputationModule } from 'src/engine/permissions/internal/access-group/access-group-computation.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace-migration/workspace-migration.module';
 
 @Module({
   imports: [
+    AccessGroupComputationModule,
     ApplicationModule,
     WorkspaceCacheModule,
     WorkspaceIteratorModule,
@@ -23,6 +26,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     CompleteInboxChannelViewsCommand,
     RemoveFavoriteChatsSectionsCommand,
     RequireCallDirectionAndParticipantRoleCommand,
+    ReplaceSupportersWithMultiOwnerAccountOwnerCommand,
   ],
 })
 export class V2_74_UpgradeVersionCommandModule {}

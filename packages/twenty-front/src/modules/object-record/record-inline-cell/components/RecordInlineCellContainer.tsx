@@ -1,6 +1,6 @@
 import { FieldDescriptionTooltip } from '@/object-record/record-field/ui/components/FieldDescriptionTooltip';
 import { styled } from '@linaria/react';
-import { useContext } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { useTheme, themeCssVariables } from 'twenty-ui/theme';
 
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
@@ -60,7 +60,11 @@ export const StyledSkeletonDiv = styled.div`
   height: 24px;
 `;
 
-export const RecordInlineCellContainer = () => {
+export const RecordInlineCellContainer = ({
+  children,
+}: {
+  children?: ReactNode;
+}) => {
   const { readonly, IconLabel, label, labelWidth, showLabel } =
     useRecordInlineCellContext();
   const theme = useTheme();
@@ -126,7 +130,7 @@ export const RecordInlineCellContainer = () => {
         </Tooltip>
       )}
       <StyledValueContainer readonly={readonly ?? false} id={anchorId}>
-        <RecordInlineCellValue />
+        <RecordInlineCellValue>{children}</RecordInlineCellValue>
       </StyledValueContainer>
     </StyledInlineCellBaseContainer>
   );

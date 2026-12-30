@@ -1,6 +1,5 @@
 import { ObjectMetadataIcon } from '@/object-metadata/components/ObjectMetadataIcon';
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
-import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useObjectMetadataItemById } from '@/object-metadata/hooks/useObjectMetadataItemById';
 import { SettingsPageContainer } from '@/settings/components/SettingsPageContainer';
 import { useRowLevelPermissionRulesInDraftRole } from '@/settings/roles/role-permissions/object-overrides/hooks/useRowLevelPermissionRulesInDraftRole';
@@ -16,7 +15,6 @@ import { SettingsWizardStepBar } from '@/settings/components/layout/SettingsWiza
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useSettingsRoleSubPageLinks } from '@/settings/roles/hooks/useSettingsRoleSubPageLinks';
-import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import {
   isDefined,
   isRecordFilterValueValid,
@@ -26,8 +24,6 @@ import { IconCheck, IconTrash } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { useTheme } from 'twenty-ui/theme';
 import { Section } from 'twenty-ui/components/layout';
-import { checkIfBillingEntitlementIsEnabledOnWorkspace } from '@/workspace/utils/checkIfBillingEntitlementIsEnabledOnWorkspace';
-import { BillingEntitlementKey } from '~/generated-metadata/graphql';
 import { useLingui } from '@lingui/react/macro';
 
 type SettingsRoleRuleFormProps = {
@@ -45,8 +41,6 @@ export const SettingsRoleRuleForm = ({
   const navigate = useNavigate();
   const rowLevelPermissionRuleId = searchParams.get('rowLevelPermissionRuleId');
 
-  const currentWorkspace = useAtomStateValue(currentWorkspaceState);
-
   const settingsDraftRole = useAtomFamilyStateValue(
     settingsDraftRoleFamilyState,
     roleId,
@@ -60,12 +54,6 @@ export const SettingsRoleRuleForm = ({
   const objectMetadata = useObjectMetadataItemById({
     objectId: objectMetadataId,
   });
-
-  const isRLSBillingEntitlementEnabled =
-    checkIfBillingEntitlementIsEnabledOnWorkspace(
-      BillingEntitlementKey.RLS,
-      currentWorkspace,
-    );
 
   const objectMetadataItem = objectMetadata.objectMetadataItem;
 
@@ -167,15 +155,12 @@ export const SettingsRoleRuleForm = ({
           objectMetadataItem={objectMetadataItem}
           roleId={roleId}
           rowLevelPermissionRuleId={rule.universalIdentifier}
-          hasOrganizationPlan={isRLSBillingEntitlementEnabled}
         />
-        {isRLSBillingEntitlementEnabled && (
-          <SettingsRoleRuleAllowsSection
-            roleId={roleId}
-            objectMetadataItem={objectMetadataItem}
-            rule={rule}
-          />
-        )}
+        <SettingsRoleRuleAllowsSection
+          roleId={roleId}
+          objectMetadataItem={objectMetadataItem}
+          rule={rule}
+        />
         {isRuleSaved && (
           <Section.Root>
             <Section.Header

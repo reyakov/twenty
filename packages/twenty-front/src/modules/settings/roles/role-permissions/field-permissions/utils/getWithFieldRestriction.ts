@@ -20,11 +20,13 @@ export const getWithFieldRestriction = <
   fieldUniversalIdentifier,
   isUnreadable,
   isUneditable,
+  isOwnerRestricted,
 }: {
   fieldRestrictions: TFieldRestrictions;
   fieldUniversalIdentifier: string;
   isUnreadable: boolean;
   isUneditable: boolean;
+  isOwnerRestricted?: boolean;
 }): TFieldRestrictions => ({
   ...fieldRestrictions,
   unreadableFields: getWithFieldListed({
@@ -37,4 +39,13 @@ export const getWithFieldRestriction = <
     fieldUniversalIdentifier,
     isListed: isUneditable,
   }),
+  ...(isOwnerRestricted === undefined
+    ? {}
+    : {
+        ownerRestrictedFields: getWithFieldListed({
+          fields: fieldRestrictions.ownerRestrictedFields,
+          fieldUniversalIdentifier,
+          isListed: isOwnerRestricted,
+        }),
+      }),
 });

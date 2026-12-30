@@ -34,6 +34,7 @@ import { ProcessAggregateHelper } from 'src/engine/api/common/utils/process-aggr
 import { type RecordQueryTimer } from 'src/engine/api/common/common-query-runners/metrics/create-record-query-timer.util';
 import { getRecordQueryBatchKind } from 'src/engine/api/common/common-query-runners/metrics/get-record-query-batch-kind.util';
 import { buildColumnsToSelect } from 'src/engine/api/common/utils/build-columns-to-select';
+import { applyReadValidationExemptions } from 'src/engine/api/common/common-query-runners/utils/apply-read-validation-exemptions.util';
 import { getTargetObjectMetadataOrThrow } from 'src/engine/api/common/utils/get-target-object-metadata.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
@@ -227,6 +228,11 @@ export class ProcessNestedRelationsHelper {
     let targetObjectQueryBuilder = targetObjectRepository.createQueryBuilder(
       targetObjectNameSingular,
     );
+
+    applyReadValidationExemptions({
+      queryBuilder: targetObjectQueryBuilder,
+      selection: relationSelection.selection,
+    });
 
     const columnsToSelect: Record<string, boolean> = buildColumnsToSelect({
       selection: relationSelection.selection,

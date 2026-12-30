@@ -25,6 +25,7 @@ const buildRole = (
         canDestroyAllRecords: false,
         unreadableFields: [],
         uneditableFields: [],
+        ownerRestrictedFields: [],
         ...permissions,
       },
     ]),

@@ -6,6 +6,7 @@ export type RulePredicate = Pick<
   RowLevelPermissionPredicate,
   | 'id'
   | 'fieldMetadataId'
+  | 'relationFieldMetadataId'
   | 'operand'
   | 'value'
   | 'subFieldName'

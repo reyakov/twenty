@@ -15,8 +15,6 @@ import {
   IdentityProviderType,
   OidcResponseType,
 } from 'src/engine/core-modules/sso/workspace-sso-identity-provider.entity';
-import { BillingEntitlementKey } from 'src/engine/core-modules/billing/enums/billing-entitlement-key.enum';
-import { BillingService } from 'src/engine/core-modules/billing/services/billing.service';
 import { InjectCacheStorage } from 'src/engine/core-modules/cache-storage/decorators/cache-storage.decorator';
 import { CacheStorageService } from 'src/engine/core-modules/cache-storage/services/cache-storage.service';
 import { CacheStorageNamespace } from 'src/engine/core-modules/cache-storage/types/cache-storage-namespace.enum';
@@ -37,8 +35,6 @@ import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twent
 
 @Injectable()
 export class SsoService {
-  private readonly featureLookUpKey = BillingEntitlementKey.SSO;
-
   // openid-client resolves this hook on the Issuer class, issuer and client instances, so all three get it.
   // It deep-merges the result with its own per-request options, so only the agent is returned.
   private readonly oidcHttpOptions = (url: URL) => ({
@@ -49,27 +45,12 @@ export class SsoService {
     @InjectRepository(WorkspaceSsoIdentityProviderEntity)
     private readonly workspaceSsoIdentityProviderRepository: Repository<WorkspaceSsoIdentityProviderEntity>,
     private readonly twentyConfigService: TwentyConfigService,
-    private readonly billingService: BillingService,
     private readonly exceptionHandlerService: ExceptionHandlerService,
     private readonly secureHttpClientService: SecureHttpClientService,
     @InjectCacheStorage(CacheStorageNamespace.EngineAuthSession)
     private readonly cacheStorage: CacheStorageService,
   ) {
     Issuer[custom.http_options] = this.oidcHttpOptions;
-  }
-
-  private async isSsoEnabled(workspaceId: string) {
-    const isSsoBillingEnabled = await this.billingService.hasEntitlement(
-      workspaceId,
-      this.featureLookUpKey,
-    );
-
-    if (!isSsoBillingEnabled) {
-      throw new SsoException(
-        `No entitlement found for this workspace`,
-        SsoExceptionCode.SSO_DISABLE,
-      );
-    }
   }
 
   async discoverOidcIssuer(issuerUrl: string) {
@@ -95,8 +76,6 @@ export class SsoService {
     workspaceId: string,
   ) {
     try {
-      await this.isSsoEnabled(workspaceId);
-
       const issuer = await this.discoverOidcIssuer(data.issuer);
 
       const identityProvider =
@@ -137,8 +116,6 @@ export class SsoService {
     >,
     workspaceId: string,
   ) {
-    await this.isSsoEnabled(workspaceId);
-
     const identityProvider = {
       id: data.id,
       name: data.name,

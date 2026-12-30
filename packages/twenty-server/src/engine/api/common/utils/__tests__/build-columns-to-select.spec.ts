@@ -306,6 +306,31 @@ describe('buildColumnsToSelect', () => {
     });
   });
 
+  it('should select access-only columns alongside requested columns', () => {
+    const flatObjectMetadata = buildMockFlatObjectMetadata([nameFieldId]);
+    const flatFieldMetadataMaps = buildFlatFieldMetadataMaps([nameField]);
+    const flatObjectMetadataMaps = buildFlatObjectMetadataMaps([
+      flatObjectMetadata,
+    ]);
+
+    const result = buildColumnsToSelect({
+      selection: {
+        columns: { nameFirstName: true },
+        accessColumns: { createdByWorkspaceMemberId: true },
+        relations: {},
+      },
+      flatObjectMetadata,
+      flatObjectMetadataMaps,
+      flatFieldMetadataMaps,
+    });
+
+    expect(result).toEqual({
+      nameFirstName: true,
+      createdByWorkspaceMemberId: true,
+      id: true,
+    });
+  });
+
   it('should handle relation field that is not MANY_TO_ONE', () => {
     const oneToManyCompanyField = createMockField({
       id: companyFieldId,

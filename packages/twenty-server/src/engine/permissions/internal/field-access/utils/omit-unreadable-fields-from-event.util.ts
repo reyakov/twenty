@@ -1,6 +1,9 @@
+import { isNonEmptyString } from '@sniptt/guards';
 import { type ObjectRecordEvent } from 'twenty-shared/database-events';
+import { type ObjectRecord } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
+import { isRecordOwnedByWorkspaceMember } from 'src/engine/core-modules/record-ownership/utils/is-record-owned-by-workspace-member.util';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type PermissionsMetadataMaps } from 'src/engine/permissions/internal/combine/types/permissions-access-request.type';
@@ -41,14 +44,39 @@ export const omitUnreadableFieldsFromEvent = <
   recordsPermissions,
   metadataMaps,
   unreadableFieldsOnMatchingRecords,
+  ownerWorkspaceMemberIdsByRecordId,
+  currentWorkspaceMemberId,
 }: {
   event: TEvent;
   objectMetadata: FlatObjectMetadata;
   recordsPermissions: Pick<RoleRecordsPermissions, 'objects'>;
   metadataMaps: PermissionsMetadataMaps;
   unreadableFieldsOnMatchingRecords: UnreadableFieldsOnMatchingRecords[];
+  ownerWorkspaceMemberIdsByRecordId: ReadonlyMap<string, ReadonlySet<string>>;
+  currentWorkspaceMemberId: string | undefined;
 }): TEvent => {
   const { properties } = event;
+  const recordSnapshot =
+    'after' in properties
+      ? properties.after
+      : 'before' in properties
+        ? properties.before
+        : undefined;
+  const ownerWorkspaceMemberIds =
+    (isNonEmptyString(event.recordId)
+      ? ownerWorkspaceMemberIdsByRecordId.get(event.recordId)
+      : undefined) ?? new Set<string>();
+  const isOwner = isRecordOwnedByWorkspaceMember({
+    ownerWorkspaceMemberIds,
+    record: (recordSnapshot ?? {}) as ObjectRecord,
+    workspaceMemberId: currentWorkspaceMemberId,
+  });
+  const objectRecordsPermissions =
+    recordsPermissions.objects[objectMetadata.id];
+  const ownerRestrictedFieldMetadataIds = isOwner
+    ? []
+    : (objectRecordsPermissions?.ownerRestrictedFields ?? []);
+
   const unreadableFieldNames = new Set(
     [
       ...findUnreadableFieldMetadataIdsOnRecords({
@@ -56,7 +84,7 @@ export const omitUnreadableFieldsFromEvent = <
         flatFieldMetadataMaps: metadataMaps.flatFieldMetadataMaps,
         flatFieldMetadataOptionMaps: metadataMaps.flatFieldMetadataOptionMaps,
         objectUnreadableFieldMetadataIds:
-          recordsPermissions.objects[objectMetadata.id]?.unreadableFields ?? [],
+          objectRecordsPermissions?.unreadableFields ?? [],
         // A record leaving an RLS rule still shows unreadable values in its before state
         records: [
           'before' in properties ? properties.before : undefined,
@@ -64,15 +92,23 @@ export const omitUnreadableFieldsFromEvent = <
         ].filter(isDefined),
         unreadableFieldsOnMatchingRecords,
       }),
+      ...ownerRestrictedFieldMetadataIds,
     ].flatMap((fieldMetadataId) => {
       const flatFieldMetadata = findFlatEntityByIdInFlatEntityMaps({
         flatEntityId: fieldMetadataId,
         flatEntityMaps: metadataMaps.flatFieldMetadataMaps,
       });
 
-      return isDefined(flatFieldMetadata)
-        ? getFieldNamesInEventProperties(flatFieldMetadata)
-        : [];
+      if (
+        !isDefined(flatFieldMetadata) ||
+        flatFieldMetadata.id ===
+          objectMetadata.labelIdentifierFieldMetadataId ||
+        flatFieldMetadata.name === 'createdBy'
+      ) {
+        return [];
+      }
+
+      return getFieldNamesInEventProperties(flatFieldMetadata);
     }),
   );
   return omitFieldNamesFromEvent({

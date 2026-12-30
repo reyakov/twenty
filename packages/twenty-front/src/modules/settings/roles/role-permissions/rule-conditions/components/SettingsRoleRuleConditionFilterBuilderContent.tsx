@@ -100,6 +100,7 @@ export const SettingsRoleRuleConditionFilterBuilderContent = ({
     rowLevelPermissionRuleId,
     objectUniversalIdentifier: objectMetadataItem.universalIdentifier,
     settingsDraftRole,
+    objectMetadataItem,
     filterableFieldMetadataItems,
     setCurrentRecordFilters,
     setCurrentRecordFilterGroups,

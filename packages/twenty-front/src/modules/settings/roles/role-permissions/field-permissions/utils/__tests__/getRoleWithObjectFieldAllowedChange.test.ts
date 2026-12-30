@@ -38,11 +38,13 @@ describe('getRoleWithObjectFieldAllowedChange', () => {
         objectUniversalIdentifier: 'company',
         unreadableFields: ['people'],
         uneditableFields: ['people'],
+        ownerRestrictedFields: [],
       },
       {
         objectUniversalIdentifier: 'person',
         unreadableFields: ['company'],
         uneditableFields: ['company'],
+        ownerRestrictedFields: [],
       },
     ]);
   });
@@ -57,6 +59,7 @@ describe('getRoleWithObjectFieldAllowedChange', () => {
       objectUniversalIdentifier: 'company',
       unreadableFields: [],
       uneditableFields: ['people'],
+      ownerRestrictedFields: [],
     });
   });
 

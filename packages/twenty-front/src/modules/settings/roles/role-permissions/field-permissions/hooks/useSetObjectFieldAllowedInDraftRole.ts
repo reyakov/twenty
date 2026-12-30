@@ -4,6 +4,8 @@ import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataIte
 import { type SettingsRoleFieldsSelectMode } from '@/settings/roles/role-permissions/field-permissions/types/SettingsRoleFieldsSelectMode';
 import { findInverseObjectField } from '@/settings/roles/role-permissions/field-permissions/utils/findInverseObjectField';
 import { getRoleWithObjectFieldAllowedChange } from '@/settings/roles/role-permissions/field-permissions/utils/getRoleWithObjectFieldAllowedChange';
+import { getRoleWithOwnerFieldRestrictionChange } from '@/settings/roles/role-permissions/field-permissions/utils/getRoleWithOwnerFieldRestrictionChange';
+import { type FieldRestriction } from '@/settings/roles/role-permissions/field-permissions/types/FieldRestriction';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
@@ -50,5 +52,26 @@ export const useSetObjectFieldAllowedInDraftRole = (roleId: string) => {
       }),
     );
 
-  return { setObjectFieldAllowedInDraftRole };
+  const setObjectFieldOwnerRestrictionInDraftRole = ({
+    objectUniversalIdentifier,
+    fieldMetadataItem,
+    restriction,
+  }: {
+    objectUniversalIdentifier: string;
+    fieldMetadataItem: Pick<FieldMetadataItem, 'universalIdentifier'>;
+    restriction: FieldRestriction | null;
+  }) =>
+    setSettingsDraftRole((currentSettingsDraftRole) =>
+      getRoleWithOwnerFieldRestrictionChange({
+        role: currentSettingsDraftRole,
+        objectUniversalIdentifier,
+        fieldUniversalIdentifier: fieldMetadataItem.universalIdentifier,
+        restriction,
+      }),
+    );
+
+  return {
+    setObjectFieldAllowedInDraftRole,
+    setObjectFieldOwnerRestrictionInDraftRole,
+  };
 };

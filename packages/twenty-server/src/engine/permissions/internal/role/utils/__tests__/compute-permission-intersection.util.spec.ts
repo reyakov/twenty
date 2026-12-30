@@ -26,10 +26,14 @@ const ALL_GRANTED: AllRecordsGrants = {
 const buildAllRecordsPermissions = ({
   unreadableFields = [],
   uneditableFields = [],
+  ownerRestrictedFields = [],
   ...grants
 }: AllRecordsGrants &
   Partial<
-    Pick<ObjectRecordsPermissions, 'unreadableFields' | 'uneditableFields'>
+    Pick<
+      ObjectRecordsPermissions,
+      'unreadableFields' | 'uneditableFields' | 'ownerRestrictedFields'
+    >
   >): ObjectRecordsPermissions => ({
   canCreateAllRecords: grants.canUpdate,
   canReadAllRecords: grants.canRead,
@@ -38,6 +42,7 @@ const buildAllRecordsPermissions = ({
   canDestroyAllRecords: grants.canDestroy,
   unreadableFields,
   uneditableFields,
+  ownerRestrictedFields,
 });
 
 const buildRoleRecordsPermissions = (

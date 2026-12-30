@@ -34,7 +34,6 @@ import { jotaiStore } from '@/ui/utilities/state/jotai/jotaiStore';
 import { REACT_APP_SERVER_BASE_URL } from '~/config';
 import {
   BillingEntitlementKey,
-  BillingPlanKey,
   EventLogFilterOperand,
   type EventLogsLiveSubscription,
   type EventLogsQuery,
@@ -774,54 +773,6 @@ export const FullScreen: Story = {
         document.elementFromPoint(x + width / 2, y + height / 2),
       ),
     ).toBe(true);
-  },
-};
-
-export const LockedTab: Story = {
-  beforeEach: () => {
-    jotaiStore.set(currentWorkspaceState.atom, {
-      ...WORKSPACE_WITH_LOGS_CONSOLE,
-      billingEntitlements: [],
-    });
-    jotaiStore.set(logConsoleDisplayModeState.atom, 'open');
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }));
-    await canvas.findByText('Upgrade to Organization to see these logs.');
-  },
-};
-
-export const LockedTabWithEnterpriseOnSale: Story = {
-  beforeEach: LockedTab.beforeEach,
-  parameters: {
-    msw: {
-      handlers: [
-        http.get(`${REACT_APP_SERVER_BASE_URL}/client-config`, () =>
-          HttpResponse.json({
-            ...mockedClientConfig,
-            isClickHouseConfigured: true,
-            billing: {
-              ...mockedClientConfig.billing,
-              sellablePlanKeys: [
-                BillingPlanKey.PRO_V2,
-                BillingPlanKey.ORGANIZATION_V3,
-                BillingPlanKey.ENTERPRISE_V2,
-              ],
-            },
-          }),
-        ),
-        ...(meta.parameters?.msw.handlers ?? []),
-      ],
-    },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    await userEvent.click(await canvas.findByRole('tab', { name: 'Security' }));
-    await canvas.findByText('Enterprise feature');
-    await canvas.findByText('Upgrade to Enterprise to see these logs.');
   },
 };
 

@@ -3,11 +3,8 @@ import { useDeleteOneIndexMetadataItem } from '@/object-metadata/hooks/useDelete
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { getCompositeSubFieldLabel } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldLabel';
-import { useBillingEntitlementPlanLabel } from '@/settings/billing/hooks/useBillingEntitlementPlanLabel';
-import { useHasCustomIndexesEntitlement } from '@/settings/data-model/indexes/hooks/useHasCustomIndexesEntitlement';
 import { type CompositeFieldSubFieldName } from '@/settings/data-model/types/CompositeFieldSubFieldName';
 import { type CompositeFieldType } from '@/settings/data-model/types/CompositeFieldType';
-import { OrganizationAdornment } from '@/settings/enterprise/components/OrganizationAdornment';
 import { NavigationButton } from '@/ui/input/components/NavigationButton';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDialog';
@@ -34,7 +31,6 @@ import { SettingsObjectIndexTable } from '@/settings/data-model/object-details/c
 import { type SettingsObjectIndexesTableItem } from '@/settings/data-model/types/SettingsObjectIndexesTableItem';
 import { normalizeSearchText } from 'twenty-ui/utilities';
 import { SettingsSearchFilterTrigger } from '@/settings/components/SettingsSearchFilterTrigger';
-import { BillingEntitlementKey } from '~/generated-metadata/graphql';
 
 type SettingsObjectIndexesSectionProps = {
   objectMetadataItem: EnrichedObjectMetadataItem;
@@ -72,11 +68,6 @@ export const SettingsObjectIndexesSection = ({
   const { objectMetadataItems } = useObjectMetadataItems();
   const workspaceCustomApplicationId = useAtomStateValue(currentWorkspaceState)
     ?.workspaceCustomApplication?.id;
-  const hasCustomIndexesEntitlement = useHasCustomIndexesEntitlement();
-  const customIndexesPlanLabel = useBillingEntitlementPlanLabel(
-    BillingEntitlementKey.CUSTOM_INDEXES,
-  );
-
   const [searchTerm, setSearchTerm] = useState('');
   const [hideSystemIndexes, setHideSystemIndexes] = useState(false);
   const [pendingDelete, setPendingDelete] =
@@ -159,7 +150,7 @@ export const SettingsObjectIndexesSection = ({
 
   const customIndexCount = tableItems.filter((item) => item.isCustom).length;
   const reachedCap = customIndexCount >= MAX_CUSTOM_INDEXES_PER_OBJECT;
-  const canCreate = !isReadOnly && !reachedCap && hasCustomIndexesEntitlement;
+  const canCreate = !isReadOnly && !reachedCap;
 
   const handleRequestDelete = (item: SettingsObjectIndexesTableItem) => {
     setPendingDelete(item);
@@ -220,12 +211,6 @@ export const SettingsObjectIndexesSection = ({
         <TableFooter>
           {!isReadOnly && (
             <StyledAddIndexContainer>
-              {!hasCustomIndexesEntitlement && (
-                <OrganizationAdornment
-                  entitlementKey={BillingEntitlementKey.CUSTOM_INDEXES}
-                  tooltipContent={t`Upgrade to ${customIndexesPlanLabel} to create indexes`}
-                />
-              )}
               {canCreate ? (
                 <NavigationButton
                   to={getSettingsPath(SettingsPath.ObjectNewIndex, {
@@ -250,11 +235,7 @@ export const SettingsObjectIndexesSection = ({
       <ConfirmationDialog
         dialogId={DELETE_INDEX_MODAL_ID}
         title={t`Delete this index?`}
-        subtitle={
-          hasCustomIndexesEntitlement
-            ? t`Queries that relied on it will fall back to a sequential scan. You can recreate it later.`
-            : t`Queries that relied on it will fall back to a sequential scan. You can't recreate it on your current plan.`
-        }
+        subtitle={t`Queries that relied on it will fall back to a sequential scan. You can recreate it later.`}
         confirmButtonText={t`Delete`}
         onConfirmClick={handleConfirmDelete}
         onClose={() => setPendingDelete(null)}

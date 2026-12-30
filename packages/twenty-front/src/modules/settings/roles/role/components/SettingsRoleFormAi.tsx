@@ -13,11 +13,7 @@ import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAto
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
-import { checkIfBillingEntitlementIsEnabledOnWorkspace } from '@/workspace/utils/checkIfBillingEntitlementIsEnabledOnWorkspace';
-import {
-  BillingEntitlementKey,
-  FeatureFlagKey,
-} from '~/generated-metadata/graphql';
+import { FeatureFlagKey } from '~/generated-metadata/graphql';
 
 type SettingsRoleFormAiProps = {
   roleId: string;
@@ -28,6 +24,7 @@ export const SettingsRoleFormAi = ({
   roleId,
   isCreateMode,
 }: SettingsRoleFormAiProps) => {
+  const currentWorkspace = useAtomStateValue(currentWorkspaceState);
   const settingsDraftRole = useAtomFamilyStateValue(
     settingsDraftRoleFamilyState,
     roleId,
@@ -40,12 +37,7 @@ export const SettingsRoleFormAi = ({
   const isAiChatInboxEnabled = useIsFeatureEnabled(
     FeatureFlagKey.IS_AI_CHAT_INBOX_ENABLED,
   );
-  const currentWorkspace = useAtomStateValue(currentWorkspaceState);
-  const canUseRowLevelPermissions =
-    checkIfBillingEntitlementIsEnabledOnWorkspace(
-      BillingEntitlementKey.RLS,
-      currentWorkspace,
-    );
+  const canUseRowLevelPermissions = true;
   const {
     objectMetadataItemsThatCanHavePermission,
     advancedObjectMetadataItems,

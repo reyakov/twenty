@@ -80,7 +80,6 @@ export const FieldsWidget = ({ widget }: FieldsWidgetProps) => {
   const shouldShowHiddenFields =
     fieldsConfiguration.shouldAllowUserToSeeHiddenFields === true &&
     hiddenFields.length > 0;
-
   const visibleFields = groups.flatMap((group) => group.fields);
 
   const hiddenFieldsWithOffsetGlobalIndex = shouldShowHiddenFields

@@ -23,6 +23,8 @@ export const objectPermissionsByObjectMetadataIdSelector =
             canDestroyAllRecords: objectRecordsPermissions.canDestroyAllRecords,
             unreadableFields: objectRecordsPermissions.unreadableFields,
             uneditableFields: objectRecordsPermissions.uneditableFields,
+            ownerRestrictedFields:
+              objectRecordsPermissions.ownerRestrictedFields ?? [],
             rowLevelRecordsPermissions:
               objectRecordsPermissions.rowLevelRecordsPermissions,
             canReadSomeRecords: objectRecordsPermissions.canReadSomeRecords,

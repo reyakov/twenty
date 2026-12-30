@@ -10,6 +10,7 @@ import { fieldMetadataIdByUniversalIdentifierSelector } from '@/object-metadata/
 import { type RulePredicate } from '@/settings/roles/role-permissions/rule-conditions/types/RulePredicate';
 import { getPredicateFromManifest } from '@/settings/roles/role-permissions/rule-conditions/utils/getPredicateFromManifest';
 import { type RowLevelPermissionRulePredicateManifest } from 'twenty-shared/application';
+import { isDefined } from 'twenty-shared/utils';
 
 export const useRowLevelPermissionRuleLabel = (
   objectMetadataItem: EnrichedObjectMetadataItem,
@@ -39,6 +40,11 @@ export const useRowLevelPermissionRuleLabel = (
         objectMetadataItem.fields.find(
           (field) => field.id === predicate.fieldMetadataId,
         ),
+        isDefined(predicate.relationFieldMetadataId)
+          ? objectMetadataItem.fields.find(
+              (field) => field.id === predicate.relationFieldMetadataId,
+            )
+          : undefined,
       ),
     ).trim();
 

@@ -130,6 +130,47 @@ describe('getRowLevelPermissionRuleLabel', () => {
     ).toBe('Related to is empty');
   });
 
+  it('should label a condition reached through a relation', () => {
+    expect(
+      getRowLevelPermissionRuleLabel({
+        predicates: [
+          buildPredicate({
+            fieldMetadataId: 'workspace-member-field',
+            relationFieldMetadataId: 'account-owner-field',
+            value: null,
+            workspaceMemberFieldMetadataId: 'member-id-field',
+          }),
+        ],
+        objectMetadataItem: {
+          fields: [
+            ...OBJECT_METADATA_ITEM.fields,
+            {
+              id: 'account-owner-field',
+              label: 'Account Owner',
+              type: FieldMetadataType.RELATION,
+            },
+          ],
+        },
+        fieldMetadataItemByIdMap: new Map(
+          [
+            {
+              id: 'workspace-member-field',
+              name: 'workspaceMember',
+              label: 'Workspace member',
+              type: FieldMetadataType.RELATION,
+            },
+            {
+              id: 'member-id-field',
+              name: 'id',
+              label: 'ID',
+              type: FieldMetadataType.UUID,
+            },
+          ].map((field): [string, typeof field] => [field.id, field]),
+        ),
+      }),
+    ).toBe('Account Owner → Workspace member is me');
+  });
+
   it('should name the member relation a dynamic value is reached through', () => {
     expect(
       getRowLevelPermissionRuleLabel({

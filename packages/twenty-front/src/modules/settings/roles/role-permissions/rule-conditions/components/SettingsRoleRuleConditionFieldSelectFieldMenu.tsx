@@ -14,6 +14,7 @@ import {
   FieldMetadataType,
 } from 'twenty-shared/types';
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
+import { objectMetadataItemsByIdMapSelector } from '@/object-metadata/states/objectMetadataItemsByIdMapSelector';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { useAdvancedFilterFieldSelectDropdown } from '@/object-record/advanced-filter/hooks/useAdvancedFilterFieldSelectDropdown';
 import { useApplyAdvancedFilterSourceField } from '@/object-record/advanced-filter/hooks/useApplyAdvancedFilterSourceField';
@@ -23,6 +24,8 @@ import { isCompositeFilterableFieldType } from '@/object-record/object-filter-dr
 import { useFilterableFieldMetadataItems } from '@/object-record/record-filter/hooks/useFilterableFieldMetadataItems';
 import { RULE_CONDITION_FIELD_TYPES } from '@/settings/roles/role-permissions/rule-conditions/constants/RuleConditionFieldTypes';
 import { getComparableWorkspaceMemberRelationFields } from '@/settings/roles/role-permissions/rule-conditions/utils/getComparableWorkspaceMemberRelationFields';
+import { getRuleConditionRelationTargetFields } from '@/settings/roles/role-permissions/rule-conditions/utils/getRuleConditionRelationTargetFields';
+import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { useContext } from 'react';
 
 type SettingsRoleRuleConditionFieldSelectFieldMenuProps = {
@@ -48,6 +51,9 @@ export const SettingsRoleRuleConditionFieldSelectFieldMenu = ({
     useAdvancedFilterFieldSelectDropdown(recordFilterId);
 
   const { objectMetadataItem } = useContext(AdvancedFilterContext);
+  const objectMetadataItemsByIdMap = useAtomStateValue(
+    objectMetadataItemsByIdMapSelector,
+  );
 
   const { filterableFieldMetadataItems } = useFilterableFieldMetadataItems(
     objectMetadataItem.id,
@@ -86,13 +92,38 @@ export const SettingsRoleRuleConditionFieldSelectFieldMenu = ({
     );
   };
 
-  const filteredFieldMetadataItems = filterableFieldMetadataItems
-    .filter(
+  const directFieldMetadataItems = filterableFieldMetadataItems.filter(
+    isPredicateFieldMetadataItem,
+  );
+  const directFieldMetadataItemIds = new Set(
+    directFieldMetadataItems.map((fieldMetadataItem) => fieldMetadataItem.id),
+  );
+  const relationTraversalFieldMetadataItems =
+    objectMetadataItem.readableFields.filter(
       (fieldMetadataItem) =>
-        fieldMetadataItem.label
-          .toLocaleLowerCase()
-          .includes(searchInput.toLocaleLowerCase()) &&
-        isPredicateFieldMetadataItem(fieldMetadataItem),
+        fieldMetadataItem.isActive &&
+        !directFieldMetadataItemIds.has(fieldMetadataItem.id) &&
+        isNonEmptyArray(
+          getRuleConditionRelationTargetFields({
+            sourceFieldMetadataItem: fieldMetadataItem,
+            objectMetadataItemsByIdMap,
+          }),
+        ),
+    );
+  const relationTraversalFieldMetadataItemIds = new Set(
+    relationTraversalFieldMetadataItems.map(
+      (fieldMetadataItem) => fieldMetadataItem.id,
+    ),
+  );
+
+  const filteredFieldMetadataItems = [
+    ...directFieldMetadataItems,
+    ...relationTraversalFieldMetadataItems,
+  ]
+    .filter((fieldMetadataItem) =>
+      fieldMetadataItem.label
+        .toLocaleLowerCase()
+        .includes(searchInput.toLocaleLowerCase()),
     )
     .sort((a, b) => a.label.localeCompare(b.label));
 
@@ -103,6 +134,14 @@ export const SettingsRoleRuleConditionFieldSelectFieldMenu = ({
     usePushFocusForLeafFieldValuePicker();
 
   const handleFieldSelect = (selectedFieldMetadataItem: FieldMetadataItem) => {
+    if (
+      relationTraversalFieldMetadataItemIds.has(selectedFieldMetadataItem.id)
+    ) {
+      onSubPageFieldMetadataItemSelect(selectedFieldMetadataItem);
+      goToPage('relation-target');
+      return;
+    }
+
     const filterType = getFilterTypeFromFieldType(
       selectedFieldMetadataItem.type,
     );
@@ -137,9 +176,12 @@ export const SettingsRoleRuleConditionFieldSelectFieldMenu = ({
           <Dropdown.OptionItem
             key={fieldMetadataItem.id}
             closeOnSelect={false}
-            hasSubmenu={isCompositeFilterableFieldType(
-              getFilterTypeFromFieldType(fieldMetadataItem.type),
-            )}
+            hasSubmenu={
+              relationTraversalFieldMetadataItemIds.has(fieldMetadataItem.id) ||
+              isCompositeFilterableFieldType(
+                getFilterTypeFromFieldType(fieldMetadataItem.type),
+              )
+            }
             startIcon={
               <SelectOptionIcon Icon={getIcon(fieldMetadataItem.icon)} />
             }

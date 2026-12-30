@@ -23,6 +23,7 @@ export type LegacyFieldPermissionManifest = Partial<SyncableEntityOptions> & {
   fieldUniversalIdentifier: string;
   canReadFieldValue?: boolean;
   canUpdateFieldValue?: boolean;
+  restrictFieldValueToOwner?: boolean;
 };
 
 export type LegacyRowLevelPermissionPredicateGroupManifest =
@@ -70,6 +71,7 @@ export type RowLevelPermissionRulePredicateGroupManifest =
 export type FieldRestrictionsManifest = {
   unreadableFields?: string[];
   uneditableFields?: string[];
+  ownerRestrictedFields?: string[];
   fieldPermissionIdentifiers?: {
     fieldUniversalIdentifier: string;
     universalIdentifier: string;

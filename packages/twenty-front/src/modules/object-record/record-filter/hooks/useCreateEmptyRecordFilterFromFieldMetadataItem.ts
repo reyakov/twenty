@@ -1,19 +1,28 @@
+import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { useGetInitialFilterValue } from '@/object-record/object-filter-dropdown/hooks/useGetInitialFilterValue';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import { getDefaultSubFieldNameForCompositeFilterableFieldType } from '@/object-record/record-filter/utils/getDefaultSubFieldNameForCompositeFilterableFieldType';
 import { getRelationTargetFieldLabel } from '@/object-metadata/utils/getRelationTargetFieldLabel';
 import { getRecordFilterOperands } from '@/object-record/record-filter/utils/getRecordFilterOperands';
+import { getRecordOwnerTargetFieldMetadataItem } from '@/record-ownership/utils/getRecordOwnerTargetFieldMetadataItem';
 import { getFilterTypeFromFieldType } from 'twenty-shared/utils';
 import { v7 } from 'uuid';
 
 export const useCreateEmptyRecordFilterFromFieldMetadataItem = () => {
   const { getInitialFilterValue } = useGetInitialFilterValue();
+  const { objectMetadataItems } = useObjectMetadataItems();
 
   const createEmptyRecordFilterFromFieldMetadataItem = (
     fieldMetadataItem: FieldMetadataItem,
   ) => {
-    const filterType = getFilterTypeFromFieldType(fieldMetadataItem.type);
+    const ownerTargetFieldMetadataItem = getRecordOwnerTargetFieldMetadataItem({
+      fieldMetadataItem,
+      objectMetadataItems,
+    });
+    const filterType = getFilterTypeFromFieldType(
+      (ownerTargetFieldMetadataItem ?? fieldMetadataItem).type,
+    );
 
     const availableOperandsForFilter = getRecordFilterOperands({
       filterType,
@@ -38,6 +47,9 @@ export const useCreateEmptyRecordFilterFromFieldMetadataItem = () => {
       type: filterType,
       value,
       subFieldName: defaultSubFieldName,
+      ...(ownerTargetFieldMetadataItem
+        ? { relationTargetFieldMetadataId: ownerTargetFieldMetadataItem.id }
+        : {}),
     };
 
     return { newRecordFilter };

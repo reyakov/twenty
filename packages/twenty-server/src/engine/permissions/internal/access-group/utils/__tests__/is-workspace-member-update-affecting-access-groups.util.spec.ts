@@ -47,6 +47,7 @@ const isAffecting = ({
               canDestroyAllRecords: false,
               unreadableFields: [],
               uneditableFields: [],
+              ownerRestrictedFields: [],
               rowLevelRecordsPermissions: [
                 {
                   ruleId: 'rule-id',

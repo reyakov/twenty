@@ -101,6 +101,7 @@ const fullAccess: ObjectRecordsPermissions = {
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
 };
 
 const accessThroughRlsRule: ObjectRecordsPermissions = {

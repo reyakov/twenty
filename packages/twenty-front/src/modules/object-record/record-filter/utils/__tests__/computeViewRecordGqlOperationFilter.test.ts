@@ -1256,7 +1256,7 @@ describe('should work as expected for the different field types', () => {
   it('currency amount micros sub field type', () => {
     const companyMockARRFieldMetadataId = getMockFieldMetadataItemOrThrow({
       objectMetadataItem: companyMockObjectMetadataItem,
-      fieldName: 'annualRecurringRevenue',
+      fieldName: 'annualRevenue',
     });
 
     const ARRFilterIsGreaterThan: RecordFilter = {
@@ -1330,28 +1330,28 @@ describe('should work as expected for the different field types', () => {
     expect(result).toEqual({
       and: [
         {
-          annualRecurringRevenue: {
+          annualRevenue: {
             amountMicros: {
               gte: 1000 * 1000000,
             },
           },
         },
         {
-          annualRecurringRevenue: {
+          annualRevenue: {
             amountMicros: {
               lte: 1000 * 1000000,
             },
           },
         },
         {
-          annualRecurringRevenue: {
+          annualRevenue: {
             amountMicros: {
               eq: 1000 * 1000000,
             },
           },
         },
         {
-          annualRecurringRevenue: {
+          annualRevenue: {
             amountMicros: {
               neq: 1000 * 1000000,
             },
@@ -1364,7 +1364,7 @@ describe('should work as expected for the different field types', () => {
   it('currency currency code sub field type', () => {
     const companyMockARRFieldMetadataId = getMockFieldMetadataItemOrThrow({
       objectMetadataItem: companyMockObjectMetadataItem,
-      fieldName: 'annualRecurringRevenue',
+      fieldName: 'annualRevenue',
     });
 
     const ARRFilterIn: RecordFilter = {
@@ -1405,7 +1405,7 @@ describe('should work as expected for the different field types', () => {
     expect(result).toEqual({
       and: [
         {
-          annualRecurringRevenue: {
+          annualRevenue: {
             currencyCode: {
               in: ['USD'],
             },
@@ -1413,7 +1413,7 @@ describe('should work as expected for the different field types', () => {
         },
         {
           not: {
-            annualRecurringRevenue: {
+            annualRevenue: {
               currencyCode: {
                 in: ['USD'],
               },

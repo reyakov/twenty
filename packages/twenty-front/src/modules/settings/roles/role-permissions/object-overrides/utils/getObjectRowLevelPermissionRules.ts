@@ -3,7 +3,6 @@ import {
   type RowLevelPermissionRulePredicateManifest,
   type RowLevelRecordsPermissionsManifest,
 } from 'twenty-shared/application';
-import { isDefined } from 'twenty-shared/utils';
 
 import { getObjectRecordsPermissions } from '@/settings/roles/role-permissions/object-overrides/utils/getObjectRecordsPermissions';
 import { getRulePredicates } from '@/settings/roles/role-permissions/object-overrides/utils/getRulePredicates';
@@ -28,8 +27,5 @@ export const getObjectRowLevelPermissionRules = ({
     .filter(({ predicates }) => predicates.length > 0)
     .map(({ rule, predicates }) => ({
       rule,
-      predicates: predicates.filter(
-        ({ relationFieldUniversalIdentifier }) =>
-          !isDefined(relationFieldUniversalIdentifier),
-      ),
+      predicates,
     }));

@@ -25,6 +25,7 @@ const allRecords: ObjectRecordsPermissions = {
   canDestroyAllRecords: true,
   unreadableFields: [],
   uneditableFields: [],
+  ownerRestrictedFields: [],
 };
 
 const buildRole = (

@@ -5,14 +5,13 @@ import { useUpdateOneObjectMetadataItem } from '@/object-metadata/hooks/useUpdat
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
 import { getObjectColorWithFallback } from '@/object-metadata/utils/getObjectColorWithFallback';
 import { isObjectMetadataReadOnly } from '@/object-record/read-only/utils/isObjectMetadataReadOnly';
+import { SettingsObjectOwnerFieldSection } from '@/record-ownership/components/settings/SettingsObjectOwnerFieldSection';
+import { useRecordOwnerFieldCandidates } from '@/record-ownership/hooks/useRecordOwnerFieldCandidates';
 import { SettingsObjectRelatedRecordPathsSection } from '@/related-record-paths/components/SettingsObjectRelatedRecordPathsSection';
-import { useHasRelatedRecordPathsEntitlement } from '@/related-record-paths/hooks/useHasRelatedRecordPathsEntitlement';
 import { SettingsAdvancedSections } from '@/settings/advanced-sections/components/SettingsAdvancedSections';
-import { useBillingEntitlementPlanLabel } from '@/settings/billing/hooks/useBillingEntitlementPlanLabel';
 import { SettingsCard } from '@/settings/components/SettingsCard';
 import { SettingsSectionAnchor } from '@/settings/components/SettingsSectionAnchor';
 import { SettingsTextLink } from '@/settings/components/SettingsTextLink';
-import { SettingsEnterpriseFeatureGateCard } from '@/settings/components/SettingsEnterpriseFeatureGateCard';
 import { SettingsUpdateDataModelObjectAboutForm } from '@/settings/data-model/object-details/components/SettingsUpdateDataModelObjectAboutForm';
 import { useSaveUpdateDataModelObjectAboutForm } from '@/settings/data-model/object-details/hooks/useSaveUpdateDataModelObjectAboutForm';
 import { SettingsUpdateDataModelObjectApiNamesForm } from '@/settings/data-model/object-details/components/SettingsUpdateDataModelObjectApiNamesForm';
@@ -23,7 +22,6 @@ import { SETTINGS_OBJECT_DETAIL_TABS } from '@/settings/data-model/object-detail
 import { getSettingsObjectDetailVisibility } from '@/settings/data-model/object-details/utils/getSettingsObjectDetailVisibility';
 import { SettingsDataModelObjectPreviewBanner } from '@/settings/data-model/objects/components/SettingsDataModelObjectPreviewBanner';
 import { SettingsDataModelObjectIdentifiersForm } from '@/settings/data-model/objects/forms/components/SettingsDataModelObjectIdentifiersForm';
-import { OrganizationAdornment } from '@/settings/enterprise/components/OrganizationAdornment';
 import { useSettingsRequiredAccess } from '@/settings/hooks/useSettingsRequiredAccess';
 import {
   type SettingsDataModelObjectAboutFormValues,
@@ -34,7 +32,6 @@ import { ConfirmationDialog } from '@/ui/layout/dialog/components/ConfirmationDi
 import { useDialog } from '@/ui/layout/dialog/hooks/useDialog';
 import { parseTabRouteHash } from '@/ui/layout/tab-list/utils/parseTabRouteHash';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
-import { useHasValidationRulesEntitlement } from '@/validation-rules/hooks/useHasValidationRulesEntitlement';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { styled } from '@linaria/react';
 import { Trans, useLingui } from '@lingui/react/macro';
@@ -47,7 +44,6 @@ import { Section } from 'twenty-ui/components/layout';
 import { IconArchive, IconBolt, IconSearch, IconTrash } from 'twenty-ui/icon';
 import { Button } from 'twenty-ui/primitives/input';
 import { themeCssVariables, useTheme } from 'twenty-ui/theme';
-import { BillingEntitlementKey } from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 
 type ObjectSettingsProps = {
@@ -94,6 +90,8 @@ export const ObjectSettings = ({
   const { openDialog, closeDialog } = useDialog();
 
   const isDDLLocked = useAtomStateValue(isDDLLockedState);
+  const ownerFieldCandidates =
+    useRecordOwnerFieldCandidates(objectMetadataItem);
 
   const aboutFormConfig = useForm<SettingsDataModelObjectAboutFormValues>({
     mode: 'onTouched',
@@ -130,16 +128,7 @@ export const ObjectSettings = ({
     isDangerZoneSectionShown,
   } = getSettingsObjectDetailVisibility({ objectMetadataItem, isReadOnly });
 
-  const hasValidationRulesEntitlement = useHasValidationRulesEntitlement();
   const { hasRequiredAccess } = useSettingsRequiredAccess();
-  const hasRelatedRecordPathsEntitlement =
-    useHasRelatedRecordPathsEntitlement();
-  const relatedRecordsPlanLabel = useBillingEntitlementPlanLabel(
-    BillingEntitlementKey.RLS,
-  );
-  const validationRulesPlanLabel = useBillingEntitlementPlanLabel(
-    BillingEntitlementKey.VALIDATION_RULES,
-  );
 
   const apiNamesSectionTitle = t`API names`;
   const translationsSectionTitle = t`Translations`;
@@ -233,25 +222,27 @@ export const ObjectSettings = ({
                     </SettingsTextLink>
                   </Trans>
                 }
-                actions={
-                  <OrganizationAdornment
-                    entitlementKey={BillingEntitlementKey.RLS}
-                  />
-                }
               />
-              {hasRelatedRecordPathsEntitlement ? (
-                <SettingsObjectRelatedRecordPathsSection
-                  objectMetadataItem={objectMetadataItem}
-                  isReadOnly={isDDLLocked}
-                />
-              ) : (
-                <SettingsEnterpriseFeatureGateCard
-                  entitlementKey={BillingEntitlementKey.RLS}
-                  description={t`Upgrade to ${relatedRecordsPlanLabel} to set related records.`}
-                />
-              )}
+              <SettingsObjectRelatedRecordPathsSection
+                objectMetadataItem={objectMetadataItem}
+                isReadOnly={isDDLLocked}
+              />
             </Section.Root>
           </SettingsSectionAnchor>
+        )}
+      {!objectMetadataItem.isRemote &&
+        !objectMetadataItem.isSystem &&
+        ownerFieldCandidates.length > 1 && (
+          <Section.Root>
+            <Section.Header
+              title={t`Account Owner field`}
+              description={t`The relation that names the Account Owners; Owner visibility follows it.`}
+            />
+            <SettingsObjectOwnerFieldSection
+              objectMetadataItem={objectMetadataItem}
+              isReadOnly={isReadOnly}
+            />
+          </Section.Root>
         )}
       {isValidationRulesSectionShown && (
         <SettingsSectionAnchor
@@ -265,23 +256,11 @@ export const ObjectSettings = ({
                 ].label,
               )}
               description={t`Block records that break your rules, like an opportunity marked Won with no amount. Checked on every save.`}
-              actions={
-                <OrganizationAdornment
-                  entitlementKey={BillingEntitlementKey.VALIDATION_RULES}
-                />
-              }
             />
-            {hasValidationRulesEntitlement ? (
-              <SettingsObjectValidationRulesSection
-                objectMetadataItem={objectMetadataItem}
-                isReadOnly={isReadOnly}
-              />
-            ) : (
-              <SettingsEnterpriseFeatureGateCard
-                entitlementKey={BillingEntitlementKey.VALIDATION_RULES}
-                description={t`Upgrade to ${validationRulesPlanLabel} to set validation rules.`}
-              />
-            )}
+            <SettingsObjectValidationRulesSection
+              objectMetadataItem={objectMetadataItem}
+              isReadOnly={isReadOnly}
+            />
           </Section.Root>
         </SettingsSectionAnchor>
       )}

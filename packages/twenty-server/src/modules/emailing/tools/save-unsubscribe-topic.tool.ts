@@ -3,7 +3,6 @@ import { isDefined } from 'twenty-shared/utils';
 import { z } from 'zod';
 
 import { UnsubscribeTopicVisibility } from 'src/engine/core-modules/emailing-domain/types/unsubscribe-topic-visibility.type';
-import { EmailGroupAccessService } from 'src/engine/core-modules/emailing-domain/services/email-group-access.service';
 import { DefineTool } from 'src/engine/core-modules/tool-provider/decorators/define-tool.decorator';
 import { BaseTool } from 'src/engine/core-modules/tool-provider/interfaces/base-tool.interface';
 import { type ToolExecuteArgs } from 'src/engine/core-modules/tool-provider/types/tool-execute-args.type';
@@ -56,7 +55,6 @@ export class SaveUnsubscribeTopicTool extends BaseTool<
 
   constructor(
     private readonly unsubscribeTopicService: UnsubscribeTopicService,
-    private readonly emailGroupAccessService: EmailGroupAccessService,
   ) {
     super();
   }
@@ -67,8 +65,6 @@ export class SaveUnsubscribeTopicTool extends BaseTool<
   }: ToolExecuteArgs<
     typeof saveUnsubscribeTopicInputSchema
   >): Promise<ToolOutput> {
-    this.emailGroupAccessService.validateEmailGroupAccessOrThrow();
-
     if (!isDefined(id)) {
       const { name, description, visibility } = changes;
 

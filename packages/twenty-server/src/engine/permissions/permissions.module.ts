@@ -18,6 +18,7 @@ import { UserWorkspacePermissionsReadService } from 'src/engine/permissions/user
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RecordPermissionRepositoryModule } from 'src/engine/permissions/internal/record-permission-repository/record-permission-repository.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
+import { RecordOwnershipModule } from 'src/engine/core-modules/record-ownership/record-ownership.module';
 import { MetricsModule } from 'src/engine/core-modules/metrics/metrics.module';
 import { PermissionsMetricsModule } from 'src/engine/permissions/internal/metrics/permissions-metrics.module';
 
@@ -32,6 +33,7 @@ import { PermissionsMetricsModule } from 'src/engine/permissions/internal/metric
     WorkspaceCacheModule,
     RecordAccessModule,
     RecordPermissionRepositoryModule,
+    RecordOwnershipModule,
   ],
   providers: [
     AccessGroupPropagationProgressReadService,

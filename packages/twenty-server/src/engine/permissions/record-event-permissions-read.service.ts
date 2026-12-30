@@ -1,11 +1,11 @@
 /* @license Enterprise */
-
 import { Injectable } from '@nestjs/common';
 
 import groupBy from 'lodash.groupby';
 import { type ObjectRecordEvent } from 'twenty-shared/database-events';
-import { isDefined } from 'twenty-shared/utils';
+import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
+import { RecordOwnershipService } from 'src/engine/core-modules/record-ownership/services/record-ownership.service';
 import { buildRecordReadRestrictions } from 'src/engine/permissions/internal/role/utils/build-record-read-restrictions.util';
 import { DatabaseEventAction } from 'src/engine/workspace-event-emitter/enums/database-event-action';
 import { parseEventNameOrThrow } from 'src/engine/workspace-event-emitter/utils/parse-event-name';
@@ -51,6 +51,7 @@ export class RecordEventPermissionsReadService {
     private readonly principalPermissionsReadService: PrincipalPermissionsReadService,
     private readonly recordAccessService: RecordAccessService,
     private readonly recordValuePermissionsReadService: RecordValuePermissionsReadService,
+    private readonly recordOwnershipService: RecordOwnershipService,
   ) {}
 
   async filterReadableEvents<TEvent extends ObjectRecordEvent>({
@@ -89,6 +90,20 @@ export class RecordEventPermissionsReadService {
     );
     const computedRecordPermissions =
       getPermissionsPrincipalsRecordsPermissions({ principals, metadataMaps });
+    const currentWorkspaceMemberId =
+      authContext.type === 'user' ? authContext.workspaceMemberId : undefined;
+    const objectRecordsPermissions =
+      computedRecordPermissions.objects[eventBatch.objectMetadata.id];
+    const hasRestrictedField = isNonEmptyArray(
+      objectRecordsPermissions?.ownerRestrictedFields,
+    );
+    const ownerWorkspaceMemberIdsByRecordId = hasRestrictedField
+      ? await this.recordOwnershipService.findRecordOwnerWorkspaceMemberIds({
+          workspaceId: eventBatch.workspaceId,
+          objectMetadataId: eventBatch.objectMetadata.id,
+          recordIds: readableEvents.map(({ recordId }) => recordId),
+        })
+      : new Map<string, Set<string>>();
 
     const eventsWithoutUnreadableFields = omitUnreadableFieldsFromEvents({
       unreadableFieldsOnMatchingRecords:
@@ -108,6 +123,8 @@ export class RecordEventPermissionsReadService {
       objectMetadata: eventBatch.objectMetadata,
       recordsPermissions: computedRecordPermissions,
       metadataMaps,
+      ownerWorkspaceMemberIdsByRecordId,
+      currentWorkspaceMemberId,
     });
 
     return this.recordValuePermissionsReadService.omitUnreadableValuesFromEvents(

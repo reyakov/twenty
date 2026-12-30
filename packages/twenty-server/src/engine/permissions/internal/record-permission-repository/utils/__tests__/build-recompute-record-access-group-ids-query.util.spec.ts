@@ -76,6 +76,7 @@ const buildNoteQuery = ({
               canDestroyAllRecords: false,
               unreadableFields: companyUnreadableFields,
               uneditableFields: [],
+              ownerRestrictedFields: [],
               rowLevelRecordsPermissions: [
                 {
                   ruleId: 'rule-id',

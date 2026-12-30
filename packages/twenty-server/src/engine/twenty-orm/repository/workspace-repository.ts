@@ -1,6 +1,7 @@
 import { msg } from '@lingui/core/macro';
 import { isNonEmptyString } from '@sniptt/guards';
 import { QUERY_MAX_RECORDS } from 'twenty-shared/constants';
+import { STANDARD_OBJECTS } from 'twenty-shared/metadata';
 import {
   type ObjectRecord,
   type ObjectRecordsOperationType,
@@ -38,6 +39,8 @@ import { type RecordPermissionTransactionScope } from 'src/engine/permissions/ty
 import { NO_RECORD_READ_RESTRICTIONS } from 'src/engine/permissions/constants/no-record-read-restrictions.constant';
 import { type RecordReadRestrictions } from 'src/engine/permissions/types/record-read-restrictions.type';
 import { getColumnNameToFieldMetadataIdMap } from 'src/engine/metadata-modules/flat-field-metadata/utils/get-column-name-to-field-metadata-id.util';
+import { computeMorphOrRelationFieldJoinColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-morph-or-relation-field-join-column-name.util';
+import { getFlatFieldsFromFlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/utils/get-flat-fields-for-flat-object-metadata.util';
 import { formatData } from 'src/engine/twenty-orm/utils/format-data.util';
 import { formatResult } from 'src/engine/twenty-orm/utils/format-result.util';
 import { formatTwentyOrmEventToDatabaseBatchEvent } from 'src/engine/twenty-orm/utils/format-twenty-orm-event-to-database-batch-event.util';
@@ -996,6 +999,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     records: Partial<ObjectRecord>[];
     columnsToReturn: string[];
     onConflictDoNothing?: boolean;
+    readValidationExemptColumns?: string[];
   }): Promise<{
     identifiers: { id: string }[];
     generatedMaps: ObjectRecord[];
@@ -1012,11 +1016,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     records,
     columnsToReturn,
     onConflictDoNothing,
+    readValidationExemptColumns,
     writtenRecordsValidator,
   }: {
     records: Partial<ObjectRecord>[];
     columnsToReturn: string[];
     onConflictDoNothing?: boolean;
+    readValidationExemptColumns?: string[];
     writtenRecordsValidator?: WrittenRecordsValidator;
   }): Promise<{
     identifiers: { id: string }[];
@@ -1055,6 +1061,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
       operationType: 'create',
       columnsToReturn,
       updatedColumns: insertedColumns,
+      readValidationExemptColumns,
     });
 
     await this.assertCreatedRecordsMatchRowLevelPermissionsOrThrow(
@@ -1124,6 +1131,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   async runBatchUpdate(args: {
     inputs: { id: string; data: Partial<ObjectRecord> }[];
     columnsToReturn: string[];
+    readValidationExemptColumns?: string[];
   }): Promise<{
     identifiers: { id: string }[];
     generatedMaps: ObjectRecord[];
@@ -1139,10 +1147,12 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   private async performBatchUpdate({
     inputs,
     columnsToReturn,
+    readValidationExemptColumns,
     writtenRecordsValidator,
   }: {
     inputs: { id: string; data: Partial<ObjectRecord> }[];
     columnsToReturn: string[];
+    readValidationExemptColumns?: string[];
     writtenRecordsValidator?: WrittenRecordsValidator;
   }): Promise<{
     identifiers: { id: string }[];
@@ -1223,6 +1233,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         operationType: 'update',
         columnsToReturn,
         updatedColumns,
+        readValidationExemptColumns,
       });
     }
 
@@ -1613,6 +1624,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
     shouldWriteAtLeastOneRecord?: boolean;
+    readValidationExemptColumns?: string[];
   }): Promise<ObjectRecord[]> {
     const runMutation = async (
       repository: WorkspaceRepository<TEntity>,
@@ -1929,6 +1941,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
     shouldWriteAtLeastOneRecord?: boolean;
+    readValidationExemptColumns?: string[];
   }): Promise<ObjectRecord[]> {
     if (!shouldWriteAtLeastOneRecord) {
       return this.runMutationOnFilter(args);
@@ -1962,6 +1975,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind: MutationKind;
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
+    readValidationExemptColumns?: string[];
   }): Promise<ObjectRecord[]> {
     if (args.kind !== 'update') {
       return this.performMutation(args);
@@ -1986,6 +2000,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind,
     columnsToReturn,
     data,
+    readValidationExemptColumns,
     writtenRecordsValidator,
   }: {
     selectQueryBuilder: WorkspaceSelectQueryBuilder;
@@ -1993,11 +2008,13 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
     kind: MutationKind;
     columnsToReturn: string[];
     data?: Partial<ObjectRecord>;
+    readValidationExemptColumns?: string[];
     writtenRecordsValidator?: WrittenRecordsValidator;
   }): Promise<ObjectRecord[]> {
     await this.validateWriteIsPermitted({
       operationType: OPERATION_TYPE_BY_MUTATION_KIND[kind],
       columnsToReturn,
+      readValidationExemptColumns,
       updatedColumns: isDefined(data)
         ? Object.keys(this.formatWriteData(data)).filter(
             (column) => column !== 'id',
@@ -2263,22 +2280,28 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
   async validateWriteIsPermitted({
     operationType,
     columnsToReturn,
+    readValidationExemptColumns = [],
     updatedColumns,
   }: {
     operationType: Exclude<ObjectRecordsOperationType, 'read'>;
     columnsToReturn: string[];
+    readValidationExemptColumns?: string[];
     updatedColumns: string[];
   }): Promise<void> {
     if (this.options.shouldBypassPermissionChecks) {
       return;
     }
 
+    const exemptColumns = new Set(readValidationExemptColumns);
+
     await this.options.internalContext.recordPermissions.assertCanRunOperationOrThrow(
       {
         principals: this.resolvePermissionsPrincipalsOrThrow(),
         objectMetadataId: this.options.flatObjectMetadata.id,
         operationType,
-        selectedColumns: columnsToReturn,
+        selectedColumns: columnsToReturn.filter(
+          (columnName) => !exemptColumns.has(columnName),
+        ),
         updatedColumns,
       },
     );
@@ -2417,6 +2440,89 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         transactionScope: this.buildRecordPermissionTransactionScope(),
       }),
     });
+
+    await this.recomputeRecordOwnerSourceRecordsAccessGroups(args);
+  }
+
+  private async recomputeRecordOwnerSourceRecordsAccessGroups({
+    writtenRecordIds,
+    recordsBefore,
+  }: {
+    writtenRecordIds: string[];
+    recordsBefore: ObjectRecord[];
+  }): Promise<void> {
+    if (
+      this.options.flatObjectMetadata.universalIdentifier !==
+      STANDARD_OBJECTS.recordOwner.universalIdentifier
+    ) {
+      return;
+    }
+
+    const { recordAccessGroupWrite, workspaceId, flatFieldMetadataMaps } =
+      this.options.internalContext;
+    const morphTargetFields = getFlatFieldsFromFlatObjectMetadata(
+      this.options.flatObjectMetadata,
+      flatFieldMetadataMaps,
+    ).filter(
+      (fieldMetadata) =>
+        fieldMetadata.morphId ===
+          STANDARD_OBJECTS.recordOwner.morphIds.targetMorphId.morphId &&
+        isDefined(fieldMetadata.relationTargetObjectMetadataId),
+    );
+
+    if (!isNonEmptyArray(morphTargetFields)) {
+      return;
+    }
+
+    const writtenRows =
+      writtenRecordIds.length > 0
+        ? await this.buildIdsEventSnapshotQueryBuilder(
+            writtenRecordIds,
+          ).getMany<Record<string, unknown>>({ noFormatting: true })
+        : [];
+    const sourceRecordIdsByObjectMetadataId = new Map<string, Set<string>>();
+
+    for (const row of [...recordsBefore, ...writtenRows]) {
+      for (const fieldMetadata of morphTargetFields) {
+        const recordId =
+          row[
+            computeMorphOrRelationFieldJoinColumnName({
+              name: fieldMetadata.name,
+            })
+          ];
+        const objectMetadataId = fieldMetadata.relationTargetObjectMetadataId;
+
+        if (
+          !isNonEmptyString(recordId) ||
+          !isNonEmptyString(objectMetadataId)
+        ) {
+          continue;
+        }
+        const sourceRecordIds =
+          sourceRecordIdsByObjectMetadataId.get(objectMetadataId) ??
+          new Set<string>();
+
+        sourceRecordIds.add(recordId);
+        sourceRecordIdsByObjectMetadataId.set(
+          objectMetadataId,
+          sourceRecordIds,
+        );
+      }
+    }
+
+    const transactionScope = this.buildRecordPermissionTransactionScope();
+
+    for (const [
+      objectMetadataId,
+      sourceRecordIds,
+    ] of sourceRecordIdsByObjectMetadataId) {
+      await recordAccessGroupWrite.recomputeRecords({
+        workspaceId,
+        objectMetadataId,
+        recordIds: [...sourceRecordIds],
+        transactionScope,
+      });
+    }
   }
 
   private buildRecordAccessGroupWriteTarget() {
@@ -2608,6 +2714,14 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         continue;
       }
 
+      const columnNamesToValidate =
+        alias === queryBuilder.alias
+          ? columnNames.filter(
+              (columnName) =>
+                !queryBuilder.isReadValidationExemptColumn(columnName),
+            )
+          : columnNames;
+
       const question = {
         principals: this.resolvePermissionsPrincipalsOrThrow(),
         objectMetadataId: tableShape.objectMetadataId,
@@ -2626,7 +2740,7 @@ export class WorkspaceRepository<TEntity extends ObjectLiteral = ObjectRecord> {
         {
           ...question,
           operationType: 'read',
-          selectedColumns: columnNames,
+          selectedColumns: columnNamesToValidate,
         },
       );
     }

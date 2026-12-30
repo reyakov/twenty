@@ -21,7 +21,7 @@ import {
 } from 'twenty-shared/utils';
 
 import { useObjectMetadataItem } from '@/object-metadata/hooks/useObjectMetadataItem';
-import { fieldMetadataItemUsedInDropdownComponentSelector } from '@/object-record/object-filter-dropdown/states/fieldMetadataItemUsedInDropdownComponentSelector';
+import { filterValueFieldMetadataItemUsedInDropdownComponentSelector } from '@/object-record/object-filter-dropdown/states/filterValueFieldMetadataItemUsedInDropdownComponentSelector';
 import { getCompositeSubFieldLabel } from '@/object-record/object-filter-dropdown/utils/getCompositeSubFieldLabel';
 import { getFieldMetadataTypeLabel } from '@/object-record/object-filter-dropdown/utils/getFieldMetadataTypeLabel';
 import { isCompositeFieldType } from '@/object-record/object-filter-dropdown/utils/isCompositeFieldType';
@@ -61,7 +61,7 @@ export const SettingsRoleRuleConditionMeValueSelect = ({
     });
 
   const selectedFieldMetadataItem = useAtomComponentSelectorValue(
-    fieldMetadataItemUsedInDropdownComponentSelector,
+    filterValueFieldMetadataItemUsedInDropdownComponentSelector,
   );
 
   const currentRecordFilters = useAtomComponentStateValue(
