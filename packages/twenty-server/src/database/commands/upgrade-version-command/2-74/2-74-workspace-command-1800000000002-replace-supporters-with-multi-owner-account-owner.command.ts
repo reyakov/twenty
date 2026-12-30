@@ -1368,10 +1368,18 @@ export class ReplaceSupportersWithMultiOwnerAccountOwnerCommand extends Provisio
       ).indexes.push(indexMetadata);
     }
 
+    const orderedDeletionGroups = Array.from(
+      deletionsByApplicationUniversalIdentifier.entries(),
+    ).sort(
+      ([, leftGroup], [, rightGroup]) =>
+        Number(leftGroup.objectMetadatas.length > 0) -
+        Number(rightGroup.objectMetadatas.length > 0),
+    );
+
     for (const [
       applicationUniversalIdentifier,
       deletionGroup,
-    ] of deletionsByApplicationUniversalIdentifier) {
+    ] of orderedDeletionGroups) {
       const deletionMigrationResult =
         await this.workspaceMigrationValidateBuildAndRunService.validateBuildAndRunLegacyWorkspaceMigration(
           {
