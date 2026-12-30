@@ -6,6 +6,10 @@ import { AddInboxUnassignedViewCommand } from 'src/database/commands/upgrade-ver
 import { CompleteInboxChannelViewsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797502810955-complete-inbox-channel-views.command';
 import { RemoveFavoriteChatsSectionsCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797520425836-remove-favorite-chats-sections.command';
 import { RequireCallDirectionAndParticipantRoleCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797525462798-require-call-direction-and-participant-role.command';
+import { AddSupporterRelationCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797813759169-add-supporter-relation.command';
+import { MakeSupporterFieldsEditableCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797816144516-make-supporter-fields-editable.command';
+import { FixSupporterFieldsEditabilityCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1797816782982-fix-supporter-fields-editability.command';
+import { CreateRecordSupporterInheritanceTableCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1798099069702-create-record-supporter-inheritance-table.command';
 import { ReplaceSupportersWithMultiOwnerAccountOwnerCommand } from 'src/database/commands/upgrade-version-command/2-74/2-74-workspace-command-1800000000002-replace-supporters-with-multi-owner-account-owner.command';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { AccessGroupComputationModule } from 'src/engine/permissions/internal/access-group/access-group-computation.module';
@@ -26,6 +30,10 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     CompleteInboxChannelViewsCommand,
     RemoveFavoriteChatsSectionsCommand,
     RequireCallDirectionAndParticipantRoleCommand,
+    AddSupporterRelationCommand,
+    MakeSupporterFieldsEditableCommand,
+    FixSupporterFieldsEditabilityCommand,
+    CreateRecordSupporterInheritanceTableCommand,
     ReplaceSupportersWithMultiOwnerAccountOwnerCommand,
   ],
 })
