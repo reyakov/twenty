@@ -10,6 +10,7 @@ import { UpdateSkillsToGenericRecordToolNamesCommand } from 'src/database/comman
 import { UpdateRolesSkillToSaveRoleCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-workspace-command-1798289700000-update-roles-skill-to-save-role.command';
 import { UpdateStandardPermissionFlagDescriptionsCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-workspace-command-1798377039487-update-standard-permission-flag-descriptions.command';
 import { PinNewChatInFirstPaneCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-workspace-command-1798474014790-pin-new-chat-in-first-pane.command';
+import { CreateRecordOwnerInheritanceTableCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-workspace-command-1800000000020-create-record-owner-inheritance-table.command';
 import { ReplaceSupportersWithMultiOwnerAccountOwnerCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-workspace-command-1800000000002-replace-supporters-with-multi-owner-account-owner.command';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
 import { AccessGroupComputationModule } from 'src/engine/permissions/internal/access-group/access-group-computation.module';
@@ -37,6 +38,7 @@ import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace
     UpdateStandardPermissionFlagDescriptionsCommand,
     PinNewChatInFirstPaneCommand,
     ReplaceSupportersWithMultiOwnerAccountOwnerCommand,
+    CreateRecordOwnerInheritanceTableCommand,
   ],
 })
 export class V2_76_UpgradeVersionCommandModule {}
