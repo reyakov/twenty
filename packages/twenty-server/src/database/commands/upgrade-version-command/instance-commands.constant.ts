@@ -424,6 +424,7 @@ import { AddRouteTriggerTypeFastInstanceCommand } from 'src/database/commands/up
 import { BackfillRouteTriggersSlowInstanceCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-instance-command-slow-1798402536418-backfill-route-triggers';
 import { AddScopeToRolePermissionFlagFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-instance-command-fast-1798468327959-add-scope-to-role-permission-flag';
 import { AddConversationTargetToTriggerFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-instance-command-fast-1798468984300-add-conversation-target-to-trigger';
+import { AddRecordOwnerInheritanceTableFastInstanceCommand } from 'src/database/commands/upgrade-version-command/2-76/2-76-instance-command-fast-1800000000010-add-record-owner-inheritance-table';
 
 export const INSTANCE_COMMANDS = [
   AddViewFieldGroupIdIndexOnViewFieldFastInstanceCommand,
@@ -850,4 +851,5 @@ export const INSTANCE_COMMANDS = [
   AddRecordSupporterInheritanceFastInstanceCommand,
   DropSupporterTablesFastInstanceCommand,
   MigrateFieldPermissionsAndDropSupporterRestrictionSlowInstanceCommand,
+  AddRecordOwnerInheritanceTableFastInstanceCommand,
 ];

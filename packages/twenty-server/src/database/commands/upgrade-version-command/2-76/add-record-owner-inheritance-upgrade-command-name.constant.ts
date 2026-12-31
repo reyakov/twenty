@@ -1,0 +1,2 @@
+export const ADD_RECORD_OWNER_INHERITANCE_UPGRADE_COMMAND_NAME =
+  '2.76.0_AddRecordOwnerInheritanceTableFastInstanceCommand_1800000000010';

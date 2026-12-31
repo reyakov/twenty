@@ -2957,6 +2957,7 @@ export interface Mutation {
     setInboxAttentionPreferences: UserWorkspace
     setMetadataShare: MetadataSharingDTO
     setRecordOwnerField: RecordOwnerField
+    setRecordOwnerInheritancePaths: RecordOwnerInheritancePath[]
     setRecordPrivate: RecordSharingDTO
     setRecordShare: RecordSharingDTO
     setResourceCreditSubscriptionPrice: BillingUpdate
@@ -3744,6 +3745,7 @@ export interface Query {
     publicMarketplaceApps: MarketplaceApp[]
     recordOwnerField: RecordOwnerField
     recordOwnerFieldChoices: RecordOwnerFieldChoice[]
+    recordOwnerInheritancePaths: RecordOwnerInheritancePath[]
     recordPermissions: RecordPermissionsResult[]
     recordSharing: RecordSharingDTO
     relatedRecordPaths: RelatedRecordPath[]
@@ -3802,6 +3804,13 @@ export interface RecordOwnerFieldChoice {
     fieldMetadataId: Scalars['UUID']
     objectMetadataId: Scalars['UUID']
     __typename: 'RecordOwnerFieldChoice'
+}
+
+export interface RecordOwnerInheritancePath {
+    id: Scalars['UUID']
+    relationFieldMetadataId: Scalars['UUID']
+    targetObjectMetadataId: Scalars['UUID']
+    __typename: 'RecordOwnerInheritancePath'
 }
 
 export interface RecordPermissionsDTO {
@@ -8354,6 +8363,7 @@ export interface MutationGenqlSelection{
     setInboxAttentionPreferences?: (UserWorkspaceGenqlSelection & { __args: {input: SetInboxAttentionPreferencesInput} })
     setMetadataShare?: (MetadataSharingDTOGenqlSelection & { __args: {metadata: ShareableMetadataInput, principal: RecordSharePrincipalInput} })
     setRecordOwnerField?: (RecordOwnerFieldGenqlSelection & { __args: {input: SetRecordOwnerFieldInput} })
+    setRecordOwnerInheritancePaths?: (RecordOwnerInheritancePathGenqlSelection & { __args: {input: SetRecordOwnerInheritancePathsInput} })
     setRecordPrivate?: (RecordSharingDTOGenqlSelection & { __args: {isPrivate: Scalars['Boolean'], target: RecordTargetInput} })
     setRecordShare?: (RecordSharingDTOGenqlSelection & { __args: {accessLevel: RecordShareAccessLevel, principal: RecordSharePrincipalInput, target: RecordTargetInput} })
     setResourceCreditSubscriptionPrice?: (BillingUpdateGenqlSelection & { __args: {priceId: Scalars['String']} })
@@ -9200,6 +9210,7 @@ export interface QueryGenqlSelection{
     publicMarketplaceApps?: MarketplaceAppGenqlSelection
     recordOwnerField?: (RecordOwnerFieldGenqlSelection & { __args: {objectMetadataId: Scalars['UUID']} })
     recordOwnerFieldChoices?: RecordOwnerFieldChoiceGenqlSelection
+    recordOwnerInheritancePaths?: (RecordOwnerInheritancePathGenqlSelection & { __args: {objectMetadataId: Scalars['UUID']} })
     recordPermissions?: (RecordPermissionsResultGenqlSelection & { __args: {targets: RecordTargetInput[]} })
     recordSharing?: (RecordSharingDTOGenqlSelection & { __args: {target: RecordTargetInput} })
     relatedRecordPaths?: RelatedRecordPathGenqlSelection
@@ -9262,6 +9273,14 @@ export interface RecordOwnerFieldGenqlSelection{
 export interface RecordOwnerFieldChoiceGenqlSelection{
     fieldMetadataId?: boolean | number
     objectMetadataId?: boolean | number
+    __typename?: boolean | number
+    __scalar?: boolean | number
+}
+
+export interface RecordOwnerInheritancePathGenqlSelection{
+    id?: boolean | number
+    relationFieldMetadataId?: boolean | number
+    targetObjectMetadataId?: boolean | number
     __typename?: boolean | number
     __scalar?: boolean | number
 }
@@ -9663,6 +9682,8 @@ export interface SetAppKeyValueInput {key: Scalars['String'],scope?: (AppKeyValu
 export interface SetInboxAttentionPreferencesInput {preferences: InboxPreferenceInput[]}
 
 export interface SetRecordOwnerFieldInput {objectMetadataId: Scalars['UUID'],ownerFieldMetadataId?: (Scalars['UUID'] | null)}
+
+export interface SetRecordOwnerInheritancePathsInput {relationFieldMetadataIds: Scalars['UUID'][],targetObjectMetadataId: Scalars['UUID']}
 
 export interface SettingsFormAiResultGenqlSelection{
     error?: boolean | number
@@ -13322,6 +13343,14 @@ export interface WorkspaceUrlsAndIdGenqlSelection{
     export const isRecordOwnerFieldChoice = (obj?: { __typename?: any } | null): obj is RecordOwnerFieldChoice => {
       if (!obj?.__typename) throw new Error('__typename is missing in "isRecordOwnerFieldChoice"')
       return RecordOwnerFieldChoice_possibleTypes.includes(obj.__typename)
+    }
+
+
+
+    const RecordOwnerInheritancePath_possibleTypes: string[] = ['RecordOwnerInheritancePath']
+    export const isRecordOwnerInheritancePath = (obj?: { __typename?: any } | null): obj is RecordOwnerInheritancePath => {
+      if (!obj?.__typename) throw new Error('__typename is missing in "isRecordOwnerInheritancePath"')
+      return RecordOwnerInheritancePath_possibleTypes.includes(obj.__typename)
     }
 
 

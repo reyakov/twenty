@@ -6,7 +6,9 @@ import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/Enriche
 import { getObjectColorWithFallback } from '@/object-metadata/utils/getObjectColorWithFallback';
 import { isObjectMetadataReadOnly } from '@/object-record/read-only/utils/isObjectMetadataReadOnly';
 import { SettingsObjectOwnerFieldSection } from '@/record-ownership/components/settings/SettingsObjectOwnerFieldSection';
+import { SettingsObjectOwnerInheritanceSection } from '@/record-ownership/components/settings/SettingsObjectOwnerInheritanceSection';
 import { useRecordOwnerFieldCandidates } from '@/record-ownership/hooks/useRecordOwnerFieldCandidates';
+import { useRecordOwnerInheritanceCandidateFields } from '@/record-ownership/hooks/useRecordOwnerInheritanceCandidateFields';
 import { SettingsObjectRelatedRecordPathsSection } from '@/related-record-paths/components/SettingsObjectRelatedRecordPathsSection';
 import { SettingsAdvancedSections } from '@/settings/advanced-sections/components/SettingsAdvancedSections';
 import { SettingsCard } from '@/settings/components/SettingsCard';
@@ -92,6 +94,8 @@ export const ObjectSettings = ({
   const isDDLLocked = useAtomStateValue(isDDLLockedState);
   const ownerFieldCandidates =
     useRecordOwnerFieldCandidates(objectMetadataItem);
+  const ownerInheritanceCandidateFields =
+    useRecordOwnerInheritanceCandidateFields(objectMetadataItem);
 
   const aboutFormConfig = useForm<SettingsDataModelObjectAboutFormValues>({
     mode: 'onTouched',
@@ -240,6 +244,21 @@ export const ObjectSettings = ({
             />
             <SettingsObjectOwnerFieldSection
               objectMetadataItem={objectMetadataItem}
+              isReadOnly={isReadOnly}
+            />
+          </Section.Root>
+        )}
+      {!objectMetadataItem.isRemote &&
+        !objectMetadataItem.isSystem &&
+        ownerInheritanceCandidateFields.length > 0 && (
+          <Section.Root>
+            <Section.Header
+              title={t`Account Owner inheritance`}
+              description={t`Inherit Account Owners from a related record through one relation. Related records can see Account Owner restricted fields even when their own Account Owner differs.`}
+            />
+            <SettingsObjectOwnerInheritanceSection
+              objectMetadataItem={objectMetadataItem}
+              candidateFields={ownerInheritanceCandidateFields}
               isReadOnly={isReadOnly}
             />
           </Section.Root>

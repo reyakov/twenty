@@ -16,6 +16,7 @@ export const recordOwnershipGraphqlApiExceptionHandler = (
     case RecordOwnershipExceptionCode.OBJECT_NOT_FOUND:
       throw new NotFoundError(error);
     case RecordOwnershipExceptionCode.OWNER_FIELD_NOT_USABLE:
+    case RecordOwnershipExceptionCode.OWNER_INHERITANCE_FIELD_NOT_USABLE:
       throw new UserInputError(error);
     default: {
       return assertUnreachable(error.code);

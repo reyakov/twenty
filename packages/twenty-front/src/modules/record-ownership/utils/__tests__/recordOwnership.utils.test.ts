@@ -1,4 +1,5 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+import { findRecordOwnerInheritanceCandidateFields } from '@/record-ownership/utils/findRecordOwnerInheritanceCandidateFields';
 import { getRecordAccessGqlFields } from '@/record-ownership/utils/getRecordAccessGqlFields';
 import { getRecordOwnerWorkspaceMemberIds } from '@/record-ownership/utils/getRecordOwnerWorkspaceMemberIds';
 import { isBusinessRecordObject } from '@/record-ownership/utils/isBusinessRecordObject';
@@ -202,6 +203,60 @@ describe('record owner resolution', () => {
         objectMetadataItems,
       }),
     ).toEqual([]);
+  });
+});
+
+describe('findRecordOwnerInheritanceCandidateFields', () => {
+  const opportunityObjectMetadataItem = buildObject(
+    'opportunity-object-id',
+    'opportunity',
+    [
+      buildRelationField(
+        'company-relation-field-id',
+        'company',
+        companyObjectMetadataItem.id,
+      ),
+      {
+        id: 'self-relation-field-id',
+        name: 'parent',
+        type: FieldMetadataType.RELATION,
+        settings: { relationType: RelationType.MANY_TO_ONE },
+        relation: {
+          targetObjectMetadata: { id: 'opportunity-object-id' },
+        },
+      } as unknown as EnrichedObjectMetadataItem['fields'][number],
+    ],
+  );
+  const inheritanceObjectMetadataItems = [
+    ...objectMetadataItems,
+    opportunityObjectMetadataItem,
+  ];
+
+  it('selects many-to-one relations to business objects with an Account Owner field', () => {
+    expect(
+      findRecordOwnerInheritanceCandidateFields({
+        objectMetadataItem: opportunityObjectMetadataItem,
+        objectMetadataItems: inheritanceObjectMetadataItems,
+      }).map(({ fieldMetadataItem }) => fieldMetadataItem.name),
+    ).toEqual(['company']);
+  });
+
+  it('excludes relations to objects without an Account Owner field', () => {
+    expect(
+      findRecordOwnerInheritanceCandidateFields({
+        objectMetadataItem: opportunityObjectMetadataItem,
+        objectMetadataItems: inheritanceObjectMetadataItems,
+      }).map(({ targetObjectMetadataItem }) => targetObjectMetadataItem.id),
+    ).toEqual([companyObjectMetadataItem.id]);
+  });
+
+  it('excludes self relations', () => {
+    expect(
+      findRecordOwnerInheritanceCandidateFields({
+        objectMetadataItem: opportunityObjectMetadataItem,
+        objectMetadataItems: inheritanceObjectMetadataItems,
+      }).some(({ fieldMetadataItem }) => fieldMetadataItem.name === 'parent'),
+    ).toBe(false);
   });
 });
 

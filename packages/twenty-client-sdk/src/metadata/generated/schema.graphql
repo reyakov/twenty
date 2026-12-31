@@ -4121,6 +4121,7 @@ type Mutation {
   setInboxAttentionPreferences(input: SetInboxAttentionPreferencesInput!): UserWorkspace!
   setMetadataShare(metadata: ShareableMetadataInput!, principal: RecordSharePrincipalInput!): MetadataSharingDTO!
   setRecordOwnerField(input: SetRecordOwnerFieldInput!): RecordOwnerField!
+  setRecordOwnerInheritancePaths(input: SetRecordOwnerInheritancePathsInput!): [RecordOwnerInheritancePath!]!
   setRecordPrivate(isPrivate: Boolean!, target: RecordTargetInput!): RecordSharingDTO!
   setRecordShare(accessLevel: RecordShareAccessLevel!, principal: RecordSharePrincipalInput!, target: RecordTargetInput!): RecordSharingDTO!
   setResourceCreditSubscriptionPrice(priceId: String!): BillingUpdate!
@@ -5029,6 +5030,7 @@ type Query {
   publicMarketplaceApps: [MarketplaceApp!]!
   recordOwnerField(objectMetadataId: UUID!): RecordOwnerField!
   recordOwnerFieldChoices: [RecordOwnerFieldChoice!]!
+  recordOwnerInheritancePaths(objectMetadataId: UUID!): [RecordOwnerInheritancePath!]!
   recordPermissions(targets: [RecordTargetInput!]!): [RecordPermissionsResult!]!
   recordSharing(target: RecordTargetInput!): RecordSharingDTO!
   relatedRecordPaths: [RelatedRecordPath!]!
@@ -5081,6 +5083,12 @@ type RecordOwnerField {
 type RecordOwnerFieldChoice {
   fieldMetadataId: UUID!
   objectMetadataId: UUID!
+}
+
+type RecordOwnerInheritancePath {
+  id: UUID!
+  relationFieldMetadataId: UUID!
+  targetObjectMetadataId: UUID!
 }
 
 type RecordPermissionsDTO {
@@ -5613,6 +5621,11 @@ input SetInboxAttentionPreferencesInput {
 input SetRecordOwnerFieldInput {
   objectMetadataId: UUID!
   ownerFieldMetadataId: UUID
+}
+
+input SetRecordOwnerInheritancePathsInput {
+  relationFieldMetadataIds: [UUID!]!
+  targetObjectMetadataId: UUID!
 }
 
 enum SettingsFormAiFormType {

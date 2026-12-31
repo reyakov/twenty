@@ -40,16 +40,27 @@ const COMPANY_GQL_FIELDS = `
   employees
 `;
 
+const PERSON_GQL_FIELDS = `
+  id
+  emails {
+    primaryEmail
+  }
+`;
+
 describe('record owner field access', () => {
   const schemaName = getWorkspaceSchemaName(SEED_APPLE_WORKSPACE_ID);
   const companyWithOwnersId = randomUUID();
   const otherCompanyId = randomUUID();
   const companyIds = [companyWithOwnersId, otherCompanyId];
+  const inheritedPersonId = randomUUID();
 
   let roleId: string;
   let companyObjectMetadataId: string;
+  let personObjectMetadataId: string;
   let annualRevenueFieldMetadataId: string;
   let employeesFieldMetadataId: string;
+  let personEmailsFieldMetadataId: string;
+  let personCompanyFieldMetadataId: string;
   let accountOwnerFieldMetadataId: string;
   let recordOwnerWorkspaceMemberFieldMetadataId: string;
   let workspaceMemberIdFieldMetadataId: string;
@@ -215,6 +226,9 @@ describe('record owner field access', () => {
     const companyObjectMetadata = objects.find(
       (object) => object.nameSingular === 'company',
     );
+    const personObjectMetadata = objects.find(
+      (object) => object.nameSingular === 'person',
+    );
     const recordOwnerObjectMetadata = objects.find(
       (object) => object.nameSingular === 'recordOwner',
     );
@@ -223,16 +237,22 @@ describe('record owner field access', () => {
     );
 
     jestExpectToBeDefined(companyObjectMetadata);
+    jestExpectToBeDefined(personObjectMetadata);
     jestExpectToBeDefined(recordOwnerObjectMetadata);
     jestExpectToBeDefined(workspaceMemberObjectMetadata);
 
     companyObjectMetadataId = companyObjectMetadata.id;
+    personObjectMetadataId = personObjectMetadata.id;
     const findCompanyFieldId = (name: string) =>
       companyObjectMetadata.fieldsList?.find((field) => field.name === name)
         ?.id;
+    const findPersonFieldId = (name: string) =>
+      personObjectMetadata.fieldsList?.find((field) => field.name === name)?.id;
 
     annualRevenueFieldMetadataId = findCompanyFieldId('annualRevenue') ?? '';
     employeesFieldMetadataId = findCompanyFieldId('employees') ?? '';
+    personEmailsFieldMetadataId = findPersonFieldId('emails') ?? '';
+    personCompanyFieldMetadataId = findPersonFieldId('company') ?? '';
     accountOwnerFieldMetadataId = findCompanyFieldId('accountOwner') ?? '';
 
     recordOwnerWorkspaceMemberFieldMetadataId =
@@ -246,6 +266,8 @@ describe('record owner field access', () => {
 
     jestExpectToBeDefined(annualRevenueFieldMetadataId);
     jestExpectToBeDefined(employeesFieldMetadataId);
+    jestExpectToBeDefined(personEmailsFieldMetadataId);
+    jestExpectToBeDefined(personCompanyFieldMetadataId);
     jestExpectToBeDefined(accountOwnerFieldMetadataId);
     jestExpectToBeDefined(recordOwnerWorkspaceMemberFieldMetadataId);
     jestExpectToBeDefined(workspaceMemberIdFieldMetadataId);
@@ -265,6 +287,13 @@ describe('record owner field access', () => {
           {
             objectMetadataId: companyObjectMetadataId,
             fieldMetadataId: employeesFieldMetadataId,
+            canReadFieldValue: null,
+            canUpdateFieldValue: null,
+            restrictFieldValueToOwner: true,
+          },
+          {
+            objectMetadataId: personObjectMetadataId,
+            fieldMetadataId: personEmailsFieldMetadataId,
             canReadFieldValue: null,
             canUpdateFieldValue: null,
             restrictFieldValueToOwner: true,
@@ -312,6 +341,31 @@ describe('record owner field access', () => {
         });
       }
     }
+
+    const createPersonResponse = await makeGraphqlApiRequest(
+      createOneOperationFactory({
+        objectMetadataSingularName: 'person',
+        gqlFields: 'id',
+        data: {
+          id: inheritedPersonId,
+          name: { firstName: 'Inherited', lastName: 'Contact' },
+          emails: { primaryEmail: 'inherited@example.com' },
+          companyId: companyWithOwnersId,
+        },
+      }),
+    );
+
+    expect(createPersonResponse.body.errors).toBeUndefined();
+
+    await global.testDataSource.query(
+      `INSERT INTO core."recordOwnerInheritance" ("workspaceId", "targetObjectMetadataId", "relationFieldMetadataId")
+       VALUES ($1, $2, $3)`,
+      [
+        SEED_APPLE_WORKSPACE_ID,
+        personObjectMetadataId,
+        personCompanyFieldMetadataId,
+      ],
+    );
   });
 
   afterAll(async () => {
@@ -334,6 +388,17 @@ describe('record owner field access', () => {
     await global.testDataSource.query(
       `DELETE FROM "${schemaName}"."recordOwner" WHERE "targetCompanyId" = ANY($1::uuid[])`,
       [companyIds],
+    );
+    await global.testDataSource.query(
+      `DELETE FROM core."recordOwnerInheritance" WHERE "workspaceId" = $1 AND "targetObjectMetadataId" = $2`,
+      [SEED_APPLE_WORKSPACE_ID, personObjectMetadataId],
+    );
+    await makeGraphqlApiRequest(
+      destroyOneOperationFactory({
+        objectMetadataSingularName: 'person',
+        gqlFields: 'id',
+        recordId: inheritedPersonId,
+      }),
     );
 
     for (const companyId of companyIds) {
@@ -480,6 +545,36 @@ describe('record owner field access', () => {
     expect(await findVisibleCompanyIdsAs({ token: jonyToken })).toEqual([
       companyWithOwnersId,
     ]);
+  });
+
+  it('shows owner restricted fields to inherited Account Owners', async () => {
+    await global.testDataSource.query(
+      `DELETE FROM "${schemaName}"."recordOwner" WHERE "targetCompanyId" = $1 AND "workspaceMemberId" <> $2`,
+      [companyWithOwnersId, JONY],
+    );
+
+    const findPersonAs = async (token: string) => {
+      const response = await makeGraphqlApiRequest(
+        findOneOperationFactory({
+          objectMetadataSingularName: 'person',
+          gqlFields: PERSON_GQL_FIELDS,
+          filter: { id: { eq: inheritedPersonId } },
+        }),
+        token,
+      );
+
+      expect(response.body.errors).toBeUndefined();
+
+      return response.body.data.person as {
+        emails: { primaryEmail: string } | null;
+      };
+    };
+
+    expect((await findPersonAs(jonyToken)).emails?.primaryEmail).toBe(
+      'inherited@example.com',
+    );
+    expect((await findPersonAs(timToken)).emails).toBeNull();
+    expect((await findPersonAs(philToken)).emails).toBeNull();
   });
 
   it('denies a read-only member creating owner junction rows', async () => {
