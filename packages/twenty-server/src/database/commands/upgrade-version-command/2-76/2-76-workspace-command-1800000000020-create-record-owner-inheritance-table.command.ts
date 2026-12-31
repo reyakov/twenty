@@ -59,7 +59,17 @@ export class CreateRecordOwnerInheritanceTableCommand extends ProvisionedWorkspa
         ("id", "name", "status", "attempt", "executedByVersion", "workspaceId", "isInitial", "createdAt")
        SELECT uuid_generate_v4(), $1::text, 'completed',
          COALESCE((SELECT MAX("attempt") FROM "core"."upgradeMigration" WHERE "name" = $1::text AND "workspaceId" IS NULL), 0) + 1,
-         '2.76.0', NULL, false, now() - interval '1 second'
+         '2.76.0', NULL, false,
+         COALESCE(
+           (
+             SELECT MIN("createdAt") - interval '1 second'
+             FROM "core"."upgradeMigration"
+             WHERE "workspaceId" IS NULL
+               AND "name" LIKE '2.76.0_%'
+               AND "name" <> $1::text
+           ),
+           now()
+         )
        WHERE NOT EXISTS (
          SELECT 1 FROM "core"."upgradeMigration"
          WHERE "name" = $1::text AND "workspaceId" IS NULL AND "status" = 'completed'
